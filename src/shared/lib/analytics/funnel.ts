@@ -41,7 +41,12 @@ export type FunnelProduct = {
   planType?: string | null;
 };
 
-const ecommerce = ({ productId, price, planType }: FunnelProduct) => ({
+type FunnelScreen = 'program' | 'checkout';
+
+const ecommerce = (
+  { productId, price, planType }: FunnelProduct,
+  screen?: FunnelScreen
+) => ({
   currency: 'KRW',
   value: price,
   items: [
@@ -50,18 +55,17 @@ const ecommerce = ({ productId, price, planType }: FunnelProduct) => ({
       ...(planType ? { item_category: planType } : {}),
       price,
       quantity: 1,
+      // 어느 화면에서 나갔는지(GA4 표준 매개변수). 태그 규격(docs/growth/tag-spec.md)에는 따로 정한 이름이 없다.
+      ...(screen ? { item_list_name: screen } : {}),
     },
   ],
 });
 
-export const trackViewItem = (
-  page: 'program' | 'checkout',
-  product: FunnelProduct
-) =>
+export const trackViewItem = (page: FunnelScreen, product: FunnelProduct) =>
   sendOnce(
     { store: 'session', key: `view_item:${page}:${product.productId}` },
     'view_item',
-    ecommerce(product)
+    ecommerce(product, page)
   );
 
 /** 같은 주문(이어서 쓰는 주문)은 다시 세지 않는다. */
@@ -69,7 +73,7 @@ export const trackBeginCheckout = (orderId: number, product: FunnelProduct) =>
   sendOnce(
     { store: 'device', key: `begin_checkout:${orderId}` },
     'begin_checkout',
-    ecommerce(product)
+    ecommerce(product, 'checkout')
   );
 
 /** 0원 주문은 구매로 세지 않는다. */
@@ -85,7 +89,7 @@ export const trackPurchase = (orderId: number, product: FunnelProduct) => {
 export const trackSolveSubmit = () =>
   sendOnce({ store: 'session', key: 'solve_submit' }, 'solve_submit');
 
-/** 자동 저장이 여러 번 와도 세션에 한 번. */
+/** 자동 저장이 여러 번 와도 세션에 한 번. 58일 하루 노트 저장은 세지 않는다. */
 export const trackConceptNoteSave = () =>
   sendOnce({ store: 'session', key: 'concept_note_save' }, 'concept_note_save');
 
@@ -107,3 +111,25 @@ export const trackLevelTestSubmit = (testId: number) =>
     { store: 'device', key: `level_test_submit:${testId}` },
     'level_test_submit'
   );
+
+/* 회원마다 다시 세야 하는 세션 기록. 결제·주문 기록은 번호가 회원 사이에 겹치지 않아 남긴다. */
+const MEMBER_ONCE_KEYS = ['conv:solve_submit', 'conv:concept_note_save'];
+const OWNER_KEY = 'conv:owner';
+
+/** 로그아웃: 같은 탭의 다음 사람이 처음부터 세지게 한다. */
+export const resetFunnelSession = () => {
+  try {
+    [...MEMBER_ONCE_KEYS, OWNER_KEY].forEach((key) =>
+      window.sessionStorage.removeItem(key)
+    );
+  } catch {}
+};
+
+/** 로그아웃을 거치지 않고 회원이 바뀐 경우(세션 만료 뒤 다른 계정). 회원 번호는 이 탭에만 두고 보내지 않는다. */
+export const syncFunnelMember = (memberId: number | string) => {
+  try {
+    const owner = window.sessionStorage.getItem(OWNER_KEY);
+    if (owner && owner !== String(memberId)) resetFunnelSession();
+    window.sessionStorage.setItem(OWNER_KEY, String(memberId));
+  } catch {}
+};

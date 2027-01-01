@@ -271,7 +271,7 @@ export const LevelTestPage = () => {
         canGo={canGoResultStep}
         eyebrow="신청·결제"
         title="함께 시작해 봐요"
-        description="결과를 확인했다면 58일 프로그램을 시작할 수 있어요."
+        description="결과를 확인했다면 프로그램을 시작할 수 있어요."
       >
         <Card data-testid="level-apply-box">
           <Card.Header>

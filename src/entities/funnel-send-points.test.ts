@@ -47,6 +47,17 @@ const points: Array<[string, string, unknown, () => Promise<unknown>]> = [
     () => openChallenge.gradeAsGuest('1', '3'),
   ],
   [
+    '로그인 학생 답 제출',
+    'solve_submit',
+    {
+      isCorrect: true,
+      correctAnswer: '3',
+      participantCount: 1,
+      passRate: null,
+    },
+    () => openChallenge.submitAnswer('1', { selectedAnswer: '3' }),
+  ],
+  [
     '개념노트 새 판 저장',
     'concept_note_save',
     { id: 1, versionNo: 2 },

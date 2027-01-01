@@ -12,6 +12,9 @@ export const FIRST_TOUCH_KEEP_MS = 30 * 24 * 60 * 60 * 1000;
 const FIELDS = ['source', 'medium', 'campaign', 'content', 'term'] as const;
 /** 태그 규칙 밖의 글(공백·@·한글 등)은 보관하지 않는다. */
 const VALUE = /^[A-Za-z0-9._-]{1,60}$/;
+/** 숫자와 - 만이고 숫자가 9개 이상이면 전화번호 모양이라 버린다. */
+const looksLikePhone = (value: string) =>
+  /^[0-9-]+$/.test(value) && value.replace(/-/g, '').length >= 9;
 
 export type FirstTouchParams = Partial<
   Record<`first_utm_${(typeof FIELDS)[number]}`, string>
@@ -21,7 +24,11 @@ const pick = (read: (field: (typeof FIELDS)[number]) => unknown) => {
   const params: FirstTouchParams = {};
   FIELDS.forEach((field) => {
     const value = read(field);
-    if (typeof value === 'string' && VALUE.test(value)) {
+    if (
+      typeof value === 'string' &&
+      VALUE.test(value) &&
+      !looksLikePhone(value)
+    ) {
       params[`first_utm_${field}`] = value;
     }
   });

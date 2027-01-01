@@ -7,6 +7,8 @@ import {
   firstTouchParams,
 } from './first-touch';
 import {
+  resetFunnelSession,
+  syncFunnelMember,
   trackBeginCheckout,
   trackConceptNoteSave,
   trackLevelTestStart,
@@ -95,6 +97,21 @@ describe('퍼널 이벤트', () => {
     });
   });
 
+  it.each([
+    ['program', () => trackViewItem('program', product), 'view_item'],
+    ['checkout', () => trackViewItem('checkout', product), 'view_item'],
+    ['checkout', () => trackBeginCheckout(41, product), 'begin_checkout'],
+  ])('%s 화면 구분을 item_list_name 에 싣는다', (screen, send, name) => {
+    send();
+    expect(gtag).toHaveBeenCalledWith(
+      'event',
+      name,
+      expect.objectContaining({
+        items: [expect.objectContaining({ item_list_name: screen })],
+      })
+    );
+  });
+
   it('0원 주문은 구매로 보내지 않는다', () => {
     trackPurchase(41, { ...product, price: 0 });
     expect(gtag).not.toHaveBeenCalled();
@@ -108,7 +125,61 @@ describe('퍼널 이벤트', () => {
   });
 });
 
+describe('같은 탭에서 회원이 바뀔 때', () => {
+  const study = () => {
+    trackSolveSubmit();
+    trackConceptNoteSave();
+  };
+  const sent = () => gtag.mock.calls.map((call) => call[1]);
+  const both = ['solve_submit', 'concept_note_save'];
+
+  it('로그아웃하면 둘째 사람의 풀이·노트도 센다', () => {
+    syncFunnelMember(11);
+    study();
+    resetFunnelSession();
+    syncFunnelMember(12);
+    study();
+    expect(sent()).toEqual([...both, ...both]);
+  });
+
+  it('로그아웃 없이 회원이 바뀌어도 다시 세고, 회원 번호는 싣지 않는다', () => {
+    syncFunnelMember(900001);
+    study();
+    syncFunnelMember(900002);
+    study();
+    expect(sent()).toEqual([...both, ...both]);
+    expect(JSON.stringify(gtag.mock.calls)).not.toMatch(/90000[12]/);
+  });
+
+  it('같은 회원을 다시 읽으면 다시 세지 않고, 구매 기록은 남긴다', () => {
+    syncFunnelMember(11);
+    study();
+    trackPurchase(41, product);
+    syncFunnelMember(11);
+    study();
+    resetFunnelSession();
+    trackPurchase(41, product);
+    expect(sent()).toEqual([...both, 'purchase']);
+  });
+});
+
 describe('첫 유입 보관', () => {
+  it.each(['01012345678', '010-1234-5678', '821012345678'])(
+    '전화번호 모양 %s 은 버린다',
+    (phone) => {
+      visit(`/?utm_content=${phone}&utm_source=meta`);
+      expect(firstTouchParams()).toEqual({ first_utm_source: 'meta' });
+    }
+  );
+
+  it('짧은 숫자와 글자가 섞인 값은 남긴다', () => {
+    visit('/?utm_content=2027-0102&utm_campaign=v3.1.11-h1');
+    expect(firstTouchParams()).toEqual({
+      first_utm_content: '2027-0102',
+      first_utm_campaign: 'v3.1.11-h1',
+    });
+  });
+
   it('utm 다섯 칸만 적고 다른 주소로 옮겨도 이벤트와 가입에 붙인다', () => {
     visit(
       '/program?utm_source=meta&utm_medium=paid_social&utm_campaign=v3.1.11-h1&utm_content=h1-a&utm_term=t_1&token=secret&email=a%40b.com'

@@ -445,7 +445,7 @@ export const LevelResultReport = ({
           단계별 공부 계획
         </h2>
         <p className="font-caption-normal text-gray-9">
-          누구에게나 같은 기본 일정이에요.
+          누구에게나 같은 네 단계 계획이에요.
         </p>
         {/* 시안 .rx-plan: 한 테두리 안에 네 칸이 붙는다. 열 수는 칸 폭으로 정한다(추가 기록 282). */}
         <ol
