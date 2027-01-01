@@ -96,6 +96,42 @@ describe('C17 가입 전 레벨 테스트 결과', () => {
     expect(mocks.post).toHaveBeenCalledTimes(1);
   });
 
+  const serverDown = () =>
+    mocks.post.mockRejectedValue(
+      Object.assign(new Error('503'), {
+        isAxiosError: true,
+        response: { status: 503 },
+      })
+    );
+
+  it('N2 주인 모르는 저장본은 이어받기가 5xx 면 주인을 적지 않는다', async () => {
+    guestTest();
+    serverDown();
+    rows(100);
+    renderWithQuery(<GuestLevelResultLine />);
+    await waitFor(() => expect(mocks.get).toHaveBeenCalled());
+    expect(window.localStorage.getItem('odokgong.level.owner')).toBeNull();
+    expect(window.localStorage.getItem('odokgong.level.unclaimed')).toBeNull();
+  });
+
+  it('N2 비회원 것은 이어받기가 5xx 면 못 이은 것으로 남긴다', async () => {
+    guestTest();
+    window.localStorage.setItem(
+      'odokgong.level.owner',
+      JSON.stringify({ token: 'guest-token-1', memberId: null })
+    );
+    serverDown();
+    rows(100);
+    renderWithQuery(<GuestLevelResultLine />);
+    await waitFor(() => expect(mocks.get).toHaveBeenCalled());
+    expect(window.localStorage.getItem('odokgong.level.owner')).toContain(
+      '"memberId":1'
+    );
+    expect(window.localStorage.getItem('odokgong.level.unclaimed')).toContain(
+      'guest-token-1'
+    );
+  });
+
   it('비회원으로 본 테스트가 없으면 아무것도 부르지 않고 토큰도 만들지 않는다', async () => {
     renderWithQuery(<GuestLevelResultLine />);
     await Promise.resolve();

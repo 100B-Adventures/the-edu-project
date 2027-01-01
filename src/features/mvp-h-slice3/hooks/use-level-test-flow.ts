@@ -5,6 +5,7 @@ import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { SessionProviderContext } from '@/providers/session/session-context';
 import axios from 'axios';
 
+import { claimStartedTest } from '../api/adopt-level-device';
 import { slice3Repository } from '../api/slice3.repository';
 import {
   forgetGuestLevelTest,
@@ -12,8 +13,11 @@ import {
 } from '../model/guest-level-result';
 import {
   LEVEL_RESUME_KEY,
+  clearFreshStart,
   dropLevelGuestToken,
   enforceLevelOwner,
+  hasFreshStart,
+  markFreshStart,
   saveLevelOwner as saveStartOwner,
 } from '../model/level-device';
 import type {
@@ -120,6 +124,11 @@ const draftsFromProblems = (
       ];
     })
   );
+
+/** 새 토큰에 적을 주인. 비회원은 null, 로그인인데 회원 번호를 모르면 적지 않는다. */
+const ownerOf = (
+  viewer: { status: string; member: { id: number } | null } | null | undefined
+) => (viewer?.status !== 'authenticated' ? null : viewer.member?.id);
 
 export const useLevelTestFlow = () => {
   const startedAtRef = useRef(Date.now());
@@ -261,12 +270,19 @@ export const useLevelTestFlow = () => {
       setProfile(input);
       // 누가 시작했는지 토큰에 적는다. 다른 사람이 이 기기를 열면 버린다(level-device).
       const viewer = sessionRef.current;
-      if (viewer?.status !== 'authenticated') saveStartOwner(null);
-      else if (viewer.member) saveStartOwner(viewer.member.id);
-      const nextSession = await slice3Repository.startLevel(input);
+      const owner = ownerOf(viewer);
+      if (owner !== undefined) saveStartOwner(owner);
+      let nextSession = await slice3Repository.startLevel(input);
+      // 만료 화면에서 새로 시작했는데 서버가 이미 제출한 테스트를 돌려주면, 새 토큰으로 다시 시작한다.
+      if (hasFreshStart() && nextSession.status === 'SUBMITTED') {
+        dropLevelGuestToken();
+        saveStartOwner(ownerOf(viewer) ?? null);
+        nextSession = await slice3Repository.startLevel(input);
+      }
+      clearFreshStart();
       // 로그인한 학생이면 이 레벨 테스트를 내 것으로 승계한다(오늘 화면 단계 배지가 읽는다). 실패는 흐름을 막지 않는다.
       if (viewer?.status === 'authenticated') {
-        void slice3Repository.claimLevel().catch(() => undefined);
+        void claimStartedTest(viewer.member?.id);
       } else {
         rememberGuestLevelTest(nextSession.testId);
       }
@@ -495,8 +511,10 @@ export const useLevelTestFlow = () => {
     }
   };
 
-  /** newToken: 같은 토큰에는 서버가 지난 테스트를 돌려주므로, 다시 받기는 토큰을 새로 받는다(A214). */
-  const restart = ({ newToken = false } = {}) => {
+  /** unlessSubmitted: 만료 화면의 새 시작. 제출 전 테스트는 그대로 이어 쓴다. newToken: 같은 토큰에는 서버가 지난 테스트를 돌려주므로, 다시 받기는 토큰을 새로 받는다(A214). */
+  const restart = ({ newToken = false, unlessSubmitted = false } = {}) => {
+    if (unlessSubmitted) markFreshStart();
+    else clearFreshStart();
     if (newToken) dropLevelGuestToken();
     window.localStorage.removeItem(LEVEL_RESUME_KEY);
     testIdRef.current = null;
