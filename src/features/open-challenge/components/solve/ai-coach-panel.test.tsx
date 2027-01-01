@@ -189,7 +189,7 @@ describe('AiCoachPanel 지연 대화 시작', () => {
     fireEvent.click(screen.getByTestId('ai-coach-send-button'));
 
     expect(
-      await screen.findByText(/AI 코치 응답을 불러오지 못했어요/)
+      await screen.findByText(/AI 코치의 답을 불러오지 못했어요/)
     ).toBeVisible();
     expect(input).toHaveValue('첫 단계가 궁금해');
   });

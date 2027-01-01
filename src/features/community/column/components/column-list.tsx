@@ -52,7 +52,7 @@ export default function ColumnList({
   };
 
   if (isLoading) return <ColumnListSkeleton />;
-  if (isError) return <div>데이터를 불러올 수 없습니다.</div>;
+  if (isError) return <div>글을 불러올 수 없습니다.</div>;
 
   return (
     <>

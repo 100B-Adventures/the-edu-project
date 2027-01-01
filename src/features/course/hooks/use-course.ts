@@ -145,7 +145,7 @@ export const useSubmitCheckpointMutation = (lessonId: number | null) => {
         });
       }
       if (result.allSegmentsCleared) {
-        showBottomToast('전 세그먼트 클리어! 개념노트 슬롯이 열렸어요.');
+        showBottomToast('모든 구간을 마쳤어요! 개념노트를 쓸 수 있어요.');
       }
     },
   });

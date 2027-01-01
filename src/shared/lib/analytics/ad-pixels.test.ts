@@ -68,6 +68,7 @@ describe('광고 픽셀 제외 판정', () => {
     '/invite/abc',
     '/invite/challenge/abc',
     '/login',
+    '/find-pw',
     '/login?from=/dashboard/student',
     '/admin/members',
     '/register?token=abc',

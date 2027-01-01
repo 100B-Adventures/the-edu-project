@@ -2,7 +2,7 @@
 
 import { useRouter } from 'next/navigation';
 
-import { parentReport } from '@/entities/parent-report';
+import { parentReport, toGradeRangeLabel } from '@/entities/parent-report';
 import { BackButton } from '@/shared/components/ui';
 import {
   Brain,
@@ -193,7 +193,7 @@ export const ChildReportClient = ({ childId }: ChildReportClientProps) => {
           </span>
         </div>
         <p className="font-title-heading text-text-main text-balance tabular-nums">
-          {data.expectedGradeRange}
+          {toGradeRangeLabel(data.expectedGradeRange)}
         </p>
         <p className="font-caption-normal text-text-sub2 leading-relaxed">
           자력 정답률로 가늠한 거친 추정 범위예요. 확정된 점수가 아니라 지금의

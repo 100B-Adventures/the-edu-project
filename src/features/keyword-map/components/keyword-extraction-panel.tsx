@@ -43,7 +43,7 @@ const statusMessage = (status?: string, errorCode?: string | null) => {
     return '요청이 몰려 개념 추출을 건너뛰었어요. 잠시 뒤 직접 다시 시도해 주세요.';
   }
   if (errorCode === 'INPUT_NOT_MATERIALIZED') {
-    return '이 판의 실제 이미지가 아직 준비되지 않아 추출하지 못했어요.';
+    return '이 노트의 실제 이미지가 아직 준비되지 않아 추출하지 못했어요.';
   }
   return '개념 추출에 실패했어요. 저장된 노트와 기존 지도는 그대로예요.';
 };
@@ -56,10 +56,10 @@ const requestErrorMessage = (error: unknown) => {
     return '이 노트의 개념 후보를 확인할 권한이 없어요.';
   }
   if (code === 'KEYWORD_MAP_NOTE_NOT_FOUND') {
-    return '선택한 판을 찾을 수 없어요. 노트를 다시 열어 최신 판을 선택해 주세요.';
+    return '고른 노트를 찾을 수 없어요. 노트를 다시 열어 가장 최근에 저장한 노트를 골라 주세요.';
   }
   if (code === 'KEYWORD_MAP_EXTRACTION_NOT_FOUND') {
-    return '이 판에서 확인할 개념 후보가 아직 없어요.';
+    return '이 노트에서 확인할 개념 후보가 아직 없어요.';
   }
   return '개념 후보를 불러오지 못했어요. 저장된 노트와 기존 지도는 그대로예요.';
 };
@@ -160,7 +160,7 @@ export const KeywordExtractionPanel = ({
         </p>
         {canRequestExtraction ? (
           requestGate(
-            mutations.retry.isPending ? '개념 찾는 중' : '이 판에서 개념 찾기'
+            mutations.retry.isPending ? '개념 찾는 중' : '이 노트에서 개념 찾기'
           )
         ) : (
           <Button

@@ -44,7 +44,7 @@ export const ProgramHero = ({
         : '';
   return (
     <section
-      aria-label="58일 진행 머리"
+      aria-label="58일 진행"
       data-testid="p58-hero"
       className="gap-block-gap flex items-center"
     >

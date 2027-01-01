@@ -97,7 +97,7 @@ describe('풀이노트 저장소 503 의 서버 오류 알림', () => {
     expect(toast).toHaveBeenCalledTimes(1);
     expect(toast).toHaveBeenCalledWith(
       'SERVER_ERROR',
-      '서버 오류가 발생했습니다.'
+      '잠시 문제가 생겼어요. 조금 뒤에 다시 해 주세요.'
     );
   });
 });

@@ -199,7 +199,7 @@ export const PublishNotePage = () => {
       ) : loadingSource ? (
         <Slice3Status
           title="원본 노트를 불러오는 중이에요"
-          description="서버에서 현재 판의 PNG를 확인하고 있어요."
+          description="지금 저장한 노트 그림을 확인하고 있어요."
         />
       ) : sourceError || !sourceImage ? (
         <EmptyState
@@ -209,7 +209,7 @@ export const PublishNotePage = () => {
               className="size-8"
             />
           }
-          title="공개할 원본 PNG를 불러오지 못했어요"
+          title="공개할 원본 그림을 불러오지 못했어요"
           description="원본이 없거나 이 노트를 공개할 권한이 없을 수 있어요."
           action={
             <Button onClick={() => void loadSourceImage()}>

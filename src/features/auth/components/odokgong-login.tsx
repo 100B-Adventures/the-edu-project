@@ -5,6 +5,7 @@ import { useState } from 'react';
 import Image from 'next/image';
 import { useSearchParams } from 'next/navigation';
 
+import { FindPasswordLink } from '@/features/password-reset/components/find-password-link';
 import { Button as UnstyledButton } from '@/shared/components/ui/button';
 import { useHydrated } from '@/shared/hooks/use-hydrated';
 
@@ -66,7 +67,12 @@ export const OdokgongLogin = () => {
         id={EMAIL_PANEL_ID}
         className="w-full"
       >
-        {emailOpen ? <LoginForm embedded /> : null}
+        {emailOpen ? (
+          <LoginForm
+            embedded
+            underSubmit={<FindPasswordLink />}
+          />
+        ) : null}
       </div>
     </div>
   );

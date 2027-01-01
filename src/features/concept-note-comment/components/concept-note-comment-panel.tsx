@@ -84,7 +84,7 @@ const ReadyComment = ({
       <h3 className="font-caption-heading text-gray-11">보충이 필요한 점</h3>
       <CommentItems
         items={content.improvements}
-        emptyText="이번 판에서는 따로 보충할 곳을 못 찾았어요"
+        emptyText="이 노트에서는 따로 보충할 곳을 못 찾았어요"
         onPageSelect={onPageSelect}
       />
     </section>

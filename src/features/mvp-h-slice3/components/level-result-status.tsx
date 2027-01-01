@@ -52,7 +52,7 @@ export const LevelLoadFailed = ({
           description={
             failure.offline
               ? '인터넷 연결을 확인하고 아래 단추를 눌러 주세요.'
-              : '서버에서 가져오지 못했어요. 계속 안 되면 문의해 주세요.'
+              : '결과를 가져오지 못했어요. 계속 안 되면 문의해 주세요.'
           }
         />
       </div>
