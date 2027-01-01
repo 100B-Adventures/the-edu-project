@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 
 import { Button } from '@/shared/components/ui';
+import { markImpersonation } from '@/shared/lib/analytics/impersonation-mark';
 
 import {
   clearExpiredImpersonationSession,
@@ -23,6 +24,11 @@ export const ImpersonationBanner = ({
   const [remainingSeconds, setRemainingSeconds] = useState(() =>
     Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000))
   );
+
+  // 대신 보는 동안에는 퍼널 이벤트를 보내지 않는다.
+  useEffect(() => {
+    markImpersonation(active ? expiresAt : 0);
+  }, [active, expiresAt]);
 
   useEffect(() => {
     if (!active) return;

@@ -250,7 +250,7 @@ export const buildShellNav = ({
       : null;
   const levelItem =
     track === 'FREE' && capabilities.levelTest
-      ? item('level', '58일', '/level', 'program', /^\/level\/?$/)
+      ? item('level', '레벨 테스트', '/level', 'program', /^\/level\/?$/)
       : null;
   const review = sliceOneEnabled ? REVIEW : null;
   const sidebar = [
@@ -264,9 +264,9 @@ export const buildShellNav = ({
     capabilities.ebookLibrary ? EBOOK : null,
   ].filter((value): value is NavItem => value !== null);
 
-  // 하단 탭: FREE 는 방 탭이 없고(58일 탭은 조각 3 전까지 그리지 않음), ONE 은 스터디룸, PAID 는 교무실.
+  // 하단 탭: FREE 는 방 탭이 없고(레벨 테스트 탭은 조각 3 전까지 그리지 않음), ONE 은 스터디룸, PAID 는 교무실.
   const roomTab = track === 'PAID' ? roomItem('교무실', roomId ?? 0) : room;
-  // 시안 _shell.js: FREE 탭은 내 학습·노트·N회독·성과·58일(레벨) 순, PAID 는 내 학습·58일·교무실·노트·N회독.
+  // 시안 _shell.js: FREE 탭은 내 학습·노트·N회독·성과·레벨 테스트 순, PAID 는 내 학습·58일·교무실·노트·N회독.
   const tabs = [
     STUDENT_HOME,
     track === 'PAID' ? programItem : null,

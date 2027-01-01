@@ -1,5 +1,6 @@
 import { dto } from '@/entities/unit-note';
 import { api } from '@/shared/api';
+import { trackConceptNoteSave } from '@/shared/lib/analytics/funnel';
 import { unwrapEnvelope } from '@/shared/lib/api-utils';
 import { z } from 'zod';
 
@@ -168,7 +169,7 @@ export const collaborationApi = {
       // 저장하는 두 화면(쓰기·노트 상세)이 실패 안내를 직접 띄운다.
       { ownNotice: true }
     );
-    return unwrapEnvelope(
+    const saved = unwrapEnvelope(
       response,
       z.object({
         id: z.number(),
@@ -176,5 +177,7 @@ export const collaborationApi = {
         reward: dto.reward,
       })
     );
+    trackConceptNoteSave();
+    return saved;
   },
 };

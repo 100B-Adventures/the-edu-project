@@ -10,7 +10,7 @@ const STUDENT_CASES: Array<[string, string]> = [
   ['/library/3/chapters/1', '내 서재'],
   ['/checkout', '결제'],
   ['/pay-done', '결제 완료'],
-  ['/level', '58일 레벨 테스트'],
+  ['/level', '레벨 테스트'],
   ['/dashboard/student/program', ''],
   ['/dashboard/student/program/days/1', '58일 진행'],
   ['/dashboard/student/results', ''],

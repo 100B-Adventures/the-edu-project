@@ -16,7 +16,7 @@ const STUDENT_TITLES: Array<[RegExp, string]> = [
   [/^\/library(\/.*)?$/, '내 서재'],
   [/^\/checkout\/?$/, '결제'],
   [/^\/pay-done\/?$/, '결제 완료'],
-  [/^\/level\/?$/, '58일 레벨 테스트'],
+  [/^\/level\/?$/, '레벨 테스트'],
   [/^\/dashboard\/student\/program(\/.*)?$/, '58일 진행'],
   [/^\/dashboard\/student\/results\/?$/, '내 성과'],
   [/^\/dashboard\/student\/look-back\/?$/, '돌아보기'],

@@ -10,9 +10,9 @@ import { slice3Repository } from '../api/slice3.repository';
 
 /** 친구에게 가는 글은 선언형이다(PRD AC-63x). 할인 이야기는 넣지 않는다. */
 const FRIEND_TEXT =
-  '나 58일 동안 개념노트 한 권 쓴다. 오독공 레벨 테스트 · 내 풀이로 받은 결과';
+  '나 개념노트 한 권 쓴다. 오독공 레벨 테스트 · 내 풀이로 받은 결과';
 const PARENT_TEXT =
-  '오독공 58일 레벨 테스트 결과예요. 선생님 의견이 있으면 함께 보내요.';
+  '오독공 레벨 테스트 결과예요. 선생님 의견이 있으면 함께 보내요.';
 
 type Channel = 'kakao' | 'insta' | 'link' | 'parent';
 

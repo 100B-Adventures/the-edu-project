@@ -270,8 +270,8 @@ export const LevelTestPage = () => {
         onStep={goResultStep}
         canGo={canGoResultStep}
         eyebrow="신청·결제"
-        title="함께 58일 가 봐요"
-        description="결과를 확인했다면 58일 프로그램을 시작할 수 있어요."
+        title="함께 시작해 봐요"
+        description="결과를 확인했다면 프로그램을 시작할 수 있어요."
       >
         <Card data-testid="level-apply-box">
           <Card.Header>
@@ -486,7 +486,7 @@ export const LevelTestPage = () => {
       onStep={goStep}
       eyebrow={
         phase === 'readiness'
-          ? `오독공 58일 · ${cohortLabel}`
+          ? `오독공 · ${cohortLabel}`
           : phase === 'answers'
             ? levelProblemsEyebrow(form)
             : phase === 'photo'
@@ -503,7 +503,7 @@ export const LevelTestPage = () => {
       descriptionAsNote={phase === 'profile'}
       description={
         phase === 'readiness'
-          ? '성적을 넣으면 현재 수준에 맞춘 문제를 고르고, AI 분석에 동의하면 문제마다 올린 풀이 사진까지 읽어 다음 58일을 보여 줘요.'
+          ? '성적을 넣으면 현재 수준에 맞춘 문제를 고르고, AI 분석에 동의하면 문제마다 올린 풀이 사진까지 읽어 다음 공부 계획을 보여 줘요.'
           : phase === 'photo'
             ? '사진은 선택이에요. 지금은 AI 분석이나 선생님 확인에 쓰지 않고 올려 두기만 해요. 없어도 지금 풀이로 바로 분석해요.'
             : '최근 성적을 넣으면 그 범위와 목표 사이에서 지금 풀어야 할 문제를 바로 골라요.'
@@ -540,13 +540,13 @@ export const LevelTestPage = () => {
               <header className="gap-content-gap shell:gap-3 flex flex-col">
                 <LevelRoute />
                 <p className="font-body2-heading text-orange-9 leading-normal font-extrabold">
-                  {`오독공 58일 · ${cohortLabel}`}
+                  {`오독공 · ${cohortLabel}`}
                 </p>
                 <LevelIntroHeading />
                 <p className="font-body2-normal shell:font-body1-normal text-gray-10 mt-2 max-w-140 font-semibold!">
                   성적을 넣으면 현재 수준에 맞춘 문제를 고르고, AI 분석에
-                  동의하면 문제마다 올린 풀이 사진까지 읽어 다음 58일을 보여
-                  줘요.
+                  동의하면 문제마다 올린 풀이 사진까지 읽어 다음 공부 계획을
+                  보여 줘요.
                 </p>
               </header>
             }
@@ -684,7 +684,8 @@ export const LevelTestPage = () => {
                 <div>
                   <Card.Title>문제를 불러오지 못했어요</Card.Title>
                   <Card.Description>
-                    보던 테스트는 그대로 있어요. 새 테스트를 만들지 않고 다시 불러와요.
+                    보던 테스트는 그대로 있어요. 새 테스트를 만들지 않고 다시
+                    불러와요.
                   </Card.Description>
                 </div>
               </Card.Header>
