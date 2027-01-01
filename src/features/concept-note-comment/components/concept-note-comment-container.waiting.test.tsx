@@ -74,7 +74,7 @@ describe('AI 코멘트 컨테이너: 설정을 끈 학생', () => {
   it('T-AICON-CARD-1 켜도 쓸 수 없는 노트는 켜기 안내 대신 그 이유를 보인다', () => {
     open({ ...notGenerated, remaining: 0, retryAllowed: false });
     expect(screen.getByRole('alert')).toHaveTextContent(
-      '무료 AI 의견은 첫 개념노트를 처음 저장한 내용에만 한 번'
+      '무료 AI 의견은 첫 개념노트를 처음 저장했을 때 한 번만'
     );
     expect(screen.queryByTestId('ai-consent-prompt')).toBeNull();
   });

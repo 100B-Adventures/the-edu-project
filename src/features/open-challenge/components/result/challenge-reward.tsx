@@ -305,7 +305,7 @@ const GrowthMoment = ({
         </div>
       </div>
       <p className="text-gray-8 mt-3 text-xs leading-relaxed">
-        실제 보상 응답의 이 단원 숙련도 변화만 표시했어.
+        이번 풀이로 이 단원에서 바뀐 숙련도만 표시했어.
       </p>
     </section>
   );

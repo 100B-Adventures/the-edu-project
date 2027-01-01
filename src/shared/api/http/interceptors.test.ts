@@ -52,7 +52,7 @@ describe('a-members-error 통합 경고 계약', () => {
     await expect(mocks.rejectHandler?.(error)).rejects.toBe(error);
     expect(mocks.showErrorToast).toHaveBeenCalledWith(
       'SERVER_ERROR',
-      '서버 오류가 발생했습니다.'
+      '잠시 문제가 생겼어요. 조금 뒤에 다시 해 주세요.'
     );
   });
 

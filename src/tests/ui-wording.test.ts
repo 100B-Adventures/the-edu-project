@@ -40,7 +40,11 @@ const usesVersionPan = (text: string) =>
     .reduce((rest, word) => rest.replaceAll(word, ''), text)
     .includes('판');
 
-const violationsIn = (fileName: string, code: string): string[] => {
+const violationsIn = (
+  fileName: string,
+  code: string,
+  isViolation: (text: string) => boolean = usesVersionPan
+): string[] => {
   const source = ts.createSourceFile(
     fileName,
     code,
@@ -57,7 +61,7 @@ const violationsIn = (fileName: string, code: string): string[] => {
       ts.isJsxText(node)
         ? node.text
         : '';
-    if (usesVersionPan(text)) {
+    if (isViolation(text)) {
       const { line } = source.getLineAndCharacterOfPosition(node.getStart());
       found.push(`${fileName}:${line + 1} ${text.trim()}`);
     }
@@ -66,6 +70,41 @@ const violationsIn = (fileName: string, code: string): string[] => {
   visit(source);
   return found;
 };
+
+/**
+ * 화면에 쓰지 않는 개발 용어(ux-writing.md 1절 2번).
+ * 넣지 않은 낱말: 데이터(계정·개인정보 삭제 안내에서 사용자가 아는 뜻), PNG·URL(올릴 파일 형식과 주소),
+ * 행·띠·칸(일상 낱말과 겹친다).
+ */
+const SYSTEM_WORDS = [
+  '세션',
+  '토큰',
+  '슬롯',
+  '세그먼트',
+  '큐',
+  '이월',
+  '리소스',
+  '스키마',
+  '폴백',
+  '파이프라인',
+  '응답',
+  '서버',
+];
+
+/** 개발 용어를 그대로 두는 파일. 경로 앞부분과 이유를 적는다. */
+const SYSTEM_WORD_EXCEPTIONS: Record<string, string> = {
+  'features/admin-': '관리자 화면',
+  'features/open-challenge-admin/': '관리자 화면',
+  'app/(public)/privacy/': '법정 고지의 처리 방식 설명(세션 리플레이, 업체 서버)',
+  'providers/session/session-context.tsx': '개발자에게만 보이는 던지는 오류',
+};
+
+// '[auth] …' 처럼 대괄호 머리표가 붙은 글은 콘솔 기록이다.
+const usesSystemWord = (text: string) =>
+  !text.startsWith('[') &&
+  SYSTEM_WORDS.some((word) =>
+    text.replaceAll('큐레', '').includes(word)
+  );
 
 describe('화면 글의 내부 용어', () => {
   it('UIW-1 거절: 버전 뜻의 판은 찾아내고 판서·판매 같은 낱말은 지나간다', () => {
@@ -81,6 +120,27 @@ describe('화면 글의 내부 용어', () => {
     const found = sourceFiles(SRC).flatMap((file) =>
       violationsIn(path.relative(SRC, file), readFileSync(file, 'utf8'))
     );
+
+    expect(found).toEqual([]);
+  });
+
+  it('UIW-3 거절: 개발 용어는 찾아내고 콘솔 머리표 글과 주석은 지나간다', () => {
+    const code = `const a = '서버 오류가 발생했어요'; const b = '[auth] 세션 갱신 실패'; // 토큰`;
+
+    expect(violationsIn('a.ts', code, usesSystemWord)).toEqual([
+      'a.ts:1 서버 오류가 발생했어요',
+    ]);
+  });
+
+  it('UIW-4 관리자 화면 밖의 화면 소스에 개발 용어가 없다', () => {
+    const found = sourceFiles(SRC).flatMap((file) => {
+      const name = path.relative(SRC, file);
+      return Object.keys(SYSTEM_WORD_EXCEPTIONS).some((prefix) =>
+        name.startsWith(prefix)
+      )
+        ? []
+        : violationsIn(name, readFileSync(file, 'utf8'), usesSystemWord);
+    });
 
     expect(found).toEqual([]);
   });

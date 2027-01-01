@@ -397,7 +397,7 @@ describe('노트 보기 AI 핀(D-029a · D-112)', () => {
     fireEvent.click(await screen.findByText('AI 안내'));
     const bubble = screen.getByTestId('note-ai-bubble');
     expect(bubble).toHaveTextContent(
-      '무료 AI 의견은 첫 개념노트를 처음 저장한 내용에만 한 번'
+      '무료 AI 의견은 첫 개념노트를 처음 저장했을 때 한 번만'
     );
     expect(bubble).not.toHaveTextContent('설정에서 켜 주세요');
   });

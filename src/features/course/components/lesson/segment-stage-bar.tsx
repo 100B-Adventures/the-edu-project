@@ -26,7 +26,7 @@ export const SegmentStageBar = ({
 
   return (
     <nav
-      aria-label="세그먼트 진행 단계"
+      aria-label="구간 진행 단계"
       className="flex flex-col gap-2"
     >
       <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
@@ -71,8 +71,7 @@ export const SegmentStageBar = ({
         })}
       </div>
       <p className="font-caption-normal text-text-sub2">
-        {sorted.filter((s) => s.cleared).length}/{sorted.length} 세그먼트
-        클리어 — 시청이 아니라 체크포인트 정답으로만 채워져요.
+        {sorted.filter((s) => s.cleared).length}/{sorted.length} 구간을 마쳤어요. 시청이 아니라 체크포인트 정답으로만 채워져요.
       </p>
     </nav>
   );

@@ -1,5 +1,13 @@
 import { z } from 'zod';
 
+/** 서버가 근거 기록이 없을 때 보내는 값. 비교에만 쓰고 화면에는 내지 않는다. */
+export const NO_GRADE_RANGE = '데이터 없음';
+
+export const toGradeRangeLabel = (range: string | undefined) =>
+  range === undefined || range === NO_GRADE_RANGE
+    ? '아직 기록이 없어요'
+    : range;
+
 /* ─────────────────────────────────────────────────────
  * 자녀 1명 DTO (백엔드 ChildrenListResponse.ChildItem)
  * ────────────────────────────────────────────────────*/
@@ -31,7 +39,7 @@ const ChildReportDtoSchema = z.object({
   avgThinkingTimeSecs: z.number().optional().default(0),
   aiUsageRate: z.number().optional().default(0),
   solutionViewRate: z.number().optional().default(0),
-  expectedGradeRange: z.string().optional().default('데이터 없음'),
+  expectedGradeRange: z.string().optional().default(NO_GRADE_RANGE),
   beforeAfter: z.object({
     solutionViewRateBefore: z.number(),
     solutionViewRateAfter: z.number(),

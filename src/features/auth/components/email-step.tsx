@@ -45,7 +45,7 @@ export const EmailStep = ({ onNext }: EmailStepProps) => {
             if (serverMessage) {
               message = serverMessage;
             } else if (error.response?.status === 500) {
-              message = '서버 오류가 발생했습니다. 잠시 후 다시 시도해주세요.';
+              message = '잠시 문제가 생겼어요. 조금 뒤에 다시 해 주세요.';
             } else if (!error.response) {
               message = '네트워크 오류가 발생했습니다. 연결을 확인해주세요.';
             }

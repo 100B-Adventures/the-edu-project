@@ -1,5 +1,6 @@
 'use client';
 
+import { NO_GRADE_RANGE, toGradeRangeLabel } from '@/entities/parent-report';
 import { useChildReportQuery } from '@/features/parent';
 import { Skeleton } from '@/shared/components/loading';
 import { SegmentedProgress } from '@/shared/components/ui/segmented-progress';
@@ -26,7 +27,7 @@ export const WeeklyReassuranceCard = ({
   const beforeAfter = summary?.beforeAfter;
   const hasGradeRange =
     summary?.expectedGradeRange !== undefined &&
-    summary.expectedGradeRange !== '데이터 없음';
+    summary.expectedGradeRange !== NO_GRADE_RANGE;
   const formatPercent = (value: number | undefined) =>
     value === undefined ? '자료 없음' : `${Math.round(value)}%`;
   const formatDays = (value: number | undefined) =>
@@ -124,7 +125,7 @@ export const WeeklyReassuranceCard = ({
             {hasGradeRange ? (
               <>
                 <span className="text-gray-7">
-                  {beforeAfter?.expectedGradeRangeBefore ?? '데이터 없음'}
+                  {toGradeRangeLabel(beforeAfter?.expectedGradeRangeBefore)}
                 </span>
                 <ArrowRight
                   size={14}
@@ -132,8 +133,10 @@ export const WeeklyReassuranceCard = ({
                   aria-hidden
                 />
                 <span className="text-orange-8">
-                  {beforeAfter?.expectedGradeRangeAfter ??
-                    summary.expectedGradeRange}
+                  {toGradeRangeLabel(
+                    beforeAfter?.expectedGradeRangeAfter ??
+                      summary.expectedGradeRange
+                  )}
                 </span>
               </>
             ) : (
@@ -211,8 +214,9 @@ export const WeeklyReassuranceCard = ({
         </div>
       ) : (
         <p className="border-orange-3 bg-gray-2 text-orange-10 font-caption-normal mt-5 rounded-xl border p-3 text-center">
-          최신 분석 시험 예상 위치는 {summary.expectedGradeRange}입니다. 등급은
-          단정값이 아닌 현재 범위로 안내합니다.
+          {hasGradeRange
+            ? `최신 분석 시험 예상 위치는 ${summary.expectedGradeRange}입니다. 등급은 단정값이 아닌 현재 범위로 안내합니다.`
+            : '최신 분석 시험 예상 위치는 아직 기록이 없어요.'}
         </p>
       )}
 

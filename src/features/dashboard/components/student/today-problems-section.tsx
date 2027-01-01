@@ -244,7 +244,7 @@ export const TodayProblemsSection = () => {
         <div className="min-w-0 flex-1">
           <p className="font-body2-heading text-gray-11">밀린 오답</p>
           <p className="font-caption-normal text-gray-8 mt-0.5">
-            못 푼 건 다음 큐로 자동 이월돼요
+            못 푼 문제는 다음 날로 넘어가요
           </p>
         </div>
         <span className="font-body2-heading text-orange-10 tabular-nums">

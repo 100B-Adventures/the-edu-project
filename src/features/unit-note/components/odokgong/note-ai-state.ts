@@ -137,7 +137,7 @@ export const useAiPinState = (
         ? '오늘 AI 코멘트를 다 썼어요. 내일 0시(한국 시각)부터 다시 요청할 수 있어요'
         : data.budgetPool === 'PROGRAM'
           ? '오늘 AI 코멘트를 모두 사용했어요. 이 노트는 선생님이 먼저 봐요'
-          : '무료 AI 의견은 첫 개념노트를 처음 저장한 내용에만 한 번 받을 수 있어요',
+          : '무료 AI 의견은 첫 개념노트를 처음 저장했을 때 한 번만 받을 수 있어요',
       quota: spent ? `오늘 0/${data.limit}회 남음` : undefined,
     };
   }
