@@ -87,7 +87,7 @@ export const SegmentCheckpointDialog = ({
           </Dialog.Title>
           <Dialog.Description className="font-body2-normal text-text-sub1">
             {segment.title} 구간을 이해했는지 확인해요. 정답을 맞혀야 다음
-            세그먼트가 열려요.
+            구간이 열려요.
           </Dialog.Description>
         </Dialog.Header>
 
@@ -162,7 +162,7 @@ export const SegmentCheckpointDialog = ({
                 className="w-full"
                 onClick={reset}
               >
-                다음 세그먼트로
+                다음 구간으로
               </Button>
             </Dialog.Close>
           ) : (

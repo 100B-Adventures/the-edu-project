@@ -367,7 +367,7 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
               수업 목록을 지금 불러오지 못했어요
             </h2>
             <p className="text-gray-10 mt-2 text-sm leading-relaxed">
-              서버 응답이 없습니다. 이미 열려 있던 스터디룸과 기록은 그대로
+              지금 연결하지 못했습니다. 이미 열려 있던 스터디룸과 기록은 그대로
               있으니, 잠시 뒤 다시 불러오면 손볼 것 목록이 나옵니다.
             </p>
             <div className="mt-4 flex flex-wrap gap-2">

@@ -116,7 +116,7 @@ describe('FR50 추출 상태와 사용자 교정 UI', () => {
 
     expect(
       screen.getByText(
-        '이 판의 실제 이미지가 아직 준비되지 않아 추출하지 못했어요.'
+        '이 노트의 실제 이미지가 아직 준비되지 않아 추출하지 못했어요.'
       )
     ).toBeVisible();
     expect(screen.queryByText('실행 7001')).not.toBeInTheDocument();
@@ -254,10 +254,10 @@ describe('FR50 추출 상태와 사용자 교정 UI', () => {
     );
 
     expect(
-      screen.getByText('이 판에서 확인할 개념 후보가 아직 없어요.')
+      screen.getByText('이 노트에서 확인할 개념 후보가 아직 없어요.')
     ).toBeVisible();
     await user.click(
-      screen.getByRole('button', { name: '이 판에서 개념 찾기' })
+      screen.getByRole('button', { name: '이 노트에서 개념 찾기' })
     );
     expect(mocks.retry.mutate).toHaveBeenCalledWith(
       { pageId: 91, versionId: 401, reason: 'USER_RETRY' },
@@ -285,7 +285,7 @@ describe('FR50 추출 상태와 사용자 교정 UI', () => {
       )
     ).toBeVisible();
     expect(
-      screen.queryByRole('button', { name: '이 판에서 개념 찾기' })
+      screen.queryByRole('button', { name: '이 노트에서 개념 찾기' })
     ).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: '다시 불러오기' })).toBeVisible();
   });
@@ -363,7 +363,7 @@ describe('FR50 추출 상태와 사용자 교정 UI', () => {
         />
       );
       expect(
-        screen.queryByRole('button', { name: '이 판에서 개념 찾기' })
+        screen.queryByRole('button', { name: '이 노트에서 개념 찾기' })
       ).toBeNull();
       expect(
         screen.queryByText('AI 코멘트를 쓰려면 설정에서 켜 주세요') !== null

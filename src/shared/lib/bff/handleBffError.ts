@@ -41,7 +41,7 @@ export function handleBffError(error: unknown): NextResponse {
     // console.error('[BFF] Upstream server error', status, data);
     return NextResponse.json(
       {
-        message: '서버에서 오류가 발생했습니다. 잠시 후 다시 시도해주세요.',
+        message: '잠시 문제가 생겼어요. 조금 뒤에 다시 해 주세요.',
         status: 500,
       },
       { status: 500 }

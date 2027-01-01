@@ -309,8 +309,7 @@ export const LearningInboxCard = () => {
           </Button>
         </div>
         <p className="font-caption-normal text-gray-7 mt-2">
-          승인된 항목만 학생 오늘 할 일에 노출됩니다. 자동 생성·09:00 폴백은
-          별도 공급 파이프라인 범위입니다.
+          승인된 항목만 학생 오늘 할 일에 노출됩니다.
         </p>
       </div>
     </section>

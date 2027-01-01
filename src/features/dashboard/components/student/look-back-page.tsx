@@ -386,8 +386,7 @@ export const LookBackPage = () => {
               )}
               {period === 'WEEK' && (
                 <p className="text-gray-8 text-ui-choice mt-2 leading-5">
-                  기간별 문제 풀이, 자력 정답, 단권화 집계는 현재 응답에 없어
-                  숫자를 만들지 않습니다.
+                  기간별 기록은 아직 보여 드릴 수 없어요.
                 </p>
               )}
             </Card>

@@ -110,7 +110,7 @@ const DashboardStudent = () => {
                 className="bg-orange-7 h-full rounded-full"
                 style={{ width: '0%' }}
                 role="progressbar"
-                aria-label="이어 풀기 진행률(데이터 없음)"
+                aria-label="이어 풀기 진행률(아직 기록이 없어요)"
                 aria-valuemin={0}
                 aria-valuemax={inProgressExam.totalQuestions}
                 aria-valuenow={0}

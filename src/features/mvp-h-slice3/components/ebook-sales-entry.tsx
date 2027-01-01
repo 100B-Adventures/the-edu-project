@@ -72,7 +72,7 @@ export const EbookSalesEntry = () => {
             }
             description={
               level === 'session-error'
-                ? '세션 정보를 불러오는 데 실패했습니다.'
+                ? '로그인 정보를 불러오는 데 실패했습니다.'
                 : level === 'teacher'
                   ? '학생 화면이에요'
                   : level === 'one'

@@ -72,7 +72,7 @@ export const KeywordMapPage = () => {
           노트 주소를 확인해 주세요
         </h2>
         <p className="font-body2-normal text-gray-9">
-          노트에서 개념 지도를 다시 열면 선택한 판을 정확히 불러올 수 있어요.
+          노트에서 개념 지도를 다시 열면 고른 노트를 정확히 불러올 수 있어요.
         </p>
         <Button
           asChild

@@ -208,7 +208,7 @@ export const LevelTestPage = () => {
       >
         <Slice3Status
           title="잠시만 기다려 주세요"
-          description="새 테스트를 만들지 않고 기존 게스트 세션을 확인합니다."
+          description="새 테스트를 만들지 않고, 이 기기에서 보던 테스트를 확인해요."
         />
       </LevelFrame>
     );
@@ -220,14 +220,14 @@ export const LevelTestPage = () => {
         step={step}
         eyebrow="레벨 테스트"
         title="이전 테스트를 이어갈 수 없어요"
-        description="만료되었거나 이 기기의 게스트 세션과 맞지 않는 테스트예요."
+        description="시간이 지났거나 이 기기에서 보던 테스트가 아니에요."
       >
         <Slice3Status
           title="새 테스트로 다시 시작해 주세요"
           description={
             flow.expiredSubmitted
               ? '접수한 답안의 결과를 이 기기에서 열 수 없어요. 새 테스트에는 섞이지 않아요.'
-              : '이전 답안은 서버에 보내지지 않으며, 새 테스트에는 섞이지 않아요.'
+              : '이전 답안은 보내지지 않으며, 새 테스트에는 섞이지 않아요.'
           }
         />
         <Button
@@ -684,8 +684,7 @@ export const LevelTestPage = () => {
                 <div>
                   <Card.Title>문제를 불러오지 못했어요</Card.Title>
                   <Card.Description>
-                    게스트 세션은 유지됩니다. 새 테스트를 만들지 않고 다시
-                    불러와요.
+                    보던 테스트는 그대로 있어요. 새 테스트를 만들지 않고 다시 불러와요.
                   </Card.Description>
                 </div>
               </Card.Header>

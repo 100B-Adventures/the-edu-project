@@ -84,7 +84,7 @@ export const SessionGuard = ({
         className="gap-content-gap px-card-pad flex h-screen flex-col items-center justify-center bg-white text-center"
       >
         <p className="font-headline2-heading text-text-main">
-          세션 정보를 불러오는 데 실패했습니다.
+          로그인 정보를 불러오는 데 실패했습니다.
         </p>
         <p className="font-body2-normal text-gray-9">
           잠시 후 다시 시도해주세요.

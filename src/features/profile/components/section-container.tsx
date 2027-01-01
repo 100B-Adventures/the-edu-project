@@ -29,7 +29,7 @@ export default function SectionContainer({
       return (
         <div className="my-4 space-y-4 text-center">
           <p className="text-text-sub2">
-            데이터를 불러오는 중 오류가 발생했습니다.
+            프로필 정보를 불러오는 중 오류가 발생했습니다.
           </p>
           {onRetry && (
             <Button

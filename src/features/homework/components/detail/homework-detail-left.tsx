@@ -178,7 +178,7 @@ export const HomeworkDetailLeft = ({
     return (
       <>
         {confirmDialog}
-        <div>{isPending ? '로딩중...' : '데이터를 불러오지 못했습니다.'}</div>
+        <div>{isPending ? '로딩중...' : '과제를 불러오지 못했습니다.'}</div>
       </>
     );
   }

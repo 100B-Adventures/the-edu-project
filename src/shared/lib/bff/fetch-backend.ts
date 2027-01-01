@@ -13,7 +13,7 @@ const toFailure = (error: unknown): BackendFailure => {
   return {
     status: timedOut ? 504 : 502,
     code: timedOut ? 'BACKEND_TIMEOUT' : 'BACKEND_UNREACHABLE',
-    message: '서버에 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.',
+    message: '지금 연결하지 못했어요. 잠시 뒤 다시 시도해 주세요.',
     reason,
   };
 };

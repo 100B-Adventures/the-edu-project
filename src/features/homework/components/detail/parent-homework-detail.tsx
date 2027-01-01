@@ -32,7 +32,7 @@ export const ParentHomeworkDetail = ({
   );
 
   if (isPending) return <MiniSpinner />;
-  if (isError || !data) return <div>데이터를 불러오지 못했습니다.</div>;
+  if (isError || !data) return <div>과제를 불러오지 못했습니다.</div>;
 
   const { homework, myHomeworkStudent } = data;
 

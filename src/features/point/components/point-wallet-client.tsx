@@ -224,11 +224,11 @@ export const PointWalletClient = () => {
               <div>
                 <b className="text-gray-12 block text-sm">친구 도전장</b>
                 <span className="text-gray-8 font-caption-heading mt-inline-gap-xs block">
-                  서버 연결 전
+                  준비 중
                 </span>
               </div>
               <p className="text-gray-8 font-caption-normal leading-relaxed">
-                도전장 포인트 차감 거래 유형이 아직 없어 활성화하지 않았어요.
+                친구 도전장은 아직 포인트로 열 수 없어요.
               </p>
               <Button
                 variant="outlined"
