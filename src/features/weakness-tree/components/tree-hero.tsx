@@ -23,7 +23,7 @@ export const TreeHero = ({ mastery, valley }: TreeHeroProps) => {
       <h1 className="mt-3.5 text-xl leading-[1.4] font-bold tracking-[-0.02em] text-balance md:text-2xl">
         {gapCount > 0 ? (
           <>
-            능선이 <span className="text-orange-5">{gapCount}곳</span> 아직
+            능선이 <span className="text-tree-progress">{gapCount}곳</span> 아직
             낮다. 안 메우면 시험장에서 그대로 흔들린다.
           </>
         ) : (

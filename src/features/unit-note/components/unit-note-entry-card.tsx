@@ -133,7 +133,7 @@ export const UnitNoteEntryCard = () => {
                 href={PRIVATE.DASHBOARD.UNIT_NOTES}
                 className={`min-h-control-sm rounded-button px-button-compact-x inline-flex items-center justify-center border text-center text-xs font-bold ${
                   index === 0
-                    ? 'border-orange-7 bg-orange-7 text-white'
+                    ? 'border-orange-9 bg-orange-9 text-white'
                     : 'border-gray-4 text-gray-9'
                 }`}
               >

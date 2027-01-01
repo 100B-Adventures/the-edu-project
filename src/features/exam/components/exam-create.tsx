@@ -236,7 +236,7 @@ export const ExamCreate = ({
             {selected.slice(0, 3).map((question, index) => (
               <div
                 key={question.challengeId}
-                className="border-gray-2 bg-gray-2 grid grid-cols-[36px_1fr_auto] items-center gap-3 border-b py-3 last:border-b-0"
+                className="border-gray-4 bg-gray-2 grid grid-cols-[36px_1fr_auto] items-center gap-3 border-b py-3 last:border-b-0"
               >
                 <span className="text-gray-10 text-center text-xs font-extrabold tabular-nums">
                   {String(index + 1).padStart(2, '0')}
@@ -247,7 +247,7 @@ export const ExamCreate = ({
                     {question.treeNodePath}
                   </small>
                 </span>
-                <span className="border-orange-7 bg-orange-7 rounded-md border px-3 py-2 text-xs font-bold text-white">
+                <span className="border-orange-9 bg-orange-9 rounded-md border px-3 py-2 text-xs font-bold text-white">
                   담김
                 </span>
               </div>

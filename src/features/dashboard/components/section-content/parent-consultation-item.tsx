@@ -18,12 +18,12 @@ export const ConsultationItem = ({
     <ul className="flex flex-col pr-1">
       <li className="group mb-4 flex items-stretch gap-3">
         <div className="flex flex-col items-center">
-          <div className="bg-gray-3 group-hover:bg-gray-3 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full transition-colors">
+          <div className="bg-gray-3 group-hover:bg-orange-3 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded-full transition-colors">
             <div className="bg-gray-6 group-hover:bg-orange-6 h-3 w-3 rounded-full" />
           </div>
 
           {!isLast && (
-            <div className="bg-gray-3 group-hover:bg-gray-3 mt-1 w-px flex-1 transition-colors" />
+            <div className="bg-gray-3 group-hover:bg-orange-3 mt-1 w-px flex-1 transition-colors" />
           )}
         </div>
 

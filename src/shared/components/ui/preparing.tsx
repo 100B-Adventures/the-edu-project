@@ -9,11 +9,11 @@ export const Preparing = () => {
     <div className="from-system-background to-orange-2 flex min-h-screen w-full flex-col items-center justify-center bg-gradient-to-b px-6">
       <div className="max-w-dialog-sm relative w-full">
         <div className="absolute -top-5 -right-4 z-0 animate-bounce md:-right-10">
-          <div className="bg-orange-7 rounded-card relative rotate-12 px-5 py-2 text-white">
+          <div className="bg-orange-9 rounded-card relative rotate-12 px-5 py-2 text-white">
             <span className="text-xl font-black tracking-widest uppercase md:text-base">
               Coming Soon
             </span>
-            <div className="bg-orange-7 absolute -bottom-1 left-6 h-3 w-3 rotate-45"></div>
+            <div className="bg-orange-9 absolute -bottom-1 left-6 h-3 w-3 rotate-45"></div>
           </div>
         </div>
 

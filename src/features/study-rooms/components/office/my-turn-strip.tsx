@@ -38,7 +38,7 @@ const jump = (id: string) =>
 
 const CELL =
   'rounded-card bg-gray-1 min-h-touch-min flex min-w-0 flex-col items-start gap-0.5 px-3 py-2.5 text-left';
-const HOT = 'bg-gray-2';
+const HOT = 'bg-orange-1';
 /** 767 이하 2칸 배치에서 셋째 칸은 한 줄을 다 쓴다(화면 정의서 day.room 값 표 내 차례 줄). */
 const THIRD = 'max-tablet:col-span-2';
 
@@ -128,6 +128,7 @@ export const MyTurnStrip = ({
       )}
       <Button
         asChild
+        variant="key"
         size="cta"
         data-testid="my-turn-primary"
         className="tablet:col-span-3 shell:col-auto col-span-2"
@@ -137,12 +138,7 @@ export const MyTurnStrip = ({
             과제 이어 풀기
           </Link>
         ) : (
-          <Link
-            href={PRIVATE.DASHBOARD.STUDENT}
-            className="bg-orange-9! hover:bg-orange-10!"
-          >
-            오늘 할 일 보기
-          </Link>
+          <Link href={PRIVATE.DASHBOARD.STUDENT}>오늘 할 일 보기</Link>
         )}
       </Button>
     </section>

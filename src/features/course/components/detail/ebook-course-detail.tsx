@@ -347,7 +347,7 @@ export const EbookCourseDetail = ({
           </figure>
         </section>
 
-        <ul className="bg-gray-2 border-gray-2 rounded-card grid grid-cols-2 gap-px overflow-hidden border lg:grid-cols-4">
+        <ul className="bg-gray-3 border-gray-3 rounded-card grid grid-cols-2 gap-px overflow-hidden border lg:grid-cols-4">
           {STATS.map(([Icon, value, caption]) => (
             <li
               key={value}

@@ -136,7 +136,7 @@ export const QuestionBankPicker = ({
                 className={cn(
                   'cursor-pointer rounded-md border px-3 py-2 text-xs font-bold',
                   isSelected
-                    ? 'border-orange-7 bg-orange-7 text-white'
+                    ? 'border-orange-9 bg-orange-9 text-white'
                     : 'border-gray-4 text-gray-11 bg-white'
                 )}
                 onClick={() => onToggle(question)}

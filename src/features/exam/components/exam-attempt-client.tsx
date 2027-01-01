@@ -287,7 +287,7 @@ export const ExamAttemptClient = ({ attemptId }: ExamAttemptClientProps) => {
                 className={cn(
                   'relative aspect-square cursor-pointer rounded-md border text-xs font-bold',
                   index === currentIndex
-                    ? 'border-orange-7 bg-orange-7 text-white'
+                    ? 'border-orange-9 bg-orange-9 text-white'
                     : answers[question.questionNo]
                       ? 'border-orange-4 bg-orange-1 text-orange-11'
                       : 'border-gray-3 text-gray-10 bg-white'
@@ -397,7 +397,7 @@ export const ExamAttemptClient = ({ attemptId }: ExamAttemptClientProps) => {
                       className={cn(
                         'h-12 cursor-pointer rounded-md border text-sm font-extrabold',
                         answers[currentQuestion.questionNo] === choice
-                          ? 'border-orange-7 bg-orange-7 text-white'
+                          ? 'border-orange-9 bg-orange-9 text-white'
                           : 'border-gray-4 text-gray-10 bg-white'
                       )}
                       onClick={() =>

@@ -111,7 +111,7 @@ const OptionButton = ({
         className={cn(
           'mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border',
           selected
-            ? 'border-orange-7 bg-orange-7 text-white'
+            ? 'border-orange-9 bg-orange-9 text-white'
             : 'border-line-line2 bg-white text-transparent'
         )}
       >

@@ -50,7 +50,7 @@ export const SelfGradeStep = ({ value, onChange }: SelfGradeStepProps) => {
                 'rounded-row font-headline2-heading flex min-h-14 flex-col items-center justify-center border tabular-nums transition',
                 'focus-visible:ring-key-color-primary focus-visible:ring-2 focus-visible:ring-offset-1 focus-visible:outline-none',
                 selected
-                  ? 'border-key-color-primary bg-key-color-primary text-white'
+                  ? 'border-orange-9 bg-orange-9 text-white'
                   : 'border-line-line1 text-text-main bg-white'
               )}
             >

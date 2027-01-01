@@ -78,7 +78,7 @@ export const DiagnosisStep = ({
                   className={cn(
                     'font-caption-heading min-h-9 rounded-full border px-3 transition',
                     mark === false
-                      ? 'border-key-color-primary bg-key-color-primary text-white'
+                      ? 'border-orange-9 bg-orange-9 text-white'
                       : 'border-line-line1 text-text-sub2 bg-white'
                   )}
                 >

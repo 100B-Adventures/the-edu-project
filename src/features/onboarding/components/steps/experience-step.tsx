@@ -58,7 +58,7 @@ export const ExperienceStep = ({
                 className={cn(
                   'border-precision font-caption-heading flex size-5.5 shrink-0 items-center justify-center rounded-full',
                   on
-                    ? 'border-key-color-primary bg-key-color-primary text-white'
+                    ? 'border-orange-9 bg-orange-9 text-white'
                     : 'border-line-line2 text-text-sub2'
                 )}
               >

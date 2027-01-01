@@ -213,7 +213,7 @@ export const UnitNoteEditor = ({
           />
           <button
             type="button"
-            className="border-orange-4 bg-gray-2 hover:bg-gray-2 flex min-h-48 w-full cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-5 text-center"
+            className="border-orange-4 bg-gray-2 hover:bg-gray-3 flex min-h-48 w-full cursor-pointer flex-col items-center justify-center rounded-xl border-2 border-dashed px-5 text-center"
             onClick={() => fileInputRef.current?.click()}
             data-testid="unit-note-file-picker"
           >

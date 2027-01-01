@@ -39,7 +39,7 @@ export const MypageProfileView = () => {
       className="gap-section-gap desktop:grid-cols-2 grid grid-cols-1 items-start"
       data-testid="mypage-profile-view"
     >
-      <div className="border-line-line1 rounded-card p-card-pad border bg-white">
+      <div className="border-line-line1 rounded-card p-card-pad min-w-0 border bg-white">
         <EditableProfileCard role={role} />
       </div>
       <div className="gap-block-gap grid min-w-0">

@@ -234,7 +234,7 @@ export const FriendsClient = ({ footer }: { footer?: ReactNode }) => {
                   {incomingRequests.map((item) => (
                     <li
                       key={`incoming-${item.id}`}
-                      className="border-key-color-primary bg-gray-2 rounded-card flex items-center justify-between gap-3 border px-4 py-3"
+                      className="border-key-color-primary bg-orange-1 rounded-card flex items-center justify-between gap-3 border px-4 py-3"
                     >
                       <FriendIdentityLink {...otherIdentity(item, myId)} />
                       <div className="flex shrink-0 items-center gap-2">

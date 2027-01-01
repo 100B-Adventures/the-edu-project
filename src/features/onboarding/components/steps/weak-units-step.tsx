@@ -93,7 +93,7 @@ export const WeakUnitsStep = ({
                 className={cn(
                   'rounded-checkbox border-precision flex size-4.5 items-center justify-center',
                   on
-                    ? 'border-key-color-primary bg-key-color-primary text-white'
+                    ? 'border-orange-9 bg-orange-9 text-white'
                     : 'border-line-line2 text-transparent'
                 )}
                 aria-hidden

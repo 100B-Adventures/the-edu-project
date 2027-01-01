@@ -368,7 +368,7 @@ export const TodayTodoCard = ({
                     className={cn(
                       'text-ui-choice cursor-pointer rounded-full border px-2.5 py-1 font-bold',
                       isSelected
-                        ? 'border-orange-7 bg-orange-7 text-white'
+                        ? 'border-orange-9 bg-orange-9 text-white'
                         : 'border-orange-3 text-orange-10 bg-white'
                     )}
                     aria-pressed={isSelected}
@@ -465,7 +465,7 @@ export const TodayTodoCard = ({
                     className={cn(
                       'mt-0.5 flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md border-2',
                       item.status === 'DONE'
-                        ? 'bg-orange-7 border-orange-7 text-white'
+                        ? 'bg-orange-9 border-orange-9 text-white'
                         : item.status === 'SKIPPED' ||
                             item.status === 'NOT_DONE'
                           ? 'border-gray-5 bg-gray-2 text-gray-8'

@@ -7,12 +7,12 @@ import { PUBLIC } from '@/shared/constants';
 export function PortalConsultCta() {
   return (
     <section className="mx-auto w-full max-w-360 px-4 py-6 md:px-8 lg:px-20">
-      <div className="bg-key-color-primary flex flex-col items-center gap-4 rounded-xl px-6 py-10 text-center text-white md:flex-row md:justify-between md:text-left">
+      <div className="bg-key-color-primary text-odok-ink flex flex-col items-center gap-4 rounded-xl px-6 py-10 text-center md:flex-row md:justify-between md:text-left">
         <div>
           <p className="font-headline2-heading">
             혼자 판단하지 말고 물어보세요
           </p>
-          <p className="font-body2-normal mt-1 text-white/85">
+          <p className="font-body2-normal mt-1">
             질문은 비공개로 접수하고, 동의받은 답변만 익명 사례로 공개합니다.
           </p>
         </div>

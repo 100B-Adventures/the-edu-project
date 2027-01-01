@@ -227,7 +227,7 @@ const FloatButton = ({
         // 시안 .fab button:hover i: 동그라미가 1.06 배로 커진다(.15s). 동작 줄이기면 크기는 그대로다.
         'shadow-odok-1 border-line-line1 shell:size-14 relative flex size-12.5 items-center justify-center rounded-full border transition-transform duration-(--motion-hover) ease-(--ease-odok) motion-reduce:transition-none motion-reduce:group-hover:scale-100 [@media(hover:hover)]:group-hover:scale-[1.06]',
         on
-          ? 'bg-odok-acc border-odok-acc text-gray-white'
+          ? 'bg-orange-9 border-orange-9 text-gray-white'
           : 'text-odok-acc bg-white'
       )}
     >

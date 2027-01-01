@@ -5,33 +5,33 @@ release_candidate: mvp-g-v2.0.4
 canonical_prototype: ../../prototypes/mvp-g-3역할-hub-v2.0.1-gpt-codex.html
 tokens:
   colors:
-    background: '#ffffff'
-    surface: '#ffffff'
-    text_primary: '#222222'
-    text_secondary: '#5f5f5f'
-    brand: '#ff5500'
-    brand_filled: 'var(--orange-9)'
-    border: 'var(--gray-5)'
-    success: 'var(--system-safe)'
-    warning: 'var(--warning)'
-    danger: 'var(--red-9)'
+    background: "#ffffff"
+    surface: "#ffffff"
+    text_primary: "#222222"
+    text_secondary: "#5f5f5f"
+    brand: "#ff5500"
+    brand_filled: "var(--orange-9)"
+    border: "var(--gray-5)"
+    success: "var(--system-safe)"
+    warning: "var(--warning)"
+    danger: "var(--red-9)"
   typography:
-    body: 'Wanted Sans Variable, Pretendard Variable, sans-serif'
-    display: 'Wanted Sans Variable, Pretendard Variable, sans-serif'
-    body_size_phone: '16px'
-    body_size_tablet: '16px'
-    body_size_desktop: '16px'
-    body_line_height_phone: '1.5'
-    body_line_height_tablet_desktop: '1.35'
+    body: "Wanted Sans Variable, Pretendard Variable, sans-serif"
+    display: "Wanted Sans Variable, Pretendard Variable, sans-serif"
+    body_size_phone: "16px"
+    body_size_tablet: "16px"
+    body_size_desktop: "16px"
+    body_line_height_phone: "1.5"
+    body_line_height_tablet_desktop: "1.35"
   spacing: [4, 8, 12, 16, 24, 32, 48]
   radius:
-    control: '8px'
-    card: '12px'
-    pill: '999px'
+    control: "8px"
+    card: "12px"
+    pill: "999px"
   layout:
-    mobile: '390px, 1 column'
-    tablet: '1024px, sidebar 260px (`shell` breakpoint)'
-    desktop: '1280px, sidebar 260px'
+    mobile: "390px, 1 column"
+    tablet: "1024px, sidebar 260px (`shell` breakpoint)"
+    desktop: "1280px, sidebar 260px"
 ---
 
 # 디에듀 디자인 시스템 (정본)
@@ -40,18 +40,18 @@ tokens:
 > 코드 정본은 `src/styles/globals.css`(CSS 변수 + Tailwind v4 `@theme`)이고, 이 문서는 그 값의 뜻과 쓰는 법을 적는다.
 > 값이 서로 다르면 `globals.css` 가 이긴다. 발견 즉시 이 문서를 고친다.
 
-| 항목        | 값                                                                                                                                                                 |
-| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 버전        | v2.0.1                                                                                                                                                             |
-| 갱신        | 2026-09-30                                                                                                                                                         |
-| 작성자      | product-designer (gpt-codex)                                                                                                                                       |
-| 출고 후보   | MVP-G v2.0.4                                                                                                                                                       |
-| 변경        | v1.5.1 → v2.0.1: 릴리스 표준 §2.1 계열 번호 정렬, 내용 변경 없음.                                                                                                  |
-| 코드 정본   | `mvp-front/src/styles/globals.css`                                                                                                                                 |
-| 디자인 정본 | `../../prototypes/mvp-g-3역할-hub-v2.0.1-gpt-codex.html`                                                                                                           |
+| 항목        | 값                                                                                                                                                        |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 버전        | v2.0.1                                                                                                                                                    |
+| 갱신        | 2026-09-30                                                                                                                                                |
+| 작성자      | product-designer (gpt-codex)                                                                                                                              |
+| 출고 후보   | MVP-G v2.0.4                                                                                                                                               |
+| 변경        | v1.5.1 → v2.0.1: 릴리스 표준 §2.1 계열 번호 정렬, 내용 변경 없음. |
+| 코드 정본   | `mvp-front/src/styles/globals.css`                                                                                                                        |
+| 디자인 정본 | `../../prototypes/mvp-g-3역할-hub-v2.0.1-gpt-codex.html`                                                                                               |
 | 통합한 문서 | `docs/design-system-2.0.md`(2.0 톤·컴포넌트) · `docs/ui-guidelines.md §7`(색 우선순위) · `docs/mvp-g/design-spec-v24.2-gpt-codex-20260829-1054.md`(현행 수치 규격) |
-| 관련        | `docs/ui-guidelines.md`(UI 코딩 규칙) · `wiki/5-hubs/hub-design/design-system.md`(디자인 조직 관점 요약)                                                           |
-| 코드 갭     | `docs/mvp-g/design-system-conformance-gap.md`(과거 정합 갭 이력)                                                                                                   |
+| 관련        | `docs/ui-guidelines.md`(UI 코딩 규칙) · `wiki/5-hubs/hub-design/design-system.md`(디자인 조직 관점 요약)                                                |
+| 코드 갭     | `docs/mvp-g/design-system-conformance-gap.md`(과거 정합 갭 이력)                                                                                         |
 
 > **정본 위치 (2026-08-11 단일화)**
 > 같은 기간에 두 세션이 각자 디자인 시스템을 통합해 `DESIGN.md` 가 두 곳에 생겼다(레포 루트 · 여기).
@@ -99,11 +99,12 @@ YAML의 역할 토큰이 빠른 파싱 정본이고 실제 값은 `src/styles/gl
 
 ## 0. 개요
 
-| 항목      | 원칙                                                                                                                                     |
-| --------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| 한 줄     | **제대로 풀면 내 지도가 오렌지로 채워진다.** 트리, 숫자, 보상은 이 문장을 섬긴다                                                         |
-| 톤        | **진중한 · 동기부여형 · 정직한.** 여백과 타입 위계를 지키고, 막연한 격려 대신 실제 숫자를 보여준다                                       |
+| 항목 | 원칙 |
+| ---- | ---- |
+| 한 줄 | **제대로 풀면 내 지도가 오렌지로 채워진다.** 트리, 숫자, 보상은 이 문장을 섬긴다 |
+| 톤 | **진중한 · 동기부여형 · 정직한.** 여백과 타입 위계를 지키고, 막연한 격려 대신 실제 숫자를 보여준다 |
 | 브랜드 색 | **오렌지 하나.** 비텍스트 포인트와 약점 트리 정복색은 `#ff4805` (`--orange-7`), 흰 글자가 있는 채운 버튼은 대비를 위해 `orange-9`를 쓴다 |
+
 
 ## 착수 순서
 
@@ -111,18 +112,19 @@ YAML의 역할 토큰이 빠른 파싱 정본이고 실제 값은 `src/styles/gl
 2. 이 파일 `DESIGN.md`에서 D-EDU 고정값, 토큰, 공용 부품 계약을 읽는다.
 3. 작업 유형에 맞는 상세 문서를 읽는다.
 
-| 작업 유형              | 상세 문서                                                                                                |
-| ---------------------- | -------------------------------------------------------------------------------------------------------- |
-| 화면과 컴포넌트 구현   | `mvp-front/docs/ui-guidelines.md`                                                                        |
-| 프로토타입 제작과 검수 | `prototypes/PROTOTYPE-HARNESS.md`                                                                        |
-| 승인 시안 확인         | 대상 `pipeline-state*.md`의 `approved_artifacts.design_hub` 핀. 경로를 추측하거나 문서에 고정하지 않는다 |
-| MVP-G 이행 배경 확인   | `docs/mvp-g/design-system-migration-v1.md` (이행 기록이며 정본이 아님)                                   |
+| 작업 유형 | 상세 문서 |
+| --------- | --------- |
+| 화면과 컴포넌트 구현 | `mvp-front/docs/ui-guidelines.md` |
+| 프로토타입 제작과 검수 | `prototypes/PROTOTYPE-HARNESS.md` |
+| 승인 시안 확인 | 대상 `pipeline-state*.md`의 `approved_artifacts.design_hub` 핀. 경로를 추측하거나 문서에 고정하지 않는다 |
+| MVP-G 이행 배경 확인 | `docs/mvp-g/design-system-migration-v1.md` (이행 기록이며 정본이 아님) |
+
 
 ## D-EDU 고정값
 
-| 항목        | 잠긴 값                  | 화면에서의 뜻                                                                                                             |
-| ----------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
-| 기준 기기   | **태블릿 퍼스트**        | 1024×768 가로를 먼저 확정하고 데스크톱, 휴대폰 순서로 적응시킨다                                                          |
+| 항목 | 잠긴 값 | 화면에서의 뜻 |
+| ---- | ------- | ------------- |
+| 기준 기기 | **태블릿 퍼스트** | 1024×768 가로를 먼저 확정하고 데스크톱, 휴대폰 순서로 적응시킨다 |
 | 등급 스케일 | **1~9 (9등급 상대평가)** | 예상 등급·등급 범위·등급 게이지는 **모두 1(최상)~9(최하) 9단계**로 그린다. 눈금·구간·범위 막대·라벨을 1~5로 자르지 않는다 |
 
 ### 등급 스케일 잠금 (도메인 규칙)
@@ -136,14 +138,14 @@ YAML의 역할 토큰이 빠른 파싱 정본이고 실제 값은 `src/styles/gl
 
 ### 용어 잠금
 
-| 고정 용어                   | 뜻                                                                 | 바꾸지 말 것                                |
-| --------------------------- | ------------------------------------------------------------------ | ------------------------------------------- |
-| 약점 트리                   | 과목별 단원 정복도를 누적하는 제품 시그니처                        | 학습 지도, 성장 지도처럼 화면마다 다른 이름 |
-| 정복도                      | 내가 푼 문제를 기준으로 한 단원별 비율                             | 진도율, 숙련도와 혼용                       |
-| 자력 정답                   | 힌트와 AI 코치 사용 여부와 무관하게, 정답 해설을 보기 전에 맞힌 것 | 힌트 없이 맞힘                              |
-| 미진단 · 약점 · 진행 · 정복 | 약점 트리의 고정 4단계                                             | 임의의 5단계나 다른 단계명                  |
-| 모의                        | 모의고사 자기신고분에 붙이는 작은 태그                             | 별도 색이나 빗금 상태                       |
-| AI 코치                     | 답을 바로 주지 않고 사고를 돕는 코치                               | 챗봇, 정답 봇과 혼용                        |
+| 고정 용어 | 뜻 | 바꾸지 말 것 |
+| --------- | -- | ------------ |
+| 약점 트리 | 과목별 단원 정복도를 누적하는 제품 시그니처 | 학습 지도, 성장 지도처럼 화면마다 다른 이름 |
+| 정복도 | 내가 푼 문제를 기준으로 한 단원별 비율 | 진도율, 숙련도와 혼용 |
+| 자력 정답 | 힌트와 AI 코치 사용 여부와 무관하게, 정답 해설을 보기 전에 맞힌 것 | 힌트 없이 맞힘 |
+| 미진단 · 약점 · 진행 · 정복 | 약점 트리의 고정 4단계 | 임의의 5단계나 다른 단계명 |
+| 모의 | 모의고사 자기신고분에 붙이는 작은 태그 | 별도 색이나 빗금 상태 |
+| AI 코치 | 답을 바로 주지 않고 사고를 돕는 코치 | 챗봇, 정답 봇과 혼용 |
 
 ## 목차
 
@@ -208,23 +210,23 @@ YAML의 역할 토큰이 빠른 파싱 정본이고 실제 값은 `src/styles/gl
 
 | 스케일 | 값                                                                                                                                                                                                           |
 | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| 오렌지 | `1 #fff2ec` · `2 #ffe6dc` · `3 #ffd5c2` · `4 #ffbda0` · `5 #ff9e73` · `6 #ff7a3d` · `7 #ff5500` · `8 #f04800` · `9 #de3500` · `10 #c42e00` · `11 #ac2800` · `12 #942200` (D-193, 12단계는 서로 다른 값)      |
+| 오렌지 | `1 #fff2ec` · `2 #ffe6dc` · `3 #ffd5c2` · `4 #ffbda0` · `5 #ff9e73` · `6 #ff7a3d` · `7 #ff5500` · `8 #f04800` · `9 #de3500` · `10 #c42e00` · `11 #ac2800` · `12 #942200` (D-193, 12단계는 서로 다른 값) |
 | 회색   | `white #ffffff` · `1 #f5f5f5` · `2 #e9e9e9` · `3 #e0e0e0` · `4 #c8c8c8` · `5 #bcbcbc` · `6 #adadad` · `7 #999999` · `8 #7c7c7c` · `9 #666666` · `10 #4f4f4f` · `11 #333333` · `12 #1a1a1a` · `black #000000` |
 
 ### 2.2 역할별 쓰임 (대비 기준 포함)
 
-| 용도                                   | 토큰                                                                                                                               | 근거                                                                                                                          |
-| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| Primary (비텍스트: 게이지·막대·아이콘) | `orange-7`                                                                                                                         | 브랜드 키컬러                                                                                                                 |
-| 채워진 버튼 배경                       | 화면의 주 행동 하나 `odok-key`(#ff5500, 흰 글자 16px 굵게), 그 밖의 큰 버튼 `odok-cta`(검정 #1a1a1a), 보조는 흰 바탕 + `gray-4` 선 | `orange-7` 은 흰 글자 대비 3.2:1 이라 작은 글자 면은 `orange-9`(4.55:1)를 쓴다(globals.css 끝 규칙이 버튼이 아닌 면에도 건다) |
-| 옅은 배경                              | 고른 것·오늘·안 읽음은 `orange-1`, 그 밖의 면은 `gray-2`                                                                           | 옅은 면 위 작은 주황 글자는 `orange-10`·`11`                                                                                  |
-| 본문 글자                              | `gray-12`                                                                                                                          |                                                                                                                               |
-| 14px 미만 캡션 글자                    | `gray-9` (5.74:1)                                                                                                                  | `gray-8` 은 4.17:1 이라 **금지**                                                                                              |
-| 선                                     | `gray-3`                                                                                                                           | 카드 테두리                                                                                                                   |
-| 페이지 배경                            | `--system-background` `#ffffff`                                                                                                    |                                                                                                                               |
-| 성공·완료                              | `--system-success` `#34c759` / `--system-success-alt` `#dcf9e3` / `--system-success-text` `#1f6b2c`                                | 완료 칩은 `-alt` 배경 + `-text` 글자                                                                                          |
-| 경고·오답                              | `--system-warning` `#ff4040` / `--system-warning-alt` `#ffd9d9` / `--system-warning-text` `#c0281c`                                | 경고 칩은 `-alt` 배경 + `-text` 글자                                                                                          |
-| 포커스 링                              | `orange-7` 2px, offset 2px, radius `--radius-focus`                                                                                | `@utility focus-ring`                                                                                                         |
+| 용도                                   | 토큰                                                                                                | 근거                                                                 |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Primary (비텍스트: 게이지·막대·아이콘) | `orange-7`                                                                                          | 브랜드 키컬러                                                        |
+| 채워진 버튼 배경 | 화면의 주 행동 하나 `odok-key`(#ff5500, 흰 글자 16px 굵게), 그 밖의 큰 버튼 `odok-cta`(검정 #1a1a1a), 보조는 흰 바탕 + `gray-4` 선 | `orange-7` 은 흰 글자 대비 3.2:1 이라 작은 글자 면은 `orange-9`(4.55:1)를 쓴다 |
+| 옅은 배경 | 고른 것·오늘·안 읽음은 `orange-1`, 그 밖의 면은 `gray-2` | 옅은 면 위 작은 주황 글자는 `orange-10`·`11` |
+| 본문 글자                              | `gray-12`                                                                                           |                                                                      |
+| 14px 미만 캡션 글자                    | `gray-9` (5.74:1)                                                                                   | `gray-8` 은 4.17:1 이라 **금지**                                     |
+| 선                                     | `gray-3`                                                                                            | 카드 테두리                                                          |
+| 페이지 배경 | `--system-background` `#ffffff`                                                                     |                                                                      |
+| 성공·완료                              | `--system-success` `#34c759` / `--system-success-alt` `#dcf9e3` / `--system-success-text` `#1f6b2c` | 완료 칩은 `-alt` 배경 + `-text` 글자                                 |
+| 경고·오답                              | `--system-warning` `#ff4040` / `--system-warning-alt` `#ffd9d9` / `--system-warning-text` `#c0281c` | 경고 칩은 `-alt` 배경 + `-text` 글자                                 |
+| 포커스 링                              | `orange-7` 2px, offset 2px, radius `--radius-focus`                                                 | `@utility focus-ring`                                                |
 
 ### 2.3 약점 트리 4단계 (시그니처)
 
@@ -247,12 +249,12 @@ YAML의 역할 토큰이 빠른 파싱 정본이고 실제 값은 `src/styles/gl
 
 상대를 파랑으로 칠하지 않는다. 브랜드색은 오렌지 하나이고, "상대"라는 말이 붙는 화면은 계속 늘어나므로 색을 하나 더 열면 시스템 색이 두 개가 된다.
 
-| 자리      | 나                                            | 상대                              |
-| --------- | --------------------------------------------- | --------------------------------- |
-| 진행 막대 | `orange-7` 채움                               | `gray-8` 채움                     |
-| 완료 막대 | `--system-success-text` 채움                  | `gray-10` 채움                    |
-| 이름표    | `gray-12` · 굵기 800 (항상 표시)              | `gray-9` · 굵기 700 (항상 표시)   |
-| 결과 배지 | 승 `orange-1` 바탕, 패 `--tree-untested` 바탕 | 무 `gray-3` 바탕 + `gray-11` 글자 |
+| 자리        | 나                                                | 상대                                |
+| ----------- | ------------------------------------------------- | ----------------------------------- |
+| 진행 막대   | `orange-7` 채움                                   | `gray-8` 채움                       |
+| 완료 막대   | `--system-success-text` 채움                      | `gray-10` 채움                      |
+| 이름표      | `gray-12` · 굵기 800 (항상 표시)                  | `gray-9` · 굵기 700 (항상 표시)     |
+| 결과 배지   | 승 `orange-1` 바탕, 패 `--tree-untested` 바탕     | 무 `gray-3` 바탕 + `gray-11` 글자   |
 
 - **색만으로 구분하지 않는다.** 이름표를 항상 붙이고, 굵기와 농도로 한 번 더 가른다.
 - 상대 막대를 "연하게"로 처리하지 않는다. 흐리면 상대가 없는 사람처럼 읽혀 겨루는 화면의 뜻이 죽는다. 회색이되 진하기는 내 막대와 대등하게 둔다.
@@ -271,29 +273,29 @@ YAML의 역할 토큰이 빠른 파싱 정본이고 실제 값은 `src/styles/gl
 
 `--system-*`·`--surface-*`는 상태·표면 전용 색이다. globals.css `:root`가 정본.
 
-| 토큰                       | 값                         | 쓰임                          |
-| -------------------------- | -------------------------- | ----------------------------- |
-| `--system-background`      | `#fcfbfa`                  | 페이지 배경                   |
-| `--system-background-alt`  | `= gray-white`             | 카드·표면 배경(body 기본)     |
-| `--system-dim`             | `#0000004d`                | 딤 오버레이(모달 뒤)          |
-| `--system-safe`            | `#aad800` / `-alt #eaffbd` | 안전·연두 상태(라임)          |
-| `--system-success`         | `#34c759` / `-alt #dcf9e3` | 성공·완료                     |
-| `--system-success-text`    | `#1f6b2c`                  | 성공·완료 상태의 짙은 글자    |
-| `--system-warning`         | `#ff4040` / `-alt #ffd9d9` | 경고·오답                     |
-| `--system-warning-text`    | `#c0281c`                  | 경고·오답 상태의 짙은 글자    |
-| `--system-success-line`    | `#cfe8d5`                  | 완료 칩 테두리                |
-| `--surface-coach-paper`    | `#fffdf6`                  | 코치 말풍선 종이 표면         |
-| `--surface-coach-solution` | `#fffdf3`                  | 코치 풀이 표면                |
-| `--line-coach-paper`       | `rgb(255 92 53 / 0.08)`    | 코치 종이 왼쪽 오렌지 여백선  |
-| `--line-coach-edge`        | `#f0e6cf`                  | 코치 말풍선 테두리            |
-| `--surface-wrong-chip`     | `#fceeee`                  | 오답 칩 배경                  |
-| `--surface-wrong-soft`     | `#fdf5f5`                  | 잠긴 결과 상자 배경           |
-| `--surface-wrong-paper`    | `#fffafa`                  | 오답 노트 종이 표면           |
-| `--line-wrong-rule`        | `#f6e6e6`                  | 오답 노트 줄                  |
-| `--line-wrong-edge`        | `#f0cccc`                  | 오답 노트 테두리              |
+| 토큰                       | 값                         | 쓰임                         |
+| -------------------------- | -------------------------- | ---------------------------- |
+| `--system-background`      | `#fcfbfa`                  | 페이지 배경                  |
+| `--system-background-alt`  | `= gray-white`             | 카드·표면 배경(body 기본)    |
+| `--system-dim`             | `#0000004d`                | 딤 오버레이(모달 뒤)         |
+| `--system-safe`            | `#aad800` / `-alt #eaffbd` | 안전·연두 상태(라임)         |
+| `--system-success`         | `#34c759` / `-alt #dcf9e3` | 성공·완료                    |
+| `--system-success-text`    | `#1f6b2c`                  | 성공·완료 상태의 짙은 글자   |
+| `--system-warning`         | `#ff4040` / `-alt #ffd9d9` | 경고·오답                    |
+| `--system-warning-text`    | `#c0281c`                  | 경고·오답 상태의 짙은 글자   |
+| `--system-success-line`    | `#cfe8d5`                  | 완료 칩 테두리               |
+| `--surface-coach-paper`    | `#fffdf6`                  | 코치 말풍선 종이 표면        |
+| `--surface-coach-solution` | `#fffdf3`                  | 코치 풀이 표면               |
+| `--line-coach-paper`       | `rgb(255 92 53 / 0.08)`    | 코치 종이 왼쪽 오렌지 여백선 |
+| `--line-coach-edge`        | `#f0e6cf`                  | 코치 말풍선 테두리           |
+| `--surface-wrong-chip`     | `#fceeee`                  | 오답 칩 배경                 |
+| `--surface-wrong-soft`     | `#fdf5f5`                  | 잠긴 결과 상자 배경          |
+| `--surface-wrong-paper`    | `#fffafa`                  | 오답 노트 종이 표면          |
+| `--line-wrong-rule`        | `#f6e6e6`                  | 오답 노트 줄                 |
+| `--line-wrong-edge`        | `#f0cccc`                  | 오답 노트 테두리             |
 | `--surface-skeleton`       | `#f2f1ee`                  | 불러오는 중 자리표시(짙은 쪽) |
 | `--surface-skeleton-alt`   | `#f7f6f4`                  | 불러오는 중 자리표시(옅은 쪽) |
-| `--ink-handwriting`        | `#1a3fa0`                  | 필기 잉크(§2.4 승인 예외)     |
+| `--ink-handwriting`        | `#1a3fa0`                  | 필기 잉크(§2.4 승인 예외)    |
 
 오답 종이 계열은 "틀린 풀이 표현" 전용이다. 경고 칩·경고 문구에는 `--system-warning-*` 을 쓴다.
 불러오는 중 자리표시는 두 색을 좌우로 흘려 한 덩어리로 쓴다. 화면마다 각자 회색을 정하지 않는다.
@@ -326,27 +328,27 @@ YAML의 역할 토큰이 빠른 파싱 정본이고 실제 값은 `src/styles/gl
 
 - 시안 v3.1.13 `_shell.css` 는 `--acc #e24a1b`(진행 막대·고리·핀·배지·그래프·선택 테두리)와 `--acc-deep #b8380f`(주요 단추 배경·켜진 메뉴·탭 글자)를 나눠 쓴다.
 - 토큰 `odok-cta`(`bg-odok-cta` `text-odok-cta` `border-odok-cta`) = 검정 #1a1a1a. 셸·화면 범위에서 덮어쓰지 않는다(D-193). 주 행동은 `Button variant="key"`.
-- 작은 주황 글자는 `--odok-acc-text`(#de3500). 필기 펜 칩은 획 색 그대로 `--color-odok-pen-orange`(#e24a1b). 선생님 편지지(시안 perf.html `.lt`, 바탕 `#fffaf0`·테두리 `#eadfc8`·왼쪽 강조선·도장)는 같은 파일의 `.odok-letter`·`.odok-letter-stamp` 를 쓴다.
+- 작은 주황 글자는 `--odok-acc-text`(#de3500). 필기 펜 칩은 획 색 그대로 `--color-odok-pen-orange`(#e24a1b). 선생님 편지지(시안 perf.html `.lt`, 바탕 `#f9f9f9`·테두리 `#e5e5e5`·왼쪽 강조선·도장)는 같은 파일의 `.odok-letter`·`.odok-letter-stamp` 를 쓴다.
 - 단추 아래 진한 주황 그림자선(`shadow-cta`)은 공용 Button 에서 뺐다(시안에 없음).
 
 ## 3. 타이포
 
 Wanted Sans Variable을 본문 1순위로 쓰고, 로컬 Pretendard를 대체 글꼴로 둔다. CDN이 차단되거나 오프라인이어도 Pretendard로 같은 굵기 계층을 유지한다. **임의 px 금지.** 유틸 이름은 모든 폭에서 같고, CSS 변수가 768px과 1200px에서 값만 바꾼다. 휴대폰은 데스크톱 축소판이 아니라 별도 가독성 모드다.
 
-| 유틸                     | 휴대폰 `<768px` 크기 / 행간 / 자간 | 태블릿 `768~1199px`     | 데스크톱 `≥1200px`      | 굵기   | 용도               |
-| ------------------------ | ---------------------------------- | ----------------------- | ----------------------- | ------ | ------------------ |
-| `font-display-1`         | 36px / 1.2 / -0.02em               | 48px / 1.2 / -0.03em    | 56px / 1.2 / -0.03em    | 700    | 랜딩 최상위 히어로 |
-| `font-display-2`         | 32px / 1.2 / -0.02em               | 36px / 1.2 / -0.03em    | 40px / 1.2 / -0.03em    | 700    | 랜딩 보조 히어로   |
-| `font-title-heading`     | 28px / 1.25 / -0.02em              | 30px / 1.25 / -0.03em   | 32px / 1.25 / -0.03em   | 700    | 화면 타이틀        |
-| `font-headline1-heading` | 24px / 1.3 / -0.02em               | 24px / 1.25 / -0.03em   | 24px / 1.25 / -0.03em   | 700    | 섹션 헤딩          |
-| `font-headline2-heading` | 20px / 1.35 / -0.01em              | 20px / 1.25 / -0.03em   | 20px / 1.25 / -0.03em   | 600    | 하위 섹션          |
-| `font-body1-heading`     | 18px / 1.5 / -0.01em               | 18px / 1.35 / -0.015em  | 18px / 1.35 / -0.015em  | 600    | 카드 제목          |
-| `font-body2-heading`     | 16px / 1.5 / -0.01em               | 16px / 1.35 / -0.015em  | 16px / 1.35 / -0.015em  | 600    | 본문과 본문 강조   |
-| `font-label-heading`     | 15px / 1.4 / 0                     | 14px / 1.35 / -0.015em  | 14px / 1.35 / -0.015em  | 600    | 비행동 라벨        |
-| `font-caption-heading`   | 13px / 1.45 / 0                    | 12px / 1.35 / 0         | 12px / 1.35 / 0         | 500    | 캡션과 메타        |
-| `text-ui-compact`        | 13px / 1.4 / 0                     | 10.5px / 1.35 / 0       | 10.5px / 1.35 / 0       | 부품별 | 배지와 표 머리     |
-| `text-ui-choice`         | 14px / 1.4 / 0                     | 11.5px / 1.35 / 0       | 11.5px / 1.35 / 0       | 부품별 | 선택 칩            |
-| `text-coach`             | 16px / 1.6 / -0.01em               | 13.5px / 1.9 / -0.015em | 13.5px / 1.9 / -0.015em | 부품별 | 코치 말풍선        |
+| 유틸 | 휴대폰 `<768px` 크기 / 행간 / 자간 | 태블릿 `768~1199px` | 데스크톱 `≥1200px` | 굵기 | 용도 |
+| --- | --- | --- | --- | --- | --- |
+| `font-display-1` | 36px / 1.2 / -0.02em | 48px / 1.2 / -0.03em | 56px / 1.2 / -0.03em | 700 | 랜딩 최상위 히어로 |
+| `font-display-2` | 32px / 1.2 / -0.02em | 36px / 1.2 / -0.03em | 40px / 1.2 / -0.03em | 700 | 랜딩 보조 히어로 |
+| `font-title-heading` | 28px / 1.25 / -0.02em | 30px / 1.25 / -0.03em | 32px / 1.25 / -0.03em | 700 | 화면 타이틀 |
+| `font-headline1-heading` | 24px / 1.3 / -0.02em | 24px / 1.25 / -0.03em | 24px / 1.25 / -0.03em | 700 | 섹션 헤딩 |
+| `font-headline2-heading` | 20px / 1.35 / -0.01em | 20px / 1.25 / -0.03em | 20px / 1.25 / -0.03em | 600 | 하위 섹션 |
+| `font-body1-heading` | 18px / 1.5 / -0.01em | 18px / 1.35 / -0.015em | 18px / 1.35 / -0.015em | 600 | 카드 제목 |
+| `font-body2-heading` | 16px / 1.5 / -0.01em | 16px / 1.35 / -0.015em | 16px / 1.35 / -0.015em | 600 | 본문과 본문 강조 |
+| `font-label-heading` | 15px / 1.4 / 0 | 14px / 1.35 / -0.015em | 14px / 1.35 / -0.015em | 600 | 비행동 라벨 |
+| `font-caption-heading` | 13px / 1.45 / 0 | 12px / 1.35 / 0 | 12px / 1.35 / 0 | 500 | 캡션과 메타 |
+| `text-ui-compact` | 13px / 1.4 / 0 | 10.5px / 1.35 / 0 | 10.5px / 1.35 / 0 | 부품별 | 배지와 표 머리 |
+| `text-ui-choice` | 14px / 1.4 / 0 | 11.5px / 1.35 / 0 | 11.5px / 1.35 / 0 | 부품별 | 선택 칩 |
+| `text-coach` | 16px / 1.6 / -0.01em | 13.5px / 1.9 / -0.015em | 13.5px / 1.9 / -0.015em | 부품별 | 코치 말풍선 |
 
 휴대폰 본문은 16px 아래로 내리지 않는다. 보조 정보는 13px이 하한이다. 행동 안의 글자는 §6.1 값이 우선하며 15px 이상이다. 10.5px, 11.5px, 12px 값은 태블릿과 데스크톱에서만 허용한다.
 
@@ -488,38 +490,38 @@ Wanted Sans Variable을 본문 1순위로 쓰고, 로컬 Pretendard를 대체 �
 
 `@theme` 의 `--spacing-*` 로 노출돼 있어 Tailwind 유틸리티로 바로 쓴다 (`p-card-pad`, `gap-block-gap`, `min-h-touch-min` 등).
 
-| 토큰                           | 값    | 뜻                                | 유틸 예               |
-| ------------------------------ | ----- | --------------------------------- | --------------------- |
-| `--spacing-card-pad`           | 16px  | 카드 안쪽 여백                    | `p-card-pad`          |
-| `--spacing-card-pad-mobile`    | 14px  | 휴대폰 390 카드 안쪽 여백         | `p-card-pad-mobile`   |
-| `--spacing-block-gap`          | 12px  | 카드 사이 간격                    | `gap-block-gap`       |
-| `--spacing-section-gap`        | 16px  | 구획(본문 영역) 여백              | `p-section-gap`       |
-| `--spacing-section-gap-mobile` | 14px  | 휴대폰 구획 여백                  |                       |
-| `--spacing-row-gap`            | 7px   | 목록 행 사이 간격                 | `gap-row-gap`         |
-| `--spacing-inline-gap-xs`      | 5px   | 페이지네이션·문항 격자            | `gap-inline-gap-xs`   |
-| `--spacing-inline-gap`         | 6px   | 행 안의 액션 두 개                | `gap-inline-gap`      |
-| `--spacing-content-gap`        | 8px   | 타일·콘텐츠 묶음                  | `gap-content-gap`     |
-| `--spacing-grid-gap`           | 11px  | 문제·수업 카드 격자               | `gap-grid-gap`        |
-| `--spacing-column-gap`         | 16px  | 2단 배치 열 간격                  | `gap-column-gap`      |
-| `--spacing-room-gap`           | 20px  | 스터디룸 좌우 영역                | `gap-room-gap`        |
-| `--spacing-exam-layout-gap`    | 13px  | 시험 응시·열기 2단 간격           |                       |
-| `--spacing-exam-rail`          | 248px | 시험 응시 펼친 레일               |                       |
-| `--spacing-exam-rail-folded`   | 56px  | 시험 응시 접힌 레일               |                       |
-| `--spacing-exam-wizard-aside`  | 300px | 선생님 시험 열기 보조열           |                       |
-| `--spacing-empty-pad-x`        | 22px  | 빈 상태 가로 여백                 | `px-empty-pad-x`      |
-| `--spacing-empty-pad-y`        | 38px  | 빈 상태 세로 여백                 | `py-empty-pad-y`      |
-| `--spacing-touch-min`          | 44px  | 터치 타깃 최소                    | `min-h-touch-min`     |
-| `--spacing-control-sm`         | 44px  | 작은 버튼·선택 칩 최소 높이       |                       |
+| 토큰                           | 값    | 뜻                          | 유틸 예             |
+| ------------------------------ | ----- | --------------------------- | ------------------- |
+| `--spacing-card-pad`           | 16px  | 카드 안쪽 여백              | `p-card-pad`        |
+| `--spacing-card-pad-mobile`    | 14px  | 휴대폰 390 카드 안쪽 여백   | `p-card-pad-mobile` |
+| `--spacing-block-gap`          | 12px  | 카드 사이 간격              | `gap-block-gap`     |
+| `--spacing-section-gap`        | 16px  | 구획(본문 영역) 여백        | `p-section-gap`     |
+| `--spacing-section-gap-mobile` | 14px  | 휴대폰 구획 여백            |                     |
+| `--spacing-row-gap`            | 7px   | 목록 행 사이 간격           | `gap-row-gap`       |
+| `--spacing-inline-gap-xs`      | 5px   | 페이지네이션·문항 격자      | `gap-inline-gap-xs` |
+| `--spacing-inline-gap`         | 6px   | 행 안의 액션 두 개          | `gap-inline-gap`    |
+| `--spacing-content-gap`        | 8px   | 타일·콘텐츠 묶음            | `gap-content-gap`   |
+| `--spacing-grid-gap`           | 11px  | 문제·수업 카드 격자         | `gap-grid-gap`      |
+| `--spacing-column-gap`         | 16px  | 2단 배치 열 간격            | `gap-column-gap`    |
+| `--spacing-room-gap`           | 20px  | 스터디룸 좌우 영역          | `gap-room-gap`      |
+| `--spacing-exam-layout-gap`    | 13px  | 시험 응시·열기 2단 간격     |                     |
+| `--spacing-exam-rail`          | 248px | 시험 응시 펼친 레일         |                     |
+| `--spacing-exam-rail-folded`   | 56px  | 시험 응시 접힌 레일         |                     |
+| `--spacing-exam-wizard-aside`  | 300px | 선생님 시험 열기 보조열     |                     |
+| `--spacing-empty-pad-x`        | 22px  | 빈 상태 가로 여백           | `px-empty-pad-x`    |
+| `--spacing-empty-pad-y`        | 38px  | 빈 상태 세로 여백           | `py-empty-pad-y`    |
+| `--spacing-touch-min`          | 44px  | 터치 타깃 최소              | `min-h-touch-min`   |
+| `--spacing-control-sm`         | 44px  | 작은 버튼·선택 칩 최소 높이 |                     |
 | `--spacing-choice-pill-h`      | 48px  | 알약 선택지(RadioGroup pill) 높이 | `min-h-choice-pill-h` |
-| `--spacing-choice-pill-x`      | 18px  | 알약 선택지 좌우 안쪽 여백        | `px-choice-pill-x`    |
-| `--spacing-control-lg`         | 50px  | 큰 CTA 최소 높이                  |                       |
-| `--spacing-chip-min`           | 32px  | 앱바 칩 최소 높이                 |                       |
-| `--spacing-badge-min`          | 22px  | 배지 최소 높이                    |                       |
-| `--spacing-control-lg-mobile`  | 52px  | 휴대폰 큰 CTA 최소 높이           |                       |
-| `--spacing-chip-min-mobile`    | 44px  | 휴대폰 행동 칩 최소 높이          |                       |
-| `--spacing-badge-min-mobile`   | 28px  | 휴대폰 비행동 배지 높이           |                       |
-| `--spacing-target-gap-mobile`  | 8px   | 휴대폰 인접 타깃 최소 간격        |                       |
-| `--spacing-row-min`            | 58px  | 목록 행 최소 높이                 |                       |
+| `--spacing-choice-pill-x`      | 18px  | 알약 선택지 좌우 안쪽 여백  | `px-choice-pill-x`  |
+| `--spacing-control-lg`         | 50px  | 큰 CTA 최소 높이            |                     |
+| `--spacing-chip-min`           | 32px  | 앱바 칩 최소 높이           |                     |
+| `--spacing-badge-min`          | 22px  | 배지 최소 높이              |                     |
+| `--spacing-control-lg-mobile`  | 52px  | 휴대폰 큰 CTA 최소 높이     |                     |
+| `--spacing-chip-min-mobile`    | 44px  | 휴대폰 행동 칩 최소 높이    |                     |
+| `--spacing-badge-min-mobile`   | 28px  | 휴대폰 비행동 배지 높이     |                     |
+| `--spacing-target-gap-mobile`  | 8px   | 휴대폰 인접 타깃 최소 간격  |                     |
+| `--spacing-row-min`            | 58px  | 목록 행 최소 높이           |                     |
 
 셸·부품 치수 토큰(위 표에 없던 나머지 전량). 화면이 이 값을 raw px로 다시 쓰지 않는다.
 
@@ -581,20 +583,20 @@ Wanted Sans Variable을 본문 1순위로 쓰고, 로컬 Pretendard를 대체 �
 
 그림자는 **아래 셋만** 허용한다. 장식 그림자는 금지다. 카드에는 그림자를 넣지 않는다 (테두리 `1px solid gray-3` 으로 구분).
 
-| 토큰                  | 값                                 | 쓰는 곳                                                                       |
-| --------------------- | ---------------------------------- | ----------------------------------------------------------------------------- |
-| `--shadow-cta`        | `0 4px 0 var(--orange-10)`         | 큰 오렌지 CTA (눌리는 느낌)                                                   |
-| `--shadow-popover`    | `0 6px 18px rgb(26 26 26 / 0.13)`  | 팝오버·드롭다운                                                               |
+| 토큰               | 값                                | 쓰는 곳                     |
+| ------------------ | --------------------------------- | --------------------------- |
+| `--shadow-cta`     | `0 4px 0 var(--orange-10)`        | 큰 오렌지 CTA (눌리는 느낌) |
+| `--shadow-popover` | `0 6px 18px rgb(26 26 26 / 0.13)` | 팝오버·드롭다운             |
 | `--shadow-sticky-bar` | `0 -6px 16px rgb(23 20 18 / 0.06)` | 화면 아래에 붙는 고정 막대(1:1 신청 막대 등, 시안 lesson-teacher.html `.bar`) |
 
 노트 머리·도구 막대(D-162, 2026-12-15 추가)에는 아래 토큰이 더 있다. 정의 자리는 `src/styles/mvp-h-shell.css` 이고 `globals.css` 에는 두지 않는다. `--shadow-tool-active` 는 장식 그림자가 아니라 켜진 도구 밑줄(안쪽 3px 선)이다.
 
-| 토큰                                            | 값                               | 쓰는 곳                                  |
-| ----------------------------------------------- | -------------------------------- | ---------------------------------------- |
-| `--text-odok-title` (`text-odok-title`)         | `1.375rem`                       | 노트 쓰기·노트 상세 머리 제목(≥1024)     |
-| `--text-odok-meta` (`text-odok-meta`)           | `0.84375rem`                     | 머리 보조 줄 '편집 중 · 자동 저장 · N쪽' |
-| `--tracking-odok-tight` (`tracking-odok-tight`) | `-0.02em`                        | 위 제목 자간                             |
-| `--shadow-tool-active` (`shadow-tool-active`)   | `inset 0 -3px 0 var(--orange-9)` | 공용 도구 막대에서 켜진 펜·지우개 밑줄   |
+| 토큰 | 값 | 쓰는 곳 |
+| ---- | -- | ------- |
+| `--text-odok-title` (`text-odok-title`) | `1.375rem` | 노트 쓰기·노트 상세 머리 제목(≥1024) |
+| `--text-odok-meta` (`text-odok-meta`) | `0.84375rem` | 머리 보조 줄 '편집 중 · 자동 저장 · N쪽' |
+| `--tracking-odok-tight` (`tracking-odok-tight`) | `-0.02em` | 위 제목 자간 |
+| `--shadow-tool-active` (`shadow-tool-active`) | `inset 0 -3px 0 var(--orange-9)` | 공용 도구 막대에서 켜진 펜·지우개 밑줄 |
 
 전환은 `.16s ease-out` 으로 **배경·테두리·글자색**을 준다. 움직임(위치·크기)은 아래 5.1 의 목록에 있는 것만 허용한다. `prefers-reduced-motion` 을 존중한다.
 
@@ -602,25 +604,25 @@ Wanted Sans Variable을 본문 1순위로 쓰고, 로컬 Pretendard를 대체 �
 
 회장 지적(2026-12-12 "호버나 동적 모션·애니메이션이 없었다")으로 위의 "배경·테두리·글자색만" 규칙을 좁은 예외로 푼다. 아래 토큰은 `globals.css` 의 `@theme` 에만 있고, 화면 파일은 값을 쓰지 않고 유틸 이름만 쓴다.
 
-| 토큰             | 값                         | 쓰는 곳                                     |
-| ---------------- | -------------------------- | ------------------------------------------- |
-| `--ease-odok`    | `cubic-bezier(.2,.7,.2,1)` | 아래 움직임 전부의 곡선                     |
-| `--motion-hover` | 150ms                      | 카드가 뜨는 시간, 테두리·바탕이 바뀌는 시간 |
-| `--motion-press` | 120ms                      | 눌림                                        |
-| `--motion-lift`  | 3px                        | 카드가 위로 뜨는 높이                       |
+| 토큰 | 값 | 쓰는 곳 |
+| ---- | -- | ------- |
+| `--ease-odok` | `cubic-bezier(.2,.7,.2,1)` | 아래 움직임 전부의 곡선 |
+| `--motion-hover` | 150ms | 카드가 뜨는 시간, 테두리·바탕이 바뀌는 시간 |
+| `--motion-press` | 120ms | 눌림 |
+| `--motion-lift` | 3px | 카드가 위로 뜨는 높이 |
 
-| 유틸                                                 | 하는 일                                                                                                              | 어디에                                                          |
-| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| `card-lift` (`<Card interactive>`)                   | 마우스 기기에서 3px 위로 뜨고 테두리가 `orange-3` 이 된다. 터치 기기는 호버가 없으므로 `:active` 에서 0.98 로 눌린다 | 눌러서 들어가는 카드, 가로 목록 카드(받은 것), 오른쪽 일차 카드 |
-| `animate-due-pulse`                                  | 마감 1시간 안 알약 둘레에 `orange-2` 고리가 1.6초마다 숨 쉰다                                                        | 오늘 할 일 마감 칩                                              |
-| `animate-today-pulse`                                | 오늘 일차 고리에서 12px 로 퍼지는 빛이 2.4초마다 반복된다                                                            | 58일 진행 길의 오늘 노드                                        |
-| `animate-pop`                                        | 0.6배에서 1.12배를 거쳐 자리 잡는다(0.5초)                                                                           | 제출 보상 글자(+30 EXP)                                         |
-| `animate-sheet-up` / `animate-fade-in`               | 폰 아래 시트가 60px 아래에서 올라오고(0.28초), 바깥 막이 나타난다(0.2초)                                             | 58일 진행 날 카드 시트                                          |
-| 노드 `hover:scale-110`                               | 길의 날짜 동그라미가 1.1배로 커진다(0.15초)                                                                          | 58일 진행 길                                                    |
-| 폴더 겹침 `group-hover` · `group-active:scale-[.98]` | 마우스를 올리면 뒤 장 두 겹이 1.6배로 벌어지고(0.2초), 누르면 묶음 전체가 0.98 로 작아진다(0.12초)                   | 내 노트의 단원 폴더(`NotesGrid`)                                |
-| 노트 카드 `card-lift`                                | 위 카드와 같다. 노트 사진 칸이 3px 뜨고 테두리가 `orange-3` 이 된다                                                  | 내 노트 펼친 단원의 개념·풀이 카드, 노트 추가 칸                |
-| 떠 있는 동그라미 `hover:scale-[1.06]`                | 노트 보기 오른쪽 자료·이어진 개념 동그라미가 1.06배로 커진다(0.15초). 마우스 기기에서만                              | 노트 보기                                                       |
-| 폭 전환 `transition-[width]`                         | 노트 폭이 760 ↔ 1040 으로 0.3초, 바깥 여백이 0.25초, 떠 있는 창 폭·높이가 0.2초에 걸쳐 바뀐다                       | 노트 보기                                                       |
+| 유틸 | 하는 일 | 어디에 |
+| ---- | ------- | ------ |
+| `card-lift` (`<Card interactive>`) | 마우스 기기에서 3px 위로 뜨고 테두리가 `orange-3` 이 된다. 터치 기기는 호버가 없으므로 `:active` 에서 0.98 로 눌린다 | 눌러서 들어가는 카드, 가로 목록 카드(받은 것), 오른쪽 일차 카드 |
+| `animate-due-pulse` | 마감 1시간 안 알약 둘레에 `orange-2` 고리가 1.6초마다 숨 쉰다 | 오늘 할 일 마감 칩 |
+| `animate-today-pulse` | 오늘 일차 고리에서 12px 로 퍼지는 빛이 2.4초마다 반복된다 | 58일 진행 길의 오늘 노드 |
+| `animate-pop` | 0.6배에서 1.12배를 거쳐 자리 잡는다(0.5초) | 제출 보상 글자(+30 EXP) |
+| `animate-sheet-up` / `animate-fade-in` | 폰 아래 시트가 60px 아래에서 올라오고(0.28초), 바깥 막이 나타난다(0.2초) | 58일 진행 날 카드 시트 |
+| 노드 `hover:scale-110` | 길의 날짜 동그라미가 1.1배로 커진다(0.15초) | 58일 진행 길 |
+| 폴더 겹침 `group-hover` · `group-active:scale-[.98]` | 마우스를 올리면 뒤 장 두 겹이 1.6배로 벌어지고(0.2초), 누르면 묶음 전체가 0.98 로 작아진다(0.12초) | 내 노트의 단원 폴더(`NotesGrid`) |
+| 노트 카드 `card-lift` | 위 카드와 같다. 노트 사진 칸이 3px 뜨고 테두리가 `orange-3` 이 된다 | 내 노트 펼친 단원의 개념·풀이 카드, 노트 추가 칸 |
+| 떠 있는 동그라미 `hover:scale-[1.06]` | 노트 보기 오른쪽 자료·이어진 개념 동그라미가 1.06배로 커진다(0.15초). 마우스 기기에서만 | 노트 보기 |
+| 폭 전환 `transition-[width]` | 노트 폭이 760 ↔ 1040 으로 0.3초, 바깥 여백이 0.25초, 떠 있는 창 폭·높이가 0.2초에 걸쳐 바뀐다 | 노트 보기 |
 
 규칙: ① 새 움직임은 이 표에 먼저 올린 뒤 쓴다. ② 위치·크기가 바뀌는 움직임은 모두 `prefers-reduced-motion: reduce` 에서 멈추고 테두리·불투명도 변화만 남긴다. ③ 호버로만 보이는 정보는 두지 않는다(터치에서 안 보인다). ④ 장식 그림자는 여전히 금지다.
 
@@ -632,17 +634,17 @@ Wanted Sans Variable을 본문 1순위로 쓰고, 로컬 Pretendard를 대체 �
 
 ### 6.1 버튼·칩·배지
 
-| 부품              | 휴대폰 `<768px`                         | 태블릿·데스크톱               | 모서리    | 휴대폰 글자          |
-| ----------------- | --------------------------------------- | ----------------------------- | --------- | -------------------- |
-| 작은 버튼         | 최소 44px, `0 16px`                     | 최소 44px, `0 13px`           | 8px       | 15px / 700           |
-| 큰 CTA            | 최소 52px, `0 20px`, 기본 `width:100%`  | 최소 50px, `0 20px`, 문맥 폭  | 8px       | 16px / 800           |
-| 비행동 배지       | 최소 28px, `0 10px`                     | 최소 22px, `0 10px`           | 999px     | 13px / 800           |
-| 앱바 칩           | 최소 44px, `0 14px`                     | 최소 32px, `6px 11px`         | 999px     | 14px / 600           |
-| 선택 칩           | 최소 44px, `0 14px`                     | 최소 44px, `0 14px`           | 999px     | 14px / 700           |
-| 알약 필터         | 최소 44px, `0 15px`                     | 최소 38px, `0 15px`           | 999px     | 14px / 700           |
-| 세그먼트          | 각 칸 최소 44px, 트랙 패딩 4px          | 40px에서 44px                 | 8px       | 14px / 700           |
-| 텍스트 링크       | `inline-flex`, 최소 높이 44px, 좌우 8px | 문맥 높이, 키보드 포커스 유지 | 8px       | 15px / 700           |
-| 목록 행·카드 링크 | 최소 높이 44px, 카드 전체가 한 타깃     | 최소 44px                     | 카드 규격 | 본문 16px, 메타 13px |
+| 부품 | 휴대폰 `<768px` | 태블릿·데스크톱 | 모서리 | 휴대폰 글자 |
+| --- | --- | --- | --- | --- |
+| 작은 버튼 | 최소 44px, `0 16px` | 최소 44px, `0 13px` | 8px | 15px / 700 |
+| 큰 CTA | 최소 52px, `0 20px`, 기본 `width:100%` | 최소 50px, `0 20px`, 문맥 폭 | 8px | 16px / 800 |
+| 비행동 배지 | 최소 28px, `0 10px` | 최소 22px, `0 10px` | 999px | 13px / 800 |
+| 앱바 칩 | 최소 44px, `0 14px` | 최소 32px, `6px 11px` | 999px | 14px / 600 |
+| 선택 칩 | 최소 44px, `0 14px` | 최소 44px, `0 14px` | 999px | 14px / 700 |
+| 알약 필터 | 최소 44px, `0 15px` | 최소 38px, `0 15px` | 999px | 14px / 700 |
+| 세그먼트 | 각 칸 최소 44px, 트랙 패딩 4px | 40px에서 44px | 8px | 14px / 700 |
+| 텍스트 링크 | `inline-flex`, 최소 높이 44px, 좌우 8px | 문맥 높이, 키보드 포커스 유지 | 8px | 15px / 700 |
+| 목록 행·카드 링크 | 최소 높이 44px, 카드 전체가 한 타깃 | 최소 44px | 카드 규격 | 본문 16px, 메타 13px |
 
 **버튼 안 텍스트 정렬**: `inline-flex` + `align-items:center` + `justify-content:center` + `line-height:1`. 상하 패딩만으로 중심을 잡지 않는다. 휴대폰에서 큰 CTA가 둘 이상 이어지면 세로 전체 폭을 기본으로 하고, 한 줄 배치는 각 버튼의 실제 너비와 타깃 간격 8px을 확보할 때만 허용한다. 모든 인접 타깃의 시각 또는 투명 히트 영역 사이는 최소 8px이다.
 
@@ -690,15 +692,15 @@ Wanted Sans Variable을 본문 1순위로 쓰고, 로컬 Pretendard를 대체 �
 
 응시장·리포트의 예상 등급 게이지는 **1~9 등급 9칸 눈금** 위에 `[low, high]` 구간을 오렌지 막대로 얹는다.
 
-| 항목      | 값                                                                        |
-| --------- | ------------------------------------------------------------------------- |
-| 눈금      | `1 2 3 4 5 6 7 8 9` 9칸 균등 분할. `GRADE_MIN = 1`, **`GRADE_MAX = 9`**   |
-| 밴드 폭   | `100 / (GRADE_MAX - GRADE_MIN + 1)` = 100/9 (한 등급 ≈ 11.11%)            |
-| 트랙      | 높이 10px, 배경 `gray-2`, 모서리 `--radius-pill`                          |
-| 구간 막대 | `orange-4 → orange-7` 그라디언트, 트랙 안쪽 여백 2%p                      |
+| 항목 | 값 |
+| ---- | -- |
+| 눈금 | `1 2 3 4 5 6 7 8 9` 9칸 균등 분할. `GRADE_MIN = 1`, **`GRADE_MAX = 9`** |
+| 밴드 폭 | `100 / (GRADE_MAX - GRADE_MIN + 1)` = 100/9 (한 등급 ≈ 11.11%) |
+| 트랙 | 높이 10px, 배경 `gray-2`, 모서리 `--radius-pill` |
+| 구간 막대 | `orange-4 → orange-7` 그라디언트, 트랙 안쪽 여백 2%p |
 | 눈금 라벨 | `text-xs`(12px)/600, `gray-7`, `tabular-nums`, 9칸 균등 `justify-between` |
-| 라벨 방향 | 1이 왼쪽(최상), 9가 오른쪽(최하). 저학년 진입 시에도 방향 고정            |
-| 표기      | 항상 `{low}~{high}등급` 범위. 근거 칩(실측/예측)과 함께                   |
+| 라벨 방향 | 1이 왼쪽(최상), 9가 오른쪽(최하). 저학년 진입 시에도 방향 고정 |
+| 표기 | 항상 `{low}~{high}등급` 범위. 근거 칩(실측/예측)과 함께 |
 
 - 눈금·밴드 폭·clamp 상한을 5로 두는 것은 오류다(§D-EDU 고정값 등급 스케일 잠금). 6~9등급 학생 데이터가 막대 밖으로 잘린다.
 - 심리 근거(design.md §10): 등급을 **범위**로만 노출하는 것은 의도된 마찰(뱅크샐러드 신뢰 설계) 겸 손실회피 완화다. 단일 등급 단정은 낮은 등급 학생에게 이탈 신호가 되므로 범위+근거로 신뢰를 설계한다.
@@ -732,7 +734,7 @@ feature 단위 컴포넌트(코드 실재 기준, `@/features/<도메인>` 아�
 | 온보딩 스텝    | ✅ `app/(private)/onboarding`(전용 컴포넌트 아닌 페이지 내부)     |
 | 포인트 원장    | ⚠️ `PointLedger`라는 컴포넌트 없음(포인트 도메인 내 산재). 갭 K-1 |
 | 풀이 공유 목록 | ⚠️ `SolutionShareList` 없음. 갭 K-1                               |
-| 대신 보기 띠   | ✅ `features/impersonation/components/impersonation-banner.tsx`   |
+| 대신 보기 띠   | ✅ `features/impersonation/components/impersonation-banner.tsx`  |
 
 > 문서상 이름(`CoachChat`·`PointLedger`·`SolutionShareList`)은 코드에 그대로 존재하지 않는다. 개념명으로만 두고, 실제 조립 지점은 갭 문서 §K에 매핑한다.
 
@@ -755,20 +757,20 @@ feature 단위 컴포넌트(코드 실재 기준, `@/features/<도메인>` 아�
 
 정상 화면의 설명과 제어를 오류·빈 상태에 그대로 남기지 않는다. 상태마다 사용자가 지금 판단해야 하는 것만 남긴다.
 
-| 상태                  | 남기는 것                                                 | 숨기는 것                                        | 주 행동                      |
-| --------------------- | --------------------------------------------------------- | ------------------------------------------------ | ---------------------------- |
-| 시험 저장 오류        | 실패한 작업, 담은 문항 보존 여부, 다시 내기, 임시 보관    | 정상 단계 바, 입력 방식 카드                     | `다시 내기`                  |
-| 회원 검색 빈 결과     | 현재 탭, 검색어, 다른 역할 탭의 결과 유무                 | 결과와 무관한 최근 가입 보조 필터                | 다른 탭에서 같은 검색어 찾기 |
-| 문제은행 자산 빈 상태 | 선택한 단원·학년, 빈 이유, 선생님 시험 열기에 미치는 영향 | 전체 문항 요약, 검수 수치, 일괄 올리기 보조 패널 | 이 단원 문항 올리기          |
+| 상태 | 남기는 것 | 숨기는 것 | 주 행동 |
+| --- | --- | --- | --- |
+| 시험 저장 오류 | 실패한 작업, 담은 문항 보존 여부, 다시 내기, 임시 보관 | 정상 단계 바, 입력 방식 카드 | `다시 내기` |
+| 회원 검색 빈 결과 | 현재 탭, 검색어, 다른 역할 탭의 결과 유무 | 결과와 무관한 최근 가입 보조 필터 | 다른 탭에서 같은 검색어 찾기 |
+| 문제은행 자산 빈 상태 | 선택한 단원·학년, 빈 이유, 선생님 시험 열기에 미치는 영향 | 전체 문항 요약, 검수 수치, 일괄 올리기 보조 패널 | 이 단원 문항 올리기 |
 
 오류와 빈 상태에서도 전역 내비게이션과 계정 문맥은 유지한다. 교사 헤더는 시험 오류 본문과 겹치지 않도록 일반 흐름(`relative z-10`)에 두며, 학생 헤더만 학습 화면의 문맥 보존을 위해 `sticky top-0 z-30`을 유지한다.
 
 문제은행 학년 필터는 `HIGH_1`과 `HIGH_2`만 허용한다. 화면 라벨과 허용 과목은 다음 계약을 함께 쓴다.
 
-| 값       | 화면 라벨 | 허용 과목                  | 선택 변경 시                                       | 수치 표기                                |
-| -------- | --------- | -------------------------- | -------------------------------------------------- | ---------------------------------------- |
-| `HIGH_1` | 고1       | 공통수학1, 공통수학2       | 이전 단원 선택을 비우고 허용 과목 안에서 다시 선택 | 선택 학년, 단원, 난이도를 적용한 결과 수 |
-| `HIGH_2` | 고2       | 대수, 미적분Ⅰ, 확률과 통계 | 이전 단원 선택을 비우고 허용 과목 안에서 다시 선택 | 선택 학년, 단원, 난이도를 적용한 결과 수 |
+| 값 | 화면 라벨 | 허용 과목 | 선택 변경 시 | 수치 표기 |
+| --- | --- | --- | --- | --- |
+| `HIGH_1` | 고1 | 공통수학1, 공통수학2 | 이전 단원 선택을 비우고 허용 과목 안에서 다시 선택 | 선택 학년, 단원, 난이도를 적용한 결과 수 |
+| `HIGH_2` | 고2 | 대수, 미적분Ⅰ, 확률과 통계 | 이전 단원 선택을 비우고 허용 과목 안에서 다시 선택 | 선택 학년, 단원, 난이도를 적용한 결과 수 |
 
 금지: `HIGH_3` 또는 고3 필터, 고1과 대수 조합, 고2와 공통수학1 조합, 전체 자산 수와 필터 결과 수를 같은 결과 제목으로 표시. 빈 상태는 `0개`와 선택한 학년, 단원, 난이도를 함께 읽을 수 있어야 한다.
 
@@ -778,16 +780,16 @@ feature 단위 컴포넌트(코드 실재 기준, `@/features/<도메인>` 아�
 
 2026-08-05 eng-design 승인 로그의 후속 결정인 `대신보기 존치, 감사로그 기각`을 적용한다. 학생, 선생님, 관리자 3역할 범위는 바뀌지 않는다. 관리자가 대상 회원의 기존 역할 셸로 임시 전환하는 운영 상태다.
 
-| 요소      | 계약                                                                                     |
-| --------- | ---------------------------------------------------------------------------------------- |
-| 진입      | 회원 목록 행과 회원 상세 지원 카드에 `대신 보기`를 둔다                                  |
-| 상단 띠   | `sticky top-0 z-50`, 최소 높이 48px, `bg-orange-600`, 흰 글자, 가로 가운데 정렬과 줄바꿈 |
-| 필수 표시 | `회원명님의 화면을 보고 있습니다`, 최대 30분, 남은 시간                                  |
-| 복귀      | 흰 배경의 `관리자로 돌아가기` 버튼. 성공 시 관리자 회원 목록으로 이동                    |
-| 만료      | 시작 후 30분. 만료 또는 인증 복구 실패 시 로그인으로 안전하게 이동                       |
-| 로딩      | 버튼을 비활성화하고 `대신 보는 중`으로 표시. 중복 실행 금지                              |
-| 오류      | 회원 상세를 유지하고 원인과 다시 시도 행동을 표시                                        |
-| 제외      | 대신 보기 감사로그 전용 메뉴, 탭, 목록 화면                                              |
+| 요소 | 계약 |
+| --- | --- |
+| 진입 | 회원 목록 행과 회원 상세 지원 카드에 `대신 보기`를 둔다 |
+| 상단 띠 | `sticky top-0 z-50`, 최소 높이 48px, `bg-orange-600`, 흰 글자, 가로 가운데 정렬과 줄바꿈 |
+| 필수 표시 | `회원명님의 화면을 보고 있습니다`, 최대 30분, 남은 시간 |
+| 복귀 | 흰 배경의 `관리자로 돌아가기` 버튼. 성공 시 관리자 회원 목록으로 이동 |
+| 만료 | 시작 후 30분. 만료 또는 인증 복구 실패 시 로그인으로 안전하게 이동 |
+| 로딩 | 버튼을 비활성화하고 `대신 보는 중`으로 표시. 중복 실행 금지 |
+| 오류 | 회원 상세를 유지하고 원인과 다시 시도 행동을 표시 |
+| 제외 | 대신 보기 감사로그 전용 메뉴, 탭, 목록 화면 |
 
 대신 보기 띠는 대상 역할의 앱 헤더보다 위에 둔다. 화면 콘텐츠와 내비게이션은 대상 역할의 기존 구조를 바꾸지 않는다. 휴대폰에서는 회원명, 시간, 복귀 버튼이 여러 줄로 접혀도 44px 행동 영역과 문구 순서를 유지한다.
 
@@ -795,15 +797,15 @@ feature 단위 컴포넌트(코드 실재 기준, `@/features/<도메인>` 아�
 
 안드로이드 크롬의 사이트별 `데스크톱 사이트` 설정이 켜지면 휴대폰에서도 넓은 CSS 뷰포트로 렌더링된다. 반응형 분기 자체는 정상이어도 화면 전체가 축소되므로, 사용자가 원인을 바로 해제할 수 있는 전역 안내를 제공한다.
 
-| 요소   | 계약                                                                                                                           |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------ |
-| 감지   | 터치 입력(`maxTouchPoints > 0` 또는 `pointer: coarse`)이고 화면의 짧은 변이 768px 미만이며 CSS 뷰포트가 900px 이상일 때만 표시 |
-| 제외   | 일반 휴대폰 뷰포트, 짧은 변 768px 이상 태블릿, 터치 신호가 없는 실제 데스크톱                                                  |
-| 위치   | `fixed top-0`, 전역 알림 겹침 토큰 `z-(--z-layer-notification)`                                                                |
-| 문구   | `PC 화면으로 보이고 있어요. 크롬 메뉴(⋮)에서 '데스크톱 사이트' 체크를 꺼 주세요.`                                              |
-| 크기   | 글자 32px, 띠 최소 120px, 닫기 최소 112px. 화면 412px과 뷰포트 980px의 축소 비율에서도 글자 약 13px, 행동 약 47px을 확보       |
-| 닫기   | `sessionStorage`에 현재 탭 세션의 숨김 상태를 저장. 저장소 접근이 막혀도 현재 화면에서는 즉시 닫힘                             |
-| 재평가 | 뷰포트, 방향, 주 포인터가 바뀌면 다시 감지. 사용자가 닫은 세션에서는 다시 표시하지 않음                                        |
+| 요소 | 계약 |
+| --- | --- |
+| 감지 | 터치 입력(`maxTouchPoints > 0` 또는 `pointer: coarse`)이고 화면의 짧은 변이 768px 미만이며 CSS 뷰포트가 900px 이상일 때만 표시 |
+| 제외 | 일반 휴대폰 뷰포트, 짧은 변 768px 이상 태블릿, 터치 신호가 없는 실제 데스크톱 |
+| 위치 | `fixed top-0`, 전역 알림 겹침 토큰 `z-(--z-layer-notification)` |
+| 문구 | `PC 화면으로 보이고 있어요. 크롬 메뉴(⋮)에서 '데스크톱 사이트' 체크를 꺼 주세요.` |
+| 크기 | 글자 32px, 띠 최소 120px, 닫기 최소 112px. 화면 412px과 뷰포트 980px의 축소 비율에서도 글자 약 13px, 행동 약 47px을 확보 |
+| 닫기 | `sessionStorage`에 현재 탭 세션의 숨김 상태를 저장. 저장소 접근이 막혀도 현재 화면에서는 즉시 닫힘 |
+| 재평가 | 뷰포트, 방향, 주 포인터가 바뀌면 다시 감지. 사용자가 닫은 세션에서는 다시 표시하지 않음 |
 
 감지는 브라우저 이름이나 사용자 에이전트 문자열을 사용하지 않는다. Google Chrome 도움말은 모바일의 기본 설정과 사이트별 예외가 서로 덮어쓸 수 있음을 명시한다. 웹 표준 입력 신호는 MDN의 `Navigator.maxTouchPoints`와 `pointer: coarse` 정의를 따른다.
 
@@ -813,10 +815,10 @@ feature 단위 컴포넌트(코드 실재 기준, `@/features/<도메인>` 아�
 
 **태블릿 퍼스트**로 레이아웃을 설계하되, 휴대폰은 축소판이 아니다. 1순위 기기는 태블릿과 펜슬이지만 휴대폰에는 §3의 글자 값과 §6.1의 부품 값이 별도로 적용된다.
 
-| 순서              | 폭                                         | 기준                                                    |
-| ----------------- | ------------------------------------------ | ------------------------------------------------------- |
-| ① 태블릿 (베이스) | 1024 × 768 가로                            | 모든 화면의 기본 레이아웃을 여기서 확정한다             |
-| ② 데스크톱        | 1280 × 800 (`--breakpoint-desktop` 1200)   | 태블릿 레이아웃을 넓히고 사이드바 + 컨테이너 센터링     |
+| 순서              | 폭                                         | 기준                                                |
+| ----------------- | ------------------------------------------ | --------------------------------------------------- |
+| ① 태블릿 (베이스) | 1024 × 768 가로                            | 모든 화면의 기본 레이아웃을 여기서 확정한다         |
+| ② 데스크톱        | 1280 × 800 (`--breakpoint-desktop` 1200)   | 태블릿 레이아웃을 넓히고 사이드바 + 컨테이너 센터링 |
 | ③ 휴대폰          | 390 × 844 (`--breakpoint-tablet` 768 미만) | 단일 컬럼, 폭별 타입, 44px 타깃, 하단 탭 최소 높이 56px |
 
 접힘선은 **768px**다. 이 지점에서 레이아웃만 접는 것이 아니라 글자, 행간, 자간, 버튼, 칩, 배지, 텍스트 링크, 눌림 반응이 함께 전환된다. 화면 위 두 칸은 접힘선 안에 넣고, 다음 구획 머리글은 일부러 살짝 걸쳐 스크롤 단서를 남긴다.
@@ -856,40 +858,43 @@ feature 단위 컴포넌트(코드 실재 기준, `@/features/<도메인>` 아�
 
 ---
 
+
+
+
 ## 10. 레이아웃
 
 ### 4.1 간격
 
 `@theme` 의 `--spacing-*` 로 노출돼 있어 Tailwind 유틸리티로 바로 쓴다 (`p-card-pad`, `gap-block-gap`, `min-h-touch-min` 등).
 
-| 토큰                           | 값    | 뜻                                | 유틸 예               |
-| ------------------------------ | ----- | --------------------------------- | --------------------- |
-| `--spacing-card-pad`           | 16px  | 카드 안쪽 여백                    | `p-card-pad`          |
-| `--spacing-card-pad-mobile`    | 14px  | 휴대폰 390 카드 안쪽 여백         | `p-card-pad-mobile`   |
-| `--spacing-block-gap`          | 12px  | 카드 사이 간격                    | `gap-block-gap`       |
-| `--spacing-section-gap`        | 16px  | 구획(본문 영역) 여백              | `p-section-gap`       |
-| `--spacing-section-gap-mobile` | 14px  | 휴대폰 구획 여백                  |                       |
-| `--spacing-row-gap`            | 7px   | 목록 행 사이 간격                 | `gap-row-gap`         |
-| `--spacing-inline-gap-xs`      | 5px   | 페이지네이션·문항 격자            | `gap-inline-gap-xs`   |
-| `--spacing-inline-gap`         | 6px   | 행 안의 액션 두 개                | `gap-inline-gap`      |
-| `--spacing-content-gap`        | 8px   | 타일·콘텐츠 묶음                  | `gap-content-gap`     |
-| `--spacing-grid-gap`           | 11px  | 문제·수업 카드 격자               | `gap-grid-gap`        |
-| `--spacing-column-gap`         | 16px  | 2단 배치 열 간격                  | `gap-column-gap`      |
-| `--spacing-room-gap`           | 20px  | 스터디룸 좌우 영역                | `gap-room-gap`        |
-| `--spacing-exam-layout-gap`    | 13px  | 시험 응시·열기 2단 간격           |                       |
-| `--spacing-exam-rail`          | 248px | 시험 응시 펼친 레일               |                       |
-| `--spacing-exam-rail-folded`   | 56px  | 시험 응시 접힌 레일               |                       |
-| `--spacing-exam-wizard-aside`  | 300px | 선생님 시험 열기 보조열           |                       |
-| `--spacing-empty-pad-x`        | 22px  | 빈 상태 가로 여백                 | `px-empty-pad-x`      |
-| `--spacing-empty-pad-y`        | 38px  | 빈 상태 세로 여백                 | `py-empty-pad-y`      |
-| `--spacing-touch-min`          | 44px  | 터치 타깃 최소                    | `min-h-touch-min`     |
-| `--spacing-control-sm`         | 44px  | 작은 버튼·선택 칩 최소 높이       |                       |
+| 토큰                           | 값    | 뜻                          | 유틸 예             |
+| ------------------------------ | ----- | --------------------------- | ------------------- |
+| `--spacing-card-pad`           | 16px  | 카드 안쪽 여백              | `p-card-pad`        |
+| `--spacing-card-pad-mobile`    | 14px  | 휴대폰 390 카드 안쪽 여백   | `p-card-pad-mobile` |
+| `--spacing-block-gap`          | 12px  | 카드 사이 간격              | `gap-block-gap`     |
+| `--spacing-section-gap`        | 16px  | 구획(본문 영역) 여백        | `p-section-gap`     |
+| `--spacing-section-gap-mobile` | 14px  | 휴대폰 구획 여백            |                     |
+| `--spacing-row-gap`            | 7px   | 목록 행 사이 간격           | `gap-row-gap`       |
+| `--spacing-inline-gap-xs`      | 5px   | 페이지네이션·문항 격자      | `gap-inline-gap-xs` |
+| `--spacing-inline-gap`         | 6px   | 행 안의 액션 두 개          | `gap-inline-gap`    |
+| `--spacing-content-gap`        | 8px   | 타일·콘텐츠 묶음            | `gap-content-gap`   |
+| `--spacing-grid-gap`           | 11px  | 문제·수업 카드 격자         | `gap-grid-gap`      |
+| `--spacing-column-gap`         | 16px  | 2단 배치 열 간격            | `gap-column-gap`    |
+| `--spacing-room-gap`           | 20px  | 스터디룸 좌우 영역          | `gap-room-gap`      |
+| `--spacing-exam-layout-gap`    | 13px  | 시험 응시·열기 2단 간격     |                     |
+| `--spacing-exam-rail`          | 248px | 시험 응시 펼친 레일         |                     |
+| `--spacing-exam-rail-folded`   | 56px  | 시험 응시 접힌 레일         |                     |
+| `--spacing-exam-wizard-aside`  | 300px | 선생님 시험 열기 보조열     |                     |
+| `--spacing-empty-pad-x`        | 22px  | 빈 상태 가로 여백           | `px-empty-pad-x`    |
+| `--spacing-empty-pad-y`        | 38px  | 빈 상태 세로 여백           | `py-empty-pad-y`    |
+| `--spacing-touch-min`          | 44px  | 터치 타깃 최소              | `min-h-touch-min`   |
+| `--spacing-control-sm`         | 44px  | 작은 버튼·선택 칩 최소 높이 |                     |
 | `--spacing-choice-pill-h`      | 48px  | 알약 선택지(RadioGroup pill) 높이 | `min-h-choice-pill-h` |
-| `--spacing-choice-pill-x`      | 18px  | 알약 선택지 좌우 안쪽 여백        | `px-choice-pill-x`    |
-| `--spacing-control-lg`         | 50px  | 큰 CTA 최소 높이                  |                       |
-| `--spacing-chip-min`           | 32px  | 앱바 칩 최소 높이                 |                       |
-| `--spacing-badge-min`          | 22px  | 배지 최소 높이                    |                       |
-| `--spacing-row-min`            | 58px  | 목록 행 최소 높이                 |                       |
+| `--spacing-choice-pill-x`      | 18px  | 알약 선택지 좌우 안쪽 여백  | `px-choice-pill-x`  |
+| `--spacing-control-lg`         | 50px  | 큰 CTA 최소 높이            |                     |
+| `--spacing-chip-min`           | 32px  | 앱바 칩 최소 높이           |                     |
+| `--spacing-badge-min`          | 22px  | 배지 최소 높이              |                     |
+| `--spacing-row-min`            | 58px  | 목록 행 최소 높이           |                     |
 
 셸 치수는 기존 토큰을 그대로 쓴다: `--spacing-header-height` 60px, `--spacing-sidebar-width` 260px, `--spacing-grid-margin` 20px.
 
@@ -903,33 +908,33 @@ feature 단위 컴포넌트(코드 실재 기준, `@/features/<도메인>` 아�
 
 아래 값은 현재 코드에 있는 값으로 만든 컨테이너 토큰이다. 2026-08-11에 임의 최대 폭 41건 중 38건을 실제 화면 class에서 이 토큰으로 치환했다.
 
-| 단계          | 새 토큰과 값                        | Tailwind 목적지        | 쓰는 화면                                                                                                                     |
-| ------------- | ----------------------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| 넓은 셸       | `--container-shell-wide: 1440px`    | `max-w-shell-wide`     | 커뮤니티, 게시판, 상담, 문의, 관리자 목록과 상세                                                                              |
-| 표준 셸       | `--container-shell: 1200px`         | `max-w-shell`          | 학습, 약점 트리, 친구, 포인트, 학부모, 코스, 응시장, 오답 회독, 질문(본문), 환경설정 (학생 대시보드 전 화면 통일, 2026-08-27) |
-| 페이지        | `--container-page: 1180px`          | `max-w-page`           | 공용 `PageLayout` 기본 폭                                                                                                     |
-| 본문          | `--container-content: 1100px`       | `max-w-content`        | `PageLayout width="content"`                                                                                                  |
-| 읽기 열       | `--container-reading: 740px`        | `max-w-reading`        | 스터디룸, 과제, Q&A, 학습노트의 오른쪽 읽기 열                                                                                |
-| 넓은 대화상자 | `--container-dialog-wide: 576px`    | `max-w-dialog-wide`    | 설명과 폼이 함께 있는 대화상자                                                                                                |
-| 표준 대화상자 | `--container-dialog: 400px`         | `max-w-dialog`         | 확인, 설정, 짧은 폼 대화상자                                                                                                  |
-| 작은 대화상자 | `--container-dialog-compact: 384px` | `max-w-dialog-compact` | 경고와 짧은 확인 대화상자                                                                                                     |
-| 짧은 설명     | `--container-copy: 320px`           | `max-w-copy`           | 빈 상태와 카드의 짧은 설명                                                                                                    |
-| 한 줄 라벨    | `--container-label: 260px`          | `max-w-label`          | 말줄임이 필요한 제목과 태그 라벨                                                                                              |
+| 단계 | 새 토큰과 값 | Tailwind 목적지 | 쓰는 화면 |
+| ---- | ------------ | --------------- | --------- |
+| 넓은 셸 | `--container-shell-wide: 1440px` | `max-w-shell-wide` | 커뮤니티, 게시판, 상담, 문의, 관리자 목록과 상세 |
+| 표준 셸 | `--container-shell: 1200px` | `max-w-shell` | 학습, 약점 트리, 친구, 포인트, 학부모, 코스, 응시장, 오답 회독, 질문(본문), 환경설정 (학생 대시보드 전 화면 통일, 2026-08-27) |
+| 페이지 | `--container-page: 1180px` | `max-w-page` | 공용 `PageLayout` 기본 폭 |
+| 본문 | `--container-content: 1100px` | `max-w-content` | `PageLayout width="content"` |
+| 읽기 열 | `--container-reading: 740px` | `max-w-reading` | 스터디룸, 과제, Q&A, 학습노트의 오른쪽 읽기 열 |
+| 넓은 대화상자 | `--container-dialog-wide: 576px` | `max-w-dialog-wide` | 설명과 폼이 함께 있는 대화상자 |
+| 표준 대화상자 | `--container-dialog: 400px` | `max-w-dialog` | 확인, 설정, 짧은 폼 대화상자 |
+| 작은 대화상자 | `--container-dialog-compact: 384px` | `max-w-dialog-compact` | 경고와 짧은 확인 대화상자 |
+| 짧은 설명 | `--container-copy: 320px` | `max-w-copy` | 빈 상태와 카드의 짧은 설명 |
+| 한 줄 라벨 | `--container-label: 260px` | `max-w-label` | 말줄임이 필요한 제목과 태그 라벨 |
 
 `--container-*` 변수는 Tailwind v4에서 접두사 `container`를 반복하지 않고 `max-w-shell-wide` 같은 class를 생성한다. 숫자형 `max-w-360`, `max-w-185`, `max-w-80`, `max-w-65`는 기본 spacing 4px 배수라 각각 1440px, 740px, 320px, 260px이다.
 
-| 치환 전 class    | 치환 전 | 지금 | 목적과 처리                                                                                            | 치환 class          | 최대 폭 변화 |
-| ---------------- | ------: | ---: | ------------------------------------------------------------------------------------------------------ | ------------------- | -----------: |
-| `max-w-[1440px]` |      14 |    0 | 넓은 라우트 셸, 정확 일치                                                                              | `max-w-shell-wide`  |          0px |
-| `max-w-[1200px]` |       9 |    0 | 제품 본문 셸, 정확 일치                                                                                | `max-w-shell`       |          0px |
-| `max-w-[740px]`  |       5 |    0 | 읽기 열, 정확 일치                                                                                     | `max-w-reading`     |          0px |
-| `max-w-[570px]`  |       4 |    0 | 인증 화면과 배너를 넓은 대화상자 단계로 흡수                                                           | `max-w-dialog-wide` |         +6px |
-| `max-w-[1120px]` |       3 |    0 | 관리자 편집 화면을 본문 단계로 흡수                                                                    | `max-w-content`     |        -20px |
-| `max-w-[840px]`  |       1 |    0 | 상담 상세의 읽기 흐름을 읽기 열로 흡수                                                                 | `max-w-reading`     |       -100px |
-| `max-w-[420px]`  |       1 |    0 | 초대 폼을 표준 대화상자로 흡수                                                                         | `max-w-dialog`      |        -20px |
-| `max-w-[1000px]` |       1 |    0 | 학부모 자녀 상세를 본문 단계로 흡수                                                                    | `max-w-content`     |       +100px |
-| `max-w-[180px]`  |       2 |    2 | 드로잉 진행 막대와 읽은 사람 팝오버의 부품 내부 치수. 260px 라벨 단계로 키우면 기능 모양이 달라져 유지 | 없음                |          0px |
-| `max-w-[173px]`  |       1 |    1 | 사이드바 한 줄 말줄임 폭. 260px 라벨 단계는 사이드바 폭 계약을 넘으므로 유지                           | 없음                |          0px |
+| 치환 전 class | 치환 전 | 지금 | 목적과 처리 | 치환 class | 최대 폭 변화 |
+| ------------- | ------: | ---: | ----------- | ---------- | -----------: |
+| `max-w-[1440px]` | 14 | 0 | 넓은 라우트 셸, 정확 일치 | `max-w-shell-wide` | 0px |
+| `max-w-[1200px]` | 9 | 0 | 제품 본문 셸, 정확 일치 | `max-w-shell` | 0px |
+| `max-w-[740px]` | 5 | 0 | 읽기 열, 정확 일치 | `max-w-reading` | 0px |
+| `max-w-[570px]` | 4 | 0 | 인증 화면과 배너를 넓은 대화상자 단계로 흡수 | `max-w-dialog-wide` | +6px |
+| `max-w-[1120px]` | 3 | 0 | 관리자 편집 화면을 본문 단계로 흡수 | `max-w-content` | -20px |
+| `max-w-[840px]` | 1 | 0 | 상담 상세의 읽기 흐름을 읽기 열로 흡수 | `max-w-reading` | -100px |
+| `max-w-[420px]` | 1 | 0 | 초대 폼을 표준 대화상자로 흡수 | `max-w-dialog` | -20px |
+| `max-w-[1000px]` | 1 | 0 | 학부모 자녀 상세를 본문 단계로 흡수 | `max-w-content` | +100px |
+| `max-w-[180px]` | 2 | 2 | 드로잉 진행 막대와 읽은 사람 팝오버의 부품 내부 치수. 260px 라벨 단계로 키우면 기능 모양이 달라져 유지 | 없음 | 0px |
+| `max-w-[173px]` | 1 | 1 | 사이드바 한 줄 말줄임 폭. 260px 라벨 단계는 사이드바 폭 계약을 넘으므로 유지 | 없음 | 0px |
 
 기존 비임의 유틸리티인 `max-w-360`, `max-w-185`, `max-w-80`, `max-w-65`, `max-w-full`, `max-w-none`, `max-w-xl`, `max-w-sm`, `max-w-dialog-*`는 이번 41건 범위가 아니어서 유지했다.
 
@@ -937,16 +942,16 @@ feature 단위 컴포넌트(코드 실재 기준, `@/features/<도메인>` 아�
 
 일반 콘텐츠 그리드는 휴대폰 1열, 태블릿 2열, 데스크톱 3열을 기본으로 한다. 실제 사용량도 `grid-cols-2` 42회, `grid-cols-3` 29회, `grid-cols-1` 26회에 집중돼 있다.
 
-| 기준 폭       | 기본 열 수 | 규칙                                     |
-| ------------- | ---------- | ---------------------------------------- |
-| 휴대폰 390    | 1열        | 카드와 폼을 세로로 쌓는다                |
-| 태블릿 1024   | 2열        | `SplitLayout`과 비교형 콘텐츠의 기본이다 |
-| 데스크톱 1280 | 3열        | 같은 종류의 카드 모음과 요약 지표에 쓴다 |
+| 기준 폭 | 기본 열 수 | 규칙 |
+| ------- | ---------- | ---- |
+| 휴대폰 390 | 1열 | 카드와 폼을 세로로 쌓는다 |
+| 태블릿 1024 | 2열 | `SplitLayout`과 비교형 콘텐츠의 기본이다 |
+| 데스크톱 1280 | 3열 | 같은 종류의 카드 모음과 요약 지표에 쓴다 |
 
-| 예외 | 실측               | 허용 범위                                                                                                 |
-| ---- | ------------------ | --------------------------------------------------------------------------------------------------------- |
-| 4열  | `grid-cols-4` 12회 | 작은 지표, 상태, 배지처럼 한 항목이 짧은 경우                                                             |
-| 5열  | `grid-cols-5` 4회  | 답안 선택과 문항 이동처럼 번호가 핵심인 조작 격자                                                         |
+| 예외 | 실측 | 허용 범위 |
+| ---- | ---- | --------- |
+| 4열 | `grid-cols-4` 12회 | 작은 지표, 상태, 배지처럼 한 항목이 짧은 경우 |
+| 5열 | `grid-cols-5` 4회 | 답안 선택과 문항 이동처럼 번호가 핵심인 조작 격자 |
 | 10열 | `grid-cols-10` 2회 | `exam-analysis-card.tsx`, `exam-attempt-client.tsx`의 문항별 정오 번호판만. 일반 페이지 레이아웃에는 금지 |
 
 ### 4.4 반응형
@@ -955,17 +960,18 @@ feature 단위 컴포넌트(코드 실재 기준, `@/features/<도메인>` 아�
 
 ---
 
+
 ## 11. 높이와 겹침 순서
 
 ### 6.1 그림자
 
 그림자는 **아래 셋만** 허용한다. 장식 그림자는 금지다. 카드에는 그림자를 넣지 않고 테두리 `1px solid gray-3`으로 구분한다.
 
-| 토큰                  | 값                                 | 쓰는 곳                     |
-| --------------------- | ---------------------------------- | --------------------------- |
-| `--shadow-cta`        | `0 4px 0 var(--orange-10)`         | 큰 오렌지 CTA의 눌리는 느낌 |
-| `--shadow-popover`    | `0 6px 18px rgb(26 26 26 / 0.13)`  | 팝오버와 드롭다운           |
-| `--shadow-sticky-bar` | `0 -6px 16px rgb(23 20 18 / 0.06)` | 아래에 붙는 고정 막대       |
+| 토큰 | 값 | 쓰는 곳 |
+| ---- | -- | ------- |
+| `--shadow-cta` | `0 4px 0 var(--orange-10)` | 큰 오렌지 CTA의 눌리는 느낌 |
+| `--shadow-popover` | `0 6px 18px rgb(26 26 26 / 0.13)` | 팝오버와 드롭다운 |
+| `--shadow-sticky-bar` | `0 -6px 16px rgb(23 20 18 / 0.06)` | 아래에 붙는 고정 막대 |
 
 전환은 `.16s ease-out`으로 배경, 테두리, 글자색을 준다. 위치·크기가 바뀌는 움직임은 §5.1 의 허용 목록만 쓴다. `prefers-reduced-motion`을 존중한다.
 
@@ -973,34 +979,35 @@ feature 단위 컴포넌트(코드 실재 기준, `@/features/<도메인>` 아�
 
 2026-08-11에 임의 겹침 값 8건을 의미 토큰으로 전부 치환했다. 일반 숫자 유틸리티 `z-0`부터 `z-50`까지는 이번 범위가 아니어서 유지했다.
 
-| 층         | 토큰과 값                     | Tailwind 사용                | 맡는 컴포넌트                                                         |
-| ---------- | ----------------------------- | ---------------------------- | --------------------------------------------------------------------- |
-| 기본       | `--z-layer-base: 0`           | `z-(--z-layer-base)`         | 일반 콘텐츠와 배경                                                    |
-| 내부 강조  | `--z-layer-raised: 10`        | `z-(--z-layer-raised)`       | 카드 내부 배지, 편집기 선택 도구, 이미지 조절점                       |
-| 떠 있는 셸 | `--z-layer-chrome: 40`        | `z-(--z-layer-chrome)`       | 고정 헤더, 학생·교사 헤더, 사이드바, 가장 위로 버튼, 대리 로그인 배너 |
-| 펼침       | `--z-layer-disclosure: 50`    | `z-(--z-layer-disclosure)`   | 드롭다운, 팝오버, 셀렉트, 태그 메뉴, 툴팁, 편집기 메뉴                |
-| 대화상자   | `--z-layer-dialog: 60`        | `z-(--z-layer-dialog)`       | Dialog, Prompt, 체크포인트, 전체 지우기와 페이지 제한 확인            |
-| 알림       | `--z-layer-notification: 100` | `z-(--z-layer-notification)` | `ToastProvider`, `showBottomToast`                                    |
-| 최상위     | `--z-layer-loading: 9999`     | `z-(--z-layer-loading)`      | 전체 화면 로딩 가림막만                                               |
+| 층 | 토큰과 값 | Tailwind 사용 | 맡는 컴포넌트 |
+| -- | --------- | ------------- | --------------- |
+| 기본 | `--z-layer-base: 0` | `z-(--z-layer-base)` | 일반 콘텐츠와 배경 |
+| 내부 강조 | `--z-layer-raised: 10` | `z-(--z-layer-raised)` | 카드 내부 배지, 편집기 선택 도구, 이미지 조절점 |
+| 떠 있는 셸 | `--z-layer-chrome: 40` | `z-(--z-layer-chrome)` | 고정 헤더, 학생·교사 헤더, 사이드바, 가장 위로 버튼, 대리 로그인 배너 |
+| 펼침 | `--z-layer-disclosure: 50` | `z-(--z-layer-disclosure)` | 드롭다운, 팝오버, 셀렉트, 태그 메뉴, 툴팁, 편집기 메뉴 |
+| 대화상자 | `--z-layer-dialog: 60` | `z-(--z-layer-dialog)` | Dialog, Prompt, 체크포인트, 전체 지우기와 페이지 제한 확인 |
+| 알림 | `--z-layer-notification: 100` | `z-(--z-layer-notification)` | `ToastProvider`, `showBottomToast` |
+| 최상위 | `--z-layer-loading: 9999` | `z-(--z-layer-loading)` | 전체 화면 로딩 가림막만 |
 
 z-index는 같은 stacking context 안에서만 비교된다. 부모의 `transform`, `opacity`, `isolation`, `fixed`, `sticky`가 새 context를 만들 수 있으므로 큰 숫자로 부모 경계를 뚫으려 하지 않는다.
 
-| 현재 값                    |                                                        실측 | 현재 대표 사용처                                               | 흡수 목적지                                                       |
-| -------------------------- | ----------------------------------------------------------: | -------------------------------------------------------------- | ----------------------------------------------------------------- |
-| `z-0`                      |                                                           1 | 준비 화면 내부 기본층                                          | 기본                                                              |
-| `z-1`                      |                                                           1 | 기본 헤더 내부 장식                                            | 내부 강조                                                         |
-| `z-10`                     |                                                          24 | 카드 배지, 편집기 도구, sticky 보조영역                        | 내부 강조. 실제 셸에 붙은 것은 떠 있는 셸                         |
-| `z-20`                     |                                                           7 | 학생 헤더, 드로잉 패널, 카드 오버레이                          | 학생 헤더는 떠 있는 셸, 나머지는 내부 강조                        |
-| `z-30`                     |                                                           2 | 학생 헤더, 코스 sticky 바                                      | 학생 문맥과 학습 제어를 스크롤 중 유지                            |
-| `z-10` 역할 예외           |                                                 교사 헤더 1 | 시험 오류·스터디룸 본문과 겹치지 않는 일반 흐름                | `relative z-10`, sticky 금지                                      |
-| `z-40`                     |                                                           1 | 사이드바                                                       | 떠 있는 셸                                                        |
-| `z-50`                     |                                                          26 | 공용 Dialog, DropdownMenu, Popover, Select, 태그 메뉴, 앱 헤더 | 메뉴류는 펼침, Dialog·Prompt는 대화상자, 헤더·배너는 떠 있는 셸   |
-| `z-[60]`                   |                                 0, `z-(--z-layer-dialog)` 4 | 체크포인트 Dialog, 삭제 확인, 드로잉 확인 2종                  | 대화상자                                                          |
-| `z-[100]`                  |                             0, `z-(--z-layer-disclosure)` 1 | 스터디룸 정보 툴팁                                             | 툴팁은 일시적 펼침 정보라 알림이 아니라 펼침                      |
-| `z-[9999]`                 | 0, `z-(--z-layer-disclosure)` 1과 `z-(--z-layer-loading)` 2 | 편집기 버블 메뉴 1곳, 전체 화면 로더 2곳                       | 버블 메뉴는 펼침, 로더는 최상위. 로딩 가림막이 편집기 메뉴를 덮음 |
-| React-Toastify 기본 `9999` |                                              라이브러리 1종 | 상단과 하단 토스트 컨테이너                                    | 알림. 별도 치환 과제에서 `--toastify-z-index`를 알림 토큰에 연결  |
+| 현재 값 | 실측 | 현재 대표 사용처 | 흡수 목적지 |
+| ------- | ---: | --------------- | ----------- |
+| `z-0` | 1 | 준비 화면 내부 기본층 | 기본 |
+| `z-1` | 1 | 기본 헤더 내부 장식 | 내부 강조 |
+| `z-10` | 24 | 카드 배지, 편집기 도구, sticky 보조영역 | 내부 강조. 실제 셸에 붙은 것은 떠 있는 셸 |
+| `z-20` | 7 | 학생 헤더, 드로잉 패널, 카드 오버레이 | 학생 헤더는 떠 있는 셸, 나머지는 내부 강조 |
+| `z-30` | 2 | 학생 헤더, 코스 sticky 바 | 학생 문맥과 학습 제어를 스크롤 중 유지 |
+| `z-10` 역할 예외 | 교사 헤더 1 | 시험 오류·스터디룸 본문과 겹치지 않는 일반 흐름 | `relative z-10`, sticky 금지 |
+| `z-40` | 1 | 사이드바 | 떠 있는 셸 |
+| `z-50` | 26 | 공용 Dialog, DropdownMenu, Popover, Select, 태그 메뉴, 앱 헤더 | 메뉴류는 펼침, Dialog·Prompt는 대화상자, 헤더·배너는 떠 있는 셸 |
+| `z-[60]` | 0, `z-(--z-layer-dialog)` 4 | 체크포인트 Dialog, 삭제 확인, 드로잉 확인 2종 | 대화상자 |
+| `z-[100]` | 0, `z-(--z-layer-disclosure)` 1 | 스터디룸 정보 툴팁 | 툴팁은 일시적 펼침 정보라 알림이 아니라 펼침 |
+| `z-[9999]` | 0, `z-(--z-layer-disclosure)` 1과 `z-(--z-layer-loading)` 2 | 편집기 버블 메뉴 1곳, 전체 화면 로더 2곳 | 버블 메뉴는 펼침, 로더는 최상위. 로딩 가림막이 편집기 메뉴를 덮음 |
+| React-Toastify 기본 `9999` | 라이브러리 1종 | 상단과 하단 토스트 컨테이너 | 알림. 별도 치환 과제에서 `--toastify-z-index`를 알림 토큰에 연결 |
 
 ---
+
 
 ## 12. 해야 할 것과 하지 말 것
 
@@ -1087,7 +1094,7 @@ z-index는 같은 stacking context 안에서만 비교된다. 부모의 `transfo
 
 ### 재사용 (`shared/components/ui` 우선)
 
-Button(primary=orange-7) · Input · TextField · Textarea · Select · Checkbox · RadioGroup/RadioCard(답 선택·온보딩) · Dialog(코치 설정·해설 경고) · Accordion · DropdownMenu · Pagination · StatusBadge(상태 pill) · ListItem · Icon(lucide) · ProfileAvatar · Skeleton/MiniSpinner · BackButton.
+Button(primary=`odok-cta` 검정, 주 행동 하나만 `key` #ff5500) · Input · TextField · Textarea · Select · Checkbox · RadioGroup/RadioCard(답 선택·온보딩) · Dialog(코치 설정·해설 경고) · Accordion · DropdownMenu · Pagination · StatusBadge(상태 pill) · ListItem · Icon(lucide) · ProfileAvatar · Skeleton/MiniSpinner · BackButton.
 
 ### feature 단위 개념 (오픈챌린지 패턴 계승)
 
@@ -1171,20 +1178,20 @@ Button(primary=orange-7) · Input · TextField · Textarea · Select · Checkbox
 
 ### 13.2 컴포넌트 인벤토리
 
-| 컴포넌트                 | 책임                                              | 상태와 제약                                                                      |
-| ------------------------ | ------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `ProfileSummaryCard`     | 이름, 이메일, 공개 상태, 학습 목표, 프로필 수정   | 이메일 한 줄 말줄임. 목표는 여러 줄 확장. 목표 없음 상태 포함                    |
-| `AccountSettingsList`    | 프로필 공개, 학생 알림 범주, 문의 내역, 결제·구독 | 토글 터치 영역 44px 이상. 데이터 계약 없는 결제·구독은 비활성과 이유를 함께 노출 |
-| `StudentActivitySummary` | 스터디룸, 질문, 과제 제출, 완료율                 | 값 0도 숨기지 않는다. 비율과 분모를 함께 표시                                    |
-| `RecentTeachingNotes`    | 최근 수업노트 2건과 전체 보기                     | 제목 한 줄 말줄임. 0건은 스터디룸 이동 CTA                                       |
-| `FriendTurnPrompt`       | 내 차례인 도전 수와 첫 행동                       | 한 화면에 주 CTA 1개. 공개 순위나 압박 문구 금지                                 |
-| `FriendListRow`          | 이름, 최근 활동, 1대1 기록, 다음 행동             | 과다 데이터는 6행 뒤 더 보기. 긴 이름과 활동은 말줄임                            |
-| `ChallengeStack`         | 내 차례, 상대 차례, 완료 상태                     | 도전 제목, 과목·단원, 상대, 갱신 시각을 유지                                     |
-| `DuelResultSummary`      | 결과, 양쪽 시도 횟수, 풀이 차이 진입              | 승패만 강조하지 않고 시도와 풀이 차이를 함께 표시                                |
-| `PointBalanceCard`       | 사용 가능 포인트와 학습 레벨                      | 포인트와 레벨을 시각적으로 분리. 포인트를 실력 등급처럼 표현 금지                |
-| `PointSpendPlace`        | 사용처, 비용, 가능 여부, 이동                     | 차감 전 비용 노출. 포인트 부족과 서버 미연결을 구분                              |
-| `PointTransactionRow`    | 사유, 출처·날짜, 증감                             | 적립과 사용을 부호와 색으로 중복 구분. 최근 6행 뒤 더 보기                       |
-| `ActionableEmptyState`   | 0건 이유와 다음 행동                              | 빈 카드마다 가장 작은 다음 행동 하나만 제공                                      |
+| 컴포넌트 | 책임 | 상태와 제약 |
+| --- | --- | --- |
+| `ProfileSummaryCard` | 이름, 이메일, 공개 상태, 학습 목표, 프로필 수정 | 이메일 한 줄 말줄임. 목표는 여러 줄 확장. 목표 없음 상태 포함 |
+| `AccountSettingsList` | 프로필 공개, 학생 알림 범주, 문의 내역, 결제·구독 | 토글 터치 영역 44px 이상. 데이터 계약 없는 결제·구독은 비활성과 이유를 함께 노출 |
+| `StudentActivitySummary` | 스터디룸, 질문, 과제 제출, 완료율 | 값 0도 숨기지 않는다. 비율과 분모를 함께 표시 |
+| `RecentTeachingNotes` | 최근 수업노트 2건과 전체 보기 | 제목 한 줄 말줄임. 0건은 스터디룸 이동 CTA |
+| `FriendTurnPrompt` | 내 차례인 도전 수와 첫 행동 | 한 화면에 주 CTA 1개. 공개 순위나 압박 문구 금지 |
+| `FriendListRow` | 이름, 최근 활동, 1대1 기록, 다음 행동 | 과다 데이터는 6행 뒤 더 보기. 긴 이름과 활동은 말줄임 |
+| `ChallengeStack` | 내 차례, 상대 차례, 완료 상태 | 도전 제목, 과목·단원, 상대, 갱신 시각을 유지 |
+| `DuelResultSummary` | 결과, 양쪽 시도 횟수, 풀이 차이 진입 | 승패만 강조하지 않고 시도와 풀이 차이를 함께 표시 |
+| `PointBalanceCard` | 사용 가능 포인트와 학습 레벨 | 포인트와 레벨을 시각적으로 분리. 포인트를 실력 등급처럼 표현 금지 |
+| `PointSpendPlace` | 사용처, 비용, 가능 여부, 이동 | 차감 전 비용 노출. 포인트 부족과 서버 미연결을 구분 |
+| `PointTransactionRow` | 사유, 출처·날짜, 증감 | 적립과 사용을 부호와 색으로 중복 구분. 최근 6행 뒤 더 보기 |
+| `ActionableEmptyState` | 0건 이유와 다음 행동 | 빈 카드마다 가장 작은 다음 행동 하나만 제공 |
 
 ### 13.3 화면별 정보 순서
 
@@ -1219,13 +1226,13 @@ Button(primary=orange-7) · Input · TextField · Textarea · Select · Checkbox
 
 ### 13.4 상태 계약
 
-| 상태   | 공통 동작                                                                   |
-| ------ | --------------------------------------------------------------------------- |
-| 정상   | 실제 API 필드만 표시. 화면별 주 행동은 1개                                  |
-| 빈     | 기본 프로필과 셸은 유지. 빈 카드 안에 원인과 작은 다음 행동 1개             |
-| 로딩   | 최종 카드 높이를 유지하는 골격. 버튼과 토글 비활성                          |
-| 오류   | 실패한 카드 안에 이유와 다시 시도. 다른 카드와 전역 내비게이션 유지         |
-| 과다   | 목록 6행 뒤 더 보기. 한 줄 메타는 말줄임, 목표와 설명은 자연 확장           |
+| 상태 | 공통 동작 |
+| --- | --- |
+| 정상 | 실제 API 필드만 표시. 화면별 주 행동은 1개 |
+| 빈 | 기본 프로필과 셸은 유지. 빈 카드 안에 원인과 작은 다음 행동 1개 |
+| 로딩 | 최종 카드 높이를 유지하는 골격. 버튼과 토글 비활성 |
+| 오류 | 실패한 카드 안에 이유와 다시 시도. 다른 카드와 전역 내비게이션 유지 |
+| 과다 | 목록 6행 뒤 더 보기. 한 줄 메타는 말줄임, 목표와 설명은 자연 확장 |
 | 비활성 | 포인트 부족, 진행 중 도전, 서버 미연결의 이유를 컨트롤 주변에 평문으로 표시 |
 
 ### 13.5 금지 패턴
@@ -1252,14 +1259,14 @@ Button(primary=orange-7) · Input · TextField · Textarea · Select · Checkbox
 
 ## 부록 B. 모바일 사용성 벤치마크와 적용 판단
 
-| 근거                                                                                              | 확인한 값 또는 원칙                                                         | 차용                                                       | 디에듀에서 변경하거나 거부한 것                                                          |
-| ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ---------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| [Apple HIG Typography](https://developer.apple.com/design/human-interface-guidelines/typography)  | iOS 기본 본문 17pt, Dynamic Type로 읽기 크기 조절                           | 휴대폰 본문을 작은 데스크톱 라벨과 분리                    | 웹 밀도와 한국어 카드 길이를 고려해 기본 본문은 16px로 두고 200% 확대 내구성을 함께 요구 |
-| [Apple HIG Buttons](https://developer.apple.com/design/human-interface-guidelines/buttons)        | 44×44pt 히트 영역, 누른 상태 피드백                                         | 모든 휴대폰 행동에 44px 타깃과 `:active` 적용              | 비행동 배지는 28px 허용, 행동 배지는 44px로 승격                                         |
-| [Material 3 type scale](https://developer.android.com/develop/ui/compose/designsystems/material3) | body large 16/24, title large 22/28, display 57/64 계층                     | 본문 16px와 역할 중심 타입 단계                            | 작은 label 11px과 body small 12px은 운영형 학습 화면의 휴대폰 값으로 쓰지 않음           |
-| [WCAG 2.5.8 Target Size](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum)         | AA 최소 24×24 CSS px 또는 충분한 간격                                       | 타깃 겹침과 인접 간격을 검증                               | 디에듀는 손가락과 교실 이동 중 사용을 고려해 더 엄격한 44px과 8px 간격 채택              |
-| [WCAG 1.4.4 Resize Text](https://www.w3.org/WAI/WCAG21/Understanding/resize-text)                 | 200% 확대에서 기능과 정보 손실 금지                                         | 말줄임 남용 금지, 자연 확장과 가로 오버플로 0              | 고정 높이 카드에 글자를 끼워 맞추는 방식 거부                                            |
-| [토스 모바일 웹](https://toss.im/)                                                                | 390px 실측에서 히어로 40px, 보조 제목 24px, 설명 본문 14px, 가로 오버플로 0 | 큰 제목을 휴대폰에서 36px과 32px로 낮추고 명확한 단계 유지 | 토스의 14px 설명과 데모 내부 44px 미만 타깃은 디에듀의 반복 학습 조작에 복제하지 않음    |
+| 근거 | 확인한 값 또는 원칙 | 차용 | 디에듀에서 변경하거나 거부한 것 |
+| --- | --- | --- | --- |
+| [Apple HIG Typography](https://developer.apple.com/design/human-interface-guidelines/typography) | iOS 기본 본문 17pt, Dynamic Type로 읽기 크기 조절 | 휴대폰 본문을 작은 데스크톱 라벨과 분리 | 웹 밀도와 한국어 카드 길이를 고려해 기본 본문은 16px로 두고 200% 확대 내구성을 함께 요구 |
+| [Apple HIG Buttons](https://developer.apple.com/design/human-interface-guidelines/buttons) | 44×44pt 히트 영역, 누른 상태 피드백 | 모든 휴대폰 행동에 44px 타깃과 `:active` 적용 | 비행동 배지는 28px 허용, 행동 배지는 44px로 승격 |
+| [Material 3 type scale](https://developer.android.com/develop/ui/compose/designsystems/material3) | body large 16/24, title large 22/28, display 57/64 계층 | 본문 16px와 역할 중심 타입 단계 | 작은 label 11px과 body small 12px은 운영형 학습 화면의 휴대폰 값으로 쓰지 않음 |
+| [WCAG 2.5.8 Target Size](https://www.w3.org/WAI/WCAG22/Understanding/target-size-minimum) | AA 최소 24×24 CSS px 또는 충분한 간격 | 타깃 겹침과 인접 간격을 검증 | 디에듀는 손가락과 교실 이동 중 사용을 고려해 더 엄격한 44px과 8px 간격 채택 |
+| [WCAG 1.4.4 Resize Text](https://www.w3.org/WAI/WCAG21/Understanding/resize-text) | 200% 확대에서 기능과 정보 손실 금지 | 말줄임 남용 금지, 자연 확장과 가로 오버플로 0 | 고정 높이 카드에 글자를 끼워 맞추는 방식 거부 |
+| [토스 모바일 웹](https://toss.im/) | 390px 실측에서 히어로 40px, 보조 제목 24px, 설명 본문 14px, 가로 오버플로 0 | 큰 제목을 휴대폰에서 36px과 32px로 낮추고 명확한 단계 유지 | 토스의 14px 설명과 데모 내부 44px 미만 타깃은 디에듀의 반복 학습 조작에 복제하지 않음 |
 
 2026-09-29 토스 모바일 웹은 Playwright 390×844에서 실제 렌더를 측정했다. 마케팅 랜딩의 큰 제목 계층과 오버플로 제어만 참고했고, 작은 설명 글자와 데모 내부 컨트롤은 회장 실기기 지적과 §17 최소선에 맞지 않아 채택하지 않았다.
 
@@ -1303,15 +1310,15 @@ WEAKEST_LINE: "학년은 유지한 채 난이도나 단원 조건을 바꿔 다�
 
 ### 레벨 테스트 첫 화면·결제 카드 (2026-12-27, 시안 3.1.9 level.html · checkout.html)
 
-| 자리                      | 값                                                                             | 토큰·variant                                  |
-| ------------------------- | ------------------------------------------------------------------------------ | --------------------------------------------- |
-| 레벨 첫 화면 2단          | 1280 이상 2단 세로 가운데, 1279 이하 1단(결과 예시가 아래), 왼쪽 묶음 480 이하 | `odok-wide:`                                  |
-| 1024~1100 본문 칸 위 여백 | 28                                                                             | `max-odok-pane:`                              |
-| 큰 제목                   | 1023 이하 36, 1024 이상 52, 줄 높이 1.12 (320 은 넘치지 않게 칸 폭에 맞춤)     | `font-display-intro`                          |
-| 시작 단추                 | 56/18, 1024 이상 64/21, 잠긴 바탕 `#f1efeb`                                    | `Button size="intro"`                         |
-| 받는 학생 카드            | 모서리 18, 제목 19/850, 줄 60                                                  | `rounded-odok-intro`, `--text-odok-card-head` |
-| 결제 카드                 | 안여백 20, 모서리 20, 상품명 19/700, 결제 금액 22/900                          | `Card roomy`                                  |
-| 결제 단추                 | 56/17                                                                          | `Button size="checkout"`                      |
+| 자리 | 값 | 토큰·variant |
+| --- | --- | --- |
+| 레벨 첫 화면 2단 | 1280 이상 2단 세로 가운데, 1279 이하 1단(결과 예시가 아래), 왼쪽 묶음 480 이하 | `odok-wide:` |
+| 1024~1100 본문 칸 위 여백 | 28 | `max-odok-pane:` |
+| 큰 제목 | 1023 이하 36, 1024 이상 52, 줄 높이 1.12 (320 은 넘치지 않게 칸 폭에 맞춤) | `font-display-intro` |
+| 시작 단추 | 56/18, 1024 이상 64/21, 잠긴 바탕 `#f1efeb` | `Button size="intro"` |
+| 받는 학생 카드 | 모서리 18, 제목 19/850, 줄 60 | `rounded-odok-intro`, `--text-odok-card-head` |
+| 결제 카드 | 안여백 20, 모서리 20, 상품명 19/700, 결제 금액 22/900 | `Card roomy` |
+| 결제 단추 | 56/17 | `Button size="checkout"` |
 
 ### 공개 홈·선생님 프로필 분기점 (2026-12-27, 시안 3.1.9 home.html · t-profile.html)
 

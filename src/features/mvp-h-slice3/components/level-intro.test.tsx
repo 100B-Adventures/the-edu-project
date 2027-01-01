@@ -130,4 +130,16 @@ describe('레벨 첫 화면 색·배치 시안 대조', () => {
     expect(done).toHaveClass('text-orange-9', 'bg-white');
     expect(current).toHaveClass('bg-orange-9', 'ring-4');
   });
+
+  test('T-LVI-KEY 시작 버튼은 주 행동 주황(key)이다(D-193)', () => {
+    render(
+      <LevelIntro
+        {...baseProps}
+        readiness={[true, true, true]}
+      />
+    );
+    expect(
+      screen.getByRole('button', { name: '레벨 테스트 시작 · 약 25분' })
+    ).toHaveClass('bg-odok-key', 'border-odok-key');
+  });
 });
