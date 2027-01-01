@@ -5,7 +5,8 @@ import { useEffect, useReducer, useRef } from 'react';
  * 늦게 온 응답이 필기판 자리를 바꿔 긋던 획이 어긋나는 것을 막을 때 쓴다.
  */
 export const useHeldWhilePressed = <T>(value: T): T => {
-  const pressed = useRef(new Set<number>());
+  /** 누르고 있는 번호와 그 종류(pen·touch·mouse). */
+  const pressed = useRef(new Map<number, string>());
   const held = useRef(value);
   const latest = useRef(value);
   latest.current = value;
@@ -23,7 +24,13 @@ export const useHeldWhilePressed = <T>(value: T): T => {
           redraw();
       });
     };
-    const down = (event: PointerEvent) => ids.add(event.pointerId);
+    const down = (event: PointerEvent) => {
+      // 같은 종류의 첫 접촉(isPrimary)이 새로 왔으면 남은 번호는 뗌을 놓친 것이다(pointer-contacts.ts 와 같은 규칙).
+      if (event.isPrimary)
+        for (const [id, type] of ids)
+          if (type === event.pointerType) ids.delete(id);
+      ids.set(event.pointerId, event.pointerType);
+    };
     const end = (event: PointerEvent) => {
       ids.delete(event.pointerId);
       if (ids.size === 0) release();

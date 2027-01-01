@@ -78,7 +78,10 @@ export default function LoginForm({
   };
 
   const isLoading = isLoggingIn || isSubmitting;
-  const isInValid = Object.keys(errors).length > 0;
+  // 서버가 돌려준 실패는 안내만 보이고 막지 않는다. 같은 값으로 바로 다시 누를 수 있다.
+  const isInValid = Object.values(errors).some(
+    (error) => error?.type !== 'server'
+  );
 
   const getSignupHref = () => {
     const params = new URLSearchParams();

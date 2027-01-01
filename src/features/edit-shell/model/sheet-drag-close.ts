@@ -11,13 +11,15 @@ export const beginSheetDragClose = (
   event: ReactPointerEvent<HTMLElement>,
   onClose: () => void
 ) => {
-  if (window.innerWidth >= 1024) return;
+  if (window.innerWidth >= 1024 || event.button !== 0) return;
   if ((event.target as HTMLElement).closest('button')) return;
   const sheet = event.currentTarget.closest('section');
   if (!sheet) return;
   const { pointerId, clientY: startY } = event;
   const move = (pointer: PointerEvent) => {
     if (pointer.pointerId !== pointerId) return;
+    // 누른 단추가 없는 이동 = 떼는 신호를 놓쳤다. 닫지 않고 끝낸다.
+    if (pointer.buttons === 0) return stop(pointer);
     const down = Math.max(0, pointer.clientY - startY);
     sheet.style.transform = down ? `translateY(${down}px)` : '';
   };
