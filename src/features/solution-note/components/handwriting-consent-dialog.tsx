@@ -20,7 +20,7 @@ export const HandwritingConsentDialog = ({
   isPending,
   onAgree,
   onDecline,
-  description = '풀이노트에서 내 손글씨를 다시 보려면 저장에 동의해야 해요.',
+  description = '풀이노트에서 내 손글씨를 다시 보고 선생님 첨삭을 받으려면 저장에 동의해야 해요.',
 }: HandwritingConsentDialogProps) => (
   <Dialog
     isOpen={isOpen}
