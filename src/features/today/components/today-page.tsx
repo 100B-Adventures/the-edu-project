@@ -15,11 +15,13 @@ import {
   useUpdateTodo,
 } from '@/features/dashboard/hooks';
 import { useDailyProblemsQuery } from '@/features/dashboard/hooks/use-wrong-answer-query';
+import { GuestLevelResultLine } from '@/features/mvp-h-slice3/components/guest-level-result-line';
 import { useReviewOverviewQuery } from '@/features/review/hooks/use-review';
 import { WeekList } from '@/features/schedule/components/week-list';
 import { WeekSchedule } from '@/features/schedule/components/week-schedule';
 import { YearSchedule } from '@/features/schedule/components/year-schedule';
 import { useScheduleQuery } from '@/features/schedule/hooks/use-schedule';
+import { ReceivedRequestSection } from '@/features/study-room-join/components/received-request-card';
 import { TutorialResumeCard } from '@/features/tutorial/components/tutorial-resume-card';
 import { ActionCard } from '@/shared/components/action-card/action-card';
 import { ScreenState } from '@/shared/components/screen-state';
@@ -233,6 +235,8 @@ export const TodayPage = () => {
           )}
         </div>
       </header>
+      <ReceivedRequestSection />
+      <GuestLevelResultLine />
       <TutorialResumeCard />
       <div className="flex min-w-0 flex-col gap-6">
         {/* 시안 v3.1.9 today.html: 탭은 가운데 영역만 바꾼다. 받은 것·오른쪽 카드는 오늘·이번 주·연간 모두 남는다(D7-02). */}

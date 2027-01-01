@@ -1,0 +1,56 @@
+import { StrictMode } from 'react';
+
+import {
+  readPendingInvite,
+  savePendingInvite,
+} from '@/features/invite/lib/pending-invite';
+import { render, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { InviteReturn } from './invite-return';
+
+const router = vi.hoisted(() => ({ replace: vi.fn() }));
+vi.mock('next/navigation', () => ({ useRouter: () => router }));
+
+const show = () =>
+  render(
+    <StrictMode>
+      <InviteReturn />
+    </StrictMode>
+  );
+
+beforeEach(() => {
+  window.sessionStorage.clear();
+  router.replace.mockReset();
+});
+
+describe('초대로 돌아오는 길', () => {
+  it.each([
+    ['teacher' as const, '/invite/tk-1'],
+    ['study-room' as const, '/invite?token=tk-1'],
+  ])('%s 초대는 보던 화면으로 한 번 보내고 지운다', async (kind, path) => {
+    savePendingInvite({ kind, token: 'tk-1' });
+    show();
+
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith(path));
+    expect(router.replace).toHaveBeenCalledTimes(1);
+    expect(readPendingInvite()).toBeNull();
+  });
+
+  it('적어 둔 초대가 없거나 30분이 지났으면 대시보드로 간다', async () => {
+    window.sessionStorage.setItem(
+      'odok:pending-invite',
+      JSON.stringify({
+        kind: 'teacher',
+        token: 'tk-1',
+        savedAt: Date.now() - 31 * 60 * 1000,
+      })
+    );
+    show();
+
+    await waitFor(() =>
+      expect(router.replace).toHaveBeenCalledWith('/dashboard')
+    );
+    expect(router.replace).toHaveBeenCalledTimes(1);
+  });
+});

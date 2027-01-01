@@ -46,6 +46,7 @@ export const TargetMetadataSchema = z.object({
   versionNo: z.string().optional(),
   reminderDate: z.string().optional(),
   requestId: z.string().optional(),
+  joinRequestId: z.string().optional(),
   studentId: z.string().optional(),
   dayNo: z.string().optional(),
   targetPath: z.string().optional(),
