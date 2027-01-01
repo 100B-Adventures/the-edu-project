@@ -28,7 +28,7 @@ export const studyRoomRepository = {
 
   getInvitationInfo: async (token: string) => {
     const response = await api.public.get<{ data: unknown }>(
-      `/public/study-rooms/invitation?token=${token}`
+      `/public/study-rooms/invitation?token=${encodeURIComponent(token)}`
     );
     return dto.invitationInfo.parse(response.data);
   },
@@ -108,9 +108,14 @@ export const studyRoomRepository = {
       const parsed = adapters.student.list.parse(response.data);
       return factory.student.list(parsed.data);
     },
-    acceptInvitation: async (token: string) => {
+    acceptInvitation: async (
+      token: string,
+      config?: { ownNotice?: boolean }
+    ) => {
       const response = await api.private.post<{ data: unknown }>(
-        `/student/study-room-invites/${token}/respond`
+        `/student/study-room-invites/${encodeURIComponent(token)}/respond`,
+        undefined,
+        config
       );
       return dto.student.inviteRespond.parse(response.data);
     },

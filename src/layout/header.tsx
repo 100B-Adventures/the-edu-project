@@ -10,6 +10,7 @@ import {
   buildPublicGnbLinks,
   isAuthedPublicFrameRoute,
   isPrivateAppRoute,
+  isSoloInviteRoute,
 } from '@/features/app-shell/model/public-frame';
 import { useAuth } from '@/features/auth/hooks/use-auth';
 import { NotificationPopover } from '@/features/notifications/components/notification-popover';
@@ -71,25 +72,41 @@ const HeaderPointChip = ({ enabled }: { enabled: boolean }) => {
   );
 };
 
-/** 가입 끝내기(시안 pub.signup)는 갈 곳이 없어 로고만 둔다. */
-const SignupHeader = () => (
+const SoloBrand = () => (
+  <span
+    aria-label="오독공"
+    className="font-headline2-heading inline-flex items-baseline"
+  >
+    <span className="text-orange-9">오독</span>
+    <span className="text-gray-12">공</span>
+  </span>
+);
+
+/** 가입 끝내기(시안 pub.signup)는 갈 곳이 없어 로고만 둔다. 초대장(pub.invite)의 로고는 홈으로 간다. */
+const SoloHeader = ({ homeLink }: { homeLink: boolean }) => (
   <header
     className="h-header-height px-section-gap shell:px-8 fixed top-0 right-0 left-0 z-50 flex items-center bg-white"
     data-global-header
   >
-    <span
-      aria-label="오독공"
-      className="font-headline2-heading inline-flex items-baseline"
-    >
-      <span className="text-orange-9">오독</span>
-      <span className="text-gray-12">공</span>
-    </span>
+    {homeLink ? (
+      <Link
+        href={PUBLIC.CORE.INDEX}
+        aria-label="오독공 홈"
+        className="min-h-touch-min inline-flex items-center"
+      >
+        <SoloBrand />
+      </Link>
+    ) : (
+      <SoloBrand />
+    )}
   </header>
 );
 
 export const Header = () => {
   const pathname = usePathname();
-  return pathname === '/select-role' ? <SignupHeader /> : <AppHeader />;
+  if (pathname === '/select-role') return <SoloHeader homeLink={false} />;
+  if (isSoloInviteRoute(pathname)) return <SoloHeader homeLink />;
+  return <AppHeader />;
 };
 
 const AppHeader = () => {

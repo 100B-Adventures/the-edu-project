@@ -15,13 +15,18 @@ const inFlight = new Map<
   ReturnType<typeof studyRoomRepository.student.acceptInvitation>
 >();
 
-const requestAccept = (token: string) => {
-  const pending = inFlight.get(token);
+export const requestAcceptInvitation = (
+  token: string,
+  memberId?: number,
+  config?: { ownNotice?: boolean }
+) => {
+  const key = `${memberId ?? ''}:${token}`;
+  const pending = inFlight.get(key);
   if (pending) return pending;
   const request = studyRoomRepository.student
-    .acceptInvitation(token)
-    .finally(() => inFlight.delete(token));
-  inFlight.set(token, request);
+    .acceptInvitation(token, config)
+    .finally(() => inFlight.delete(key));
+  inFlight.set(key, request);
   return request;
 };
 
@@ -30,7 +35,7 @@ export const useAcceptInvitation = () => {
   const acceptInvitation = useCallback(
     async (token: string) => {
       try {
-        const data = await requestAccept(token);
+        const data = await requestAcceptInvitation(token);
         router.replace(PUBLIC.CORE.INVITE.SUCCESS(data.studyRoomResponse.id));
       } catch (error) {
         const code = isAxiosError(error)

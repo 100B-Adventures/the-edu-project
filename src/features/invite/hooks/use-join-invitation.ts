@@ -1,0 +1,89 @@
+import { useEffect, useRef, useState } from 'react';
+
+import { useRouter } from 'next/navigation';
+
+import { studyRoomsQueryKey } from '@/entities/study-room/infrastructure/room.keys';
+import { PRIVATE } from '@/shared/constants';
+import { isMvpHSliceEnabled } from '@/shared/lib/mvp-h-slice';
+import { useQueryClient } from '@tanstack/react-query';
+import { isAxiosError } from 'axios';
+
+import { requestAcceptInvitation } from './use-accept-invitation';
+
+export type JoinState =
+  | 'idle'
+  | 'busy'
+  | 'fail'
+  | 'in'
+  | 'full'
+  | 'closed'
+  | 'off';
+
+/** 서버가 참여(POST …/respond)에서 내는 코드와 초대장 상태. 그 밖은 같은 자리에서 다시 누른다. */
+const JOIN_FAILURE: Record<string, JoinState> = {
+  INVITATION_EXPIRED: 'off',
+  STUDY_ROOM_NOT_EXIST: 'off',
+  DUPLICATED_INVITEE: 'in',
+  STUDY_ROOM_CAPACITY_EXCEEDED: 'full',
+  STUDY_ROOM_CLOSED: 'closed',
+};
+
+export const lessonPathOf = (studyRoomId: number) =>
+  isMvpHSliceEnabled()
+    ? PRIVATE.ROOM.LESSON(studyRoomId)
+    : PRIVATE.ROOM.DETAIL(studyRoomId);
+
+/**
+ * 초대장 화면의 참여하기. 결과를 다른 주소로 옮기지 않고 그 자리에 남긴다.
+ * 결과는 누른 회원의 것이다. 응답이 늦게 와서 화면을 떠났거나 회원이 바뀌었으면 버린다.
+ */
+export const useJoinInvitation = (
+  token: string,
+  memberId: number | undefined
+) => {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const [result, setResult] = useState<{
+    memberId: number;
+    state: JoinState;
+  } | null>(null);
+  const currentMember = useRef(memberId);
+  const pendingMember = useRef<number | null>(null);
+  const mounted = useRef(true);
+
+  useEffect(() => {
+    currentMember.current = memberId;
+  }, [memberId]);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+
+  const join = async () => {
+    if (memberId === undefined || pendingMember.current === memberId) return;
+    pendingMember.current = memberId;
+    setResult({ memberId, state: 'busy' });
+    const stale = () => !mounted.current || currentMember.current !== memberId;
+    try {
+      // 실패는 초대장 안에서 알린다. 공통 안내를 겹쳐 띄우지 않는다.
+      const data = await requestAcceptInvitation(token, memberId, {
+        ownNotice: true,
+      });
+      if (stale()) return;
+      void queryClient.invalidateQueries({ queryKey: studyRoomsQueryKey.all });
+      router.replace(lessonPathOf(data.studyRoomResponse.id));
+    } catch (error) {
+      if (stale()) return;
+      pendingMember.current = null;
+      const code = isAxiosError(error) ? error.response?.data?.code : undefined;
+      setResult({ memberId, state: JOIN_FAILURE[code] ?? 'fail' });
+    }
+  };
+
+  return {
+    state: result && result.memberId === memberId ? result.state : 'idle',
+    join,
+  };
+};

@@ -13,11 +13,9 @@ export default function ErrorPage() {
     : 'INVALID_LINK';
 
   return (
-    <main className="bg-gray-white mx-auto flex h-[calc(100vh-var(--spacing-header-height))] w-full items-center justify-center">
-      <InviteErrorContent
-        reason={reason}
-        token={searchParams.get('token')}
-      />
-    </main>
+    <InviteErrorContent
+      reason={reason}
+      token={searchParams.get('token')}
+    />
   );
 }

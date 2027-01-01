@@ -1,4 +1,3 @@
-import InvitePage from '@/app/(public)/invite/page';
 import { InviteErrorContent } from '@/features/invite/components/invite-error-content';
 import { useAcceptInvitation } from '@/features/invite/hooks/use-accept-invitation';
 import { render, renderHook, screen } from '@testing-library/react';
@@ -8,27 +7,10 @@ const mocks = vi.hoisted(() => ({
   replace: vi.fn(),
   accept: vi.fn(),
   push: vi.fn(),
-  invitation: vi.fn(),
 }));
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: mocks.replace, push: mocks.push }),
-  useSearchParams: () => new URLSearchParams('token=t%2F1'),
-}));
-vi.mock('@/features/auth/hooks/use-auth', () => ({
-  useAuth: () => ({ member: null }),
-}));
-vi.mock('@/features/invite/hooks', () => ({
-  useInvitation: mocks.invitation,
-}));
-vi.mock('@/features/invite/components/invite-letter', () => ({
-  InviteLetter: () => <div>초대장</div>,
-}));
-vi.mock('@/features/invite/components/invite-login-modal', () => ({
-  InviteLoginModal: () => null,
-}));
-vi.mock('@/features/invite/components/invite-exit-modal', () => ({
-  InviteExitModal: () => null,
 }));
 vi.mock('@/entities/study-room', () => ({
   studyRoomRepository: { student: { acceptInvitation: mocks.accept } },
@@ -101,41 +83,5 @@ describe('초대 수락 실패의 응답별 화면', () => {
       />
     );
     expect(screen.queryByRole('link', { name: '다시 시도' })).toBeNull();
-  });
-});
-
-describe('초대 링크 첫 화면의 분기', () => {
-  beforeEach(() => {
-    mocks.push.mockClear();
-    mocks.invitation.mockReset();
-  });
-
-  it.each([
-    ['만료', failure('INVITATION_EXPIRED', 410), 'EXPIRED_LINK'],
-    [
-      '그 밖의 오류',
-      failure('INTERNAL_SERVER_ERROR', 500),
-      'INVALID_LINK&token=t%2F1',
-    ],
-    ['인터넷 끊김', failure(), 'INVALID_LINK&token=t%2F1'],
-  ])('INV-OPEN %s', (_name, error, expected) => {
-    mocks.invitation.mockReturnValue({ error, isLoading: false });
-
-    render(<InvitePage />);
-
-    expect(mocks.push).toHaveBeenCalledWith(`/invite/error?reason=${expected}`);
-  });
-
-  it('INV-OPEN 정상이면 초대장을 보여 주고 옮기지 않는다', () => {
-    mocks.invitation.mockReturnValue({
-      data: {},
-      error: null,
-      isLoading: false,
-    });
-
-    render(<InvitePage />);
-
-    expect(screen.getByText('초대장')).toBeInTheDocument();
-    expect(mocks.push).not.toHaveBeenCalled();
   });
 });

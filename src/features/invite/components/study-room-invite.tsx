@@ -1,0 +1,306 @@
+'use client';
+
+import { useState } from 'react';
+
+import Image from 'next/image';
+import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+
+import { repository as memberRepository } from '@/entities/member';
+import { useInvitation } from '@/features/invite/hooks/use-invitation';
+import {
+  lessonPathOf,
+  useJoinInvitation,
+} from '@/features/invite/hooks/use-join-invitation';
+import { createStudentStudyRoomApi } from '@/features/study-rooms/api/room.api.student';
+import { useSession } from '@/providers/session/session-context';
+import { Skeleton } from '@/shared/components/loading';
+import { showBottomToast } from '@/shared/components/ui/bottom-toast';
+import { Button } from '@/shared/components/ui/button';
+import { PRIVATE, PUBLIC } from '@/shared/constants';
+import { toPublicTeacherName } from '@/shared/constants/teacher-brand';
+import { resetFunnelSession } from '@/shared/lib/analytics/funnel';
+import { withTeacherTitle } from '@/shared/lib/teacher-title';
+import { useMemberStore } from '@/store';
+import { useQueryClient } from '@tanstack/react-query';
+import { isAxiosError } from 'axios';
+import { CircleAlert } from 'lucide-react';
+
+import { INVITE_COPY } from '../constants/invite-copy';
+import {
+  INVITE_BUTTON_CLASS,
+  InviteColumn,
+  InviteNotice,
+  InviteTitle,
+} from './invite-layout';
+import { InviteLoginDialog } from './invite-login-dialog';
+
+const OTHER_ACCOUNT: Record<string, string> = {
+  ROLE_TEACHER: '선생님',
+  ROLE_PARENT: '학부모',
+  ROLE_ADMIN: '관리자',
+};
+
+/** 서버가 링크를 쓸 수 없다고 답한 경우. 그 밖의 실패는 다시 불러온다. */
+const isDeadLink = (error: unknown) => {
+  if (!isAxiosError(error)) return false;
+  const code = error.response?.data?.code;
+  return code === 'INVITATION_EXPIRED' || code === 'STUDY_ROOM_NOT_EXIST';
+};
+
+const HomeButton = () => (
+  <Button
+    asChild
+    variant="primary"
+    size="none"
+    className={INVITE_BUTTON_CLASS}
+  >
+    <Link href={PUBLIC.CORE.LOGIN}>오독공 홈으로</Link>
+  </Button>
+);
+
+/** 수업 초대장(시안 3.1.12 pub.invite). 모든 상태를 이 자리에서 보인다. */
+export const StudyRoomInvite = ({ token }: { token: string }) => {
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { member, status } = useSession();
+  const { data, error, isFetching, refetch } = useInvitation(token);
+  const { state, join } = useJoinInvitation(token, member?.id);
+  const [loginOpen, setLoginOpen] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+
+  /** 선생님 계정 등에서 나와 같은 초대장을 비회원으로 다시 연다. */
+  const logoutHere = async () => {
+    setLeaving(true);
+    try {
+      await memberRepository.member.logout();
+    } catch {
+      setLeaving(false);
+      showBottomToast('로그아웃하지 못했어요. 다시 눌러 주세요', {
+        plain: true,
+      });
+      return;
+    }
+    useMemberStore.getState().clearMember();
+    resetFunnelSession();
+    queryClient.clear();
+    window.location.reload();
+  };
+
+  /** 참여 거절 응답에는 수업 번호가 없어, 내 수업 목록에서 이름이 하나뿐일 때 그 수업으로 간다. */
+  const openJoinedRoom = async () => {
+    setLeaving(true);
+    let roomId: number | undefined;
+    try {
+      const rooms = await createStudentStudyRoomApi().getStudyRooms();
+      const named = rooms.filter((room) => room.name === data?.studyRoomName);
+      if (named.length === 1) roomId = named[0]?.id;
+    } catch {
+      // 목록을 못 읽으면 내 수업 화면에서 고른다.
+    }
+    router.replace(
+      roomId ? lessonPathOf(roomId) : PRIVATE.DASHBOARD.STUDENT_ROOM
+    );
+  };
+
+  if (state === 'off' || (error && !data && isDeadLink(error))) {
+    return (
+      <InviteColumn>
+        <InviteNotice {...INVITE_COPY.off} />
+        <HomeButton />
+      </InviteColumn>
+    );
+  }
+
+  if (error && !data && !isFetching) {
+    return (
+      <InviteColumn>
+        <InviteNotice {...INVITE_COPY.net} />
+        <Button
+          variant="key"
+          size="none"
+          className={INVITE_BUTTON_CLASS}
+          onClick={() => void refetch()}
+        >
+          다시 불러오기
+        </Button>
+      </InviteColumn>
+    );
+  }
+
+  if (!data || status === 'loading') {
+    return (
+      <InviteColumn>
+        <Skeleton.Block className="h-105 w-full rounded-3xl" />
+        <p
+          role="status"
+          className="font-body2-normal text-center"
+        >
+          초대장을 불러오는 중이에요
+        </p>
+      </InviteColumn>
+    );
+  }
+
+  const otherAccount = member ? OTHER_ACCOUNT[member.role] : undefined;
+  if (otherAccount) {
+    return (
+      <InviteColumn>
+        <InviteNotice
+          {...INVITE_COPY.role}
+          description={`지금은 ${otherAccount} 계정으로 로그인돼 있어요.`}
+        />
+        <Button
+          variant="primary"
+          size="none"
+          className={INVITE_BUTTON_CLASS}
+          isLoading={leaving}
+          loadingText="로그아웃하는 중"
+          onClick={() => void logoutHere()}
+        >
+          로그아웃하고 학생으로 열기
+        </Button>
+      </InviteColumn>
+    );
+  }
+
+  if (state === 'full' || state === 'closed') {
+    return (
+      <InviteColumn>
+        <InviteNotice {...INVITE_COPY[state]} />
+        <HomeButton />
+      </InviteColumn>
+    );
+  }
+
+  const teacher = withTeacherTitle(toPublicTeacherName(data.teacherName));
+
+  if (state === 'in') {
+    return (
+      <InviteColumn>
+        <InviteNotice
+          {...INVITE_COPY.in}
+          description={
+            <span data-clarity-mask="True">
+              {data.studyRoomName} · {teacher}
+            </span>
+          }
+        />
+        <Button
+          variant="key"
+          size="none"
+          className={INVITE_BUTTON_CLASS}
+          isLoading={leaving}
+          loadingText="수업을 여는 중"
+          onClick={() => void openJoinedRoom()}
+        >
+          수업 열기
+        </Button>
+      </InviteColumn>
+    );
+  }
+
+  const handleJoin = () => {
+    if (!member) return setLoginOpen(true);
+    // 프로필을 아직 안 만든 사람은 만들면서 token 을 이어받는다.
+    if (member.role === 'ROLE_MEMBER') {
+      return router.push(`/select-role?token=${encodeURIComponent(token)}`);
+    }
+    void join();
+  };
+
+  return (
+    <InviteColumn>
+      <div className="border-odok-ink grid min-w-0 grid-cols-1 justify-items-center gap-1.5 rounded-3xl border-2 bg-white px-5 pt-5 pb-6 text-center">
+        <Image
+          src="/character/img_signup_type01.png"
+          alt=""
+          width={128}
+          height={128}
+          priority
+          className="mb-1.5 h-32 w-auto"
+        />
+        <span className="font-label-heading text-gray-9">수업 초대장</span>
+        <div
+          className="w-full min-w-0"
+          data-clarity-mask="True"
+        >
+          <InviteTitle>{data.studyRoomName}</InviteTitle>
+          <p className="font-body2-normal text-gray-11 mt-1.5">
+            {teacher}이 초대했어요
+          </p>
+        </div>
+      </div>
+      <p className="font-body2-normal text-center text-balance">
+        참여하면 선생님이 <b>내 노트와 수업 문제 풀이, 최근 학습 기록</b>을
+        봐요.
+      </p>
+      <div className="grid grid-cols-1 gap-2">
+        {member?.role === 'ROLE_STUDENT' ? (
+          <div className="bg-gray-2 font-label-normal flex min-w-0 items-center gap-3 rounded-xl px-4 py-3">
+            <Image
+              src="/invite/profile-teacher.png"
+              alt=""
+              width={40}
+              height={40}
+              className="size-10 shrink-0 rounded-full bg-white"
+            />
+            <span
+              className="min-w-0"
+              data-clarity-mask="True"
+            >
+              {member.name} 학생으로 로그인돼 있어요
+            </span>
+          </div>
+        ) : null}
+        {state === 'fail' ? (
+          <p
+            role="alert"
+            className="text-system-warning-text font-label-heading flex items-center gap-1.5"
+          >
+            <CircleAlert
+              aria-hidden="true"
+              className="size-4 shrink-0"
+            />
+            참여하지 못했어요. 다시 눌러 주세요
+          </p>
+        ) : null}
+        <Button
+          variant="key"
+          size="none"
+          // 누른 뒤에도 주황을 지키고 옅게만 한다(시안 .btn[disabled]).
+          className={`${INVITE_BUTTON_CLASS} disabled:bg-odok-key disabled:border-odok-key disabled:text-white disabled:opacity-55`}
+          isLoading={state === 'busy'}
+          loadingText="연결하는 중"
+          onClick={handleJoin}
+        >
+          참여하기
+        </Button>
+        <Button
+          variant="secondary"
+          size="none"
+          className={INVITE_BUTTON_CLASS}
+          onClick={() => {
+            // 참여 요청을 보낸 뒤에는 거절이 되돌리지 못하므로 말하지 않는다.
+            if (state === 'busy') return;
+            showBottomToast(
+              '참여하지 않았어요. 마음이 바뀌면 이 링크를 다시 열어 주세요',
+              { plain: true }
+            );
+          }}
+        >
+          거절하기
+        </Button>
+        {!member ? (
+          <p className="font-label-normal text-gray-9 text-center">
+            처음이면 카카오로 가입한 뒤 바로 연결돼요.
+          </p>
+        ) : null}
+      </div>
+      <InviteLoginDialog
+        isOpen={loginOpen && !member}
+        onClose={() => setLoginOpen(false)}
+      />
+    </InviteColumn>
+  );
+};

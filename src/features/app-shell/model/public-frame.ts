@@ -46,6 +46,15 @@ const GUEST_APP_SHELL_ROUTE =
 export const isGuestAppShellRoute = (pathname: string | null | undefined) =>
   pathname != null && GUEST_APP_SHELL_ROUTE.test(pathname);
 
+/**
+ * 수업 초대장과 그 오류 화면: 사이드 메뉴와 아래 탭 없이 로고만 둔 가운데 한 칸(시안 3.1.12 pub.invite).
+ * `/invite/[token]` 등 다른 초대 주소는 해당 없다.
+ */
+const SOLO_INVITE_ROUTE = /^\/invite(\/error)?\/?$/;
+
+export const isSoloInviteRoute = (pathname: string | null | undefined) =>
+  pathname != null && SOLO_INVITE_ROUTE.test(pathname);
+
 export type PublicGnbLink = { label: string; href: string };
 
 /**
