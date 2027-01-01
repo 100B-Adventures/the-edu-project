@@ -10,6 +10,14 @@ import {
 
 const homeworkContent = 'E2E 과제 내용';
 
+// 지난 마감은 앱이 거절한다. 날짜를 박아 두지 않고 실행 시각에서 일주일 뒤로 만든다.
+function futureDeadline() {
+  const date = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+  // datetime-local 입력칸은 지역 시각 'YYYY-MM-DDTHH:mm' 을 받는다.
+  const local = new Date(date.getTime() - date.getTimezoneOffset() * 60_000);
+  return local.toISOString().slice(0, 16);
+}
+
 async function goToTeacherHomeworkCreatePage(page: Page) {
   // 개발 서버에서 로딩이 오래 걸리는 이슈로 인해 타임아웃 시간 증가
   test.setTimeout(60000);
@@ -45,7 +53,7 @@ async function createHomeworkAsTeacher(page: Page) {
     page.getByTestId('homework-student-tag-input-selected-item')
   ).toBeVisible();
 
-  await page.getByTestId('homework-deadline-input').fill('2026-12-31T23:59');
+  await page.getByTestId('homework-deadline-input').fill(futureDeadline());
   await contentEditor.click();
   await page.keyboard.type(homeworkContent);
 
@@ -93,7 +101,7 @@ test.describe('과제 - 선생님', () => {
     await page.getByTestId('homework-title-input').fill(homeworkTitle);
     await expect(submitButton).toBeDisabled();
 
-    await page.getByTestId('homework-deadline-input').fill('2026-12-31T23:59');
+    await page.getByTestId('homework-deadline-input').fill(futureDeadline());
     await expect(submitButton).toBeDisabled();
 
     await contentEditor.click();

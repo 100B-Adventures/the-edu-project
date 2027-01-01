@@ -456,49 +456,55 @@ test.describe('MVP-H 조각 3 실렌더·실클릭', () => {
     );
   });
 
-  test('12개 공개 화면·숨긴 레벨 화면과 기존 홈을 플래그 전후 세 폭에서 캡처한다', async ({
-    page,
-  }) => {
-    const consoleErrors = collectConsoleErrors(page);
-    await mockApi(page);
+  test.describe('세 폭 캡처', () => {
+    // 서비스워커는 운영 빌드(next start)에만 등록된다. 켜진 채로 본문 없는 404 를 열면 Chromium 이
+    // 내려받기로 처리해 상태 확인을 못 한다. 이 검사는 화면과 상태만 보므로 두 실행 방식 모두에서 막는다.
+    test.use({ serviceWorkers: 'block' });
 
-    for (const width of widths) {
-      await page.setViewportSize({ width, height: 900 });
-      for (const [name, target] of screens) {
-        const response = await page.goto(target);
-        if (phase === 'off' && isClosedWhenShellOff(target)) {
-          // 셸 OFF 에서 조각 3 주소는 미들웨어가 본문 없는 404 로 닫는다(src/middleware.ts).
-          // 본문이 없는 것이 정상이므로 상태만 확인하고 가림·넘침 검사는 건너뛴다.
-          expect(response?.status(), target).toBe(404);
+    test('12개 공개 화면·숨긴 레벨 화면과 기존 홈을 플래그 전후 세 폭에서 캡처한다', async ({
+      page,
+    }) => {
+      const consoleErrors = collectConsoleErrors(page);
+      await mockApi(page);
+
+      for (const width of widths) {
+        await page.setViewportSize({ width, height: 900 });
+        for (const [name, target] of screens) {
+          const response = await page.goto(target);
+          if (phase === 'off' && isClosedWhenShellOff(target)) {
+            // 셸 OFF 에서 조각 3 주소는 미들웨어가 본문 없는 404 로 닫는다(src/middleware.ts).
+            // 본문이 없는 것이 정상이므로 상태만 확인하고 가림·넘침 검사는 건너뛴다.
+            expect(response?.status(), target).toBe(404);
+            await screenshot(page, name, width);
+            continue;
+          }
+          await expect(page.locator('body')).toBeVisible();
+          expect(
+            (await page.locator('body').boundingBox())?.width ?? 0
+          ).toBeGreaterThan(0);
+          expect(
+            await page.evaluate(
+              () => document.documentElement.scrollWidth <= window.innerWidth
+            ),
+            `${name} @${width} 가로 넘침`
+          ).toBe(true);
           await screenshot(page, name, width);
-          continue;
         }
-        await expect(page.locator('body')).toBeVisible();
-        expect(
-          (await page.locator('body').boundingBox())?.width ?? 0
-        ).toBeGreaterThan(0);
-        expect(
-          await page.evaluate(
-            () => document.documentElement.scrollWidth <= window.innerWidth
-          ),
-          `${name} @${width} 가로 넘침`
-        ).toBe(true);
-        await screenshot(page, name, width);
+        process.stdout.write(
+          `SLICE3_CAPTURE phase=${phase} width=${width} screens=${screens.length} overflow=0\n`
+        );
       }
-      process.stdout.write(
-        `SLICE3_CAPTURE phase=${phase} width=${width} screens=${screens.length} overflow=0\n`
+      const unexpectedErrors = consoleErrors.filter(
+        (message) =>
+          !(
+            message.endsWith(
+              'Failed to load resource: the server responded with a status of 404 (Not Found)'
+            ) &&
+            (phase === 'off' || message.startsWith('/level '))
+          )
       );
-    }
-    const unexpectedErrors = consoleErrors.filter(
-      (message) =>
-        !(
-          message.endsWith(
-            'Failed to load resource: the server responded with a status of 404 (Not Found)'
-          ) &&
-          (phase === 'off' || message.startsWith('/level '))
-        )
-    );
-    expect(unexpectedErrors).toEqual([]);
+      expect(unexpectedErrors).toEqual([]);
+    });
   });
 
   test('핵심 버튼은 크기가 있고 클릭 결과가 바뀐다', async ({ page }) => {

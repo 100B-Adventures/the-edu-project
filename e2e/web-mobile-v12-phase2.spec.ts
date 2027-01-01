@@ -102,6 +102,14 @@ test.describe('web-mobile-v12 phase2 실제 계정 반응형 셸', () => {
     const origin = baseURL!;
     fs.mkdirSync(OUT_DIR, { recursive: true });
     const results: Array<Record<string, unknown>> = [];
+    // 이 파일은 next dev 만 내준다. 아래 개발 단추 검사가 실행 방식에 맞는 단언을 고르는 데 쓴다.
+    const devProbe = await browser.newContext({ baseURL });
+    const isDevServer = (
+      await devProbe.request.get(
+        '/_next/static/development/_devMiddlewareManifest.json'
+      )
+    ).ok();
+    await devProbe.close();
 
     const roles = (
       [
@@ -304,14 +312,23 @@ test.describe('web-mobile-v12 phase2 실제 계정 반응형 셸', () => {
                   ? ['학습', '교무실', '성과', '회고', '오답', '나']
                   : ['학습', '성과', '회고', '오답', '나']
               );
-              expect(
-                metrics.queryDevtoolsRect,
-                'TanStack Query 개발 버튼 실측 사각형'
-              ).not.toBeNull();
-              expect(
-                metrics.queryDevtoolsOverlapsBottomNav,
-                `TanStack Query 버튼 ${JSON.stringify(metrics.queryDevtoolsRect)} / 하단 탭 ${JSON.stringify(metrics.bottomNavRect)}`
-              ).toBe(false);
+              // 개발 단추는 next dev 에만 있다. 개발 서버에선 하단 탭을 가리지 않아야 하고,
+              // 빌드한 앱(next start)에선 아예 없어야 한다.
+              if (isDevServer) {
+                expect(
+                  metrics.queryDevtoolsRect,
+                  'TanStack Query 개발 버튼 실측 사각형'
+                ).not.toBeNull();
+                expect(
+                  metrics.queryDevtoolsOverlapsBottomNav,
+                  `TanStack Query 버튼 ${JSON.stringify(metrics.queryDevtoolsRect)} / 하단 탭 ${JSON.stringify(metrics.bottomNavRect)}`
+                ).toBe(false);
+              } else {
+                expect(
+                  metrics.queryDevtoolsRect,
+                  '빌드한 앱에 TanStack Query 개발 버튼이 없다'
+                ).toBeNull();
+              }
               await expect(page.getByText(/^포인트\s+[\d,]+P$/)).toBeHidden();
               for (const target of metrics.bottomTargets) {
                 expect(

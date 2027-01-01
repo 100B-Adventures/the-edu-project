@@ -8,17 +8,10 @@ import { loginAsStudent } from './helpers/auth';
  *  - drawDiagonalStroke: 드로잉 캔버스에 실제 마우스 포인터 이벤트로 획을 그린다.
  *  - readPngSize: PNG IHDR 청크에서 폭/높이를 직접 파싱한다(외부 의존 없음).
  *    시그니처 8B + length 4B + "IHDR" 4B 다음에 width(4B BE)·height(4B BE).
- *  - startAiCoach: "AI 힌트 받기" 클릭 후, 맞춤 설정 다이얼로그가 뜨면
- *    "나중에 할게요"로 건너뛴다(이미 설정을 저장해둔 계정이면 안 뜬다).
+ *  - openSolvePage: 문제 화면을 열고 시험지 배치(짝 문제 칸)가 자리 잡을 때까지 기다린다.
+ *  - openAiAsk: 오른쪽 'AI 질문' 단추를 눌러 AI 코치 창을 연다.
  * ────────────────────────────────────────────────────*/
 async function drawDiagonalStroke(page: Page, canvas: Locator) {
-  // 문제 카드가 sticky-expanded 상태면 아래 풀이 캔버스를 덮는다. 실제 사용자가
-  // 풀이 공간을 쓰기 위해 문제를 접는 것처럼, 열린 카드만 명시적으로 접는다.
-  const expandedProblemCard = page.locator('button[aria-expanded="true"]').last();
-  if (await expandedProblemCard.isVisible().catch(() => false)) {
-    await expandedProblemCard.click();
-  }
-
   // 풀이 공간 앞의 문제 카드는 sticky 이다. scrollIntoViewIfNeeded 만 호출하면
   // 캔버스의 DOM 좌표는 뷰포트 안이어도 실제 hit target 은 문제 카드일 수 있다.
   // 브라우저 hit test 로 캔버스가 직접 포인터를 받는 두 점을 고른 뒤 그 사이를 긋는다.
@@ -30,7 +23,8 @@ async function drawDiagonalStroke(page: Page, canvas: Locator) {
         eventName,
         (event) => {
           const pointerEvent = event as PointerEvent;
-          const previous = element.getAttribute('data-pointer-diagnostic') ?? '';
+          const previous =
+            element.getAttribute('data-pointer-diagnostic') ?? '';
           element.setAttribute(
             'data-pointer-diagnostic',
             `${previous}${eventName}:${pointerEvent.pointerId}:${pointerEvent.buttons}|`
@@ -102,7 +96,8 @@ async function drawDiagonalStroke(page: Page, canvas: Locator) {
 
     // 끝까지 내리면 440px 캔버스의 윗부분이 고정 헤더 밑으로 들어가는 레이아웃도 있다.
     // 약간 되올려 실제 그리기 영역을 헤더 아래에 놓고 다시 hit test 한다.
-    if (scrollParent) scrollParent.scrollTop = Math.max(0, scrollParent.scrollTop - 160);
+    if (scrollParent)
+      scrollParent.scrollTop = Math.max(0, scrollParent.scrollTop - 160);
     await new Promise<void>((resolve) =>
       requestAnimationFrame(() => requestAnimationFrame(() => resolve()))
     );
@@ -133,6 +128,8 @@ async function drawDiagonalStroke(page: Page, canvas: Locator) {
   await page.mouse.move(strokePath.endX, strokePath.endY, { steps: 5 });
   await page.mouse.up();
 
+  // 획이 안 들어갔을 때 원인을 가르는 진단 출력이다.
+  // eslint-disable-next-line no-console
   console.log(
     `POINTER_DIAGNOSTIC ${await drawingCanvas.getAttribute('data-pointer-diagnostic')}`
   );
@@ -233,29 +230,55 @@ async function ensureFreshAttempt(page: Page, challengeId: number) {
 }
 
 /**
- * AI 코치는 더 이상 시작 버튼으로 여는 게 아니라, 문제 화면 진입과 동시에 이미
- * 열려 있다(회장 요청 R-09 "코치 진입 즉시 대화"). `ai-coach-start-button` 은
- * 제품에서 완전히 제거됐다(단위테스트 `ai-coach-panel.test.tsx` 도 부재를 단언)
- * — 조건부로 남겨두면 다시는 안 탈 죽은 분기라 아예 지운다.
- *
- * 맞춤 설정 창은 여전히 조건부(계정에 저장된 설정 유무)라 그 분기만 남긴다.
+ * 짝 문제는 화면이 뜬 뒤에 따로 불러온다. 도착하면 한 열이던 종이가 두 열로 바뀌어 필기 칸이
+ * 옮겨 가므로, 그 전에 좌표를 잡으면 획이 짝 문제 칸에 떨어진다. 배치가 정해진 뒤에 넘어간다.
  */
-async function startAiCoach(page: Page) {
-  // 맞춤 설정 창이 뜨면 건너뛴다. 이미 설정을 저장해둔 계정이면 창 없이 바로 시작한다.
-  // 대기 시간을 3초로 두면 전체 스위트를 이어 돌릴 때 창이 뜨기 전에 포기하고,
-  // 그 뒤 입력창을 못 찾아 "코치가 안 열린다"로 잘못 보고된다(2026-08-09 실측).
-  // 창이 떴는지 여부 자체를 넉넉히 기다린 뒤에 판단한다.
-  const skipSettingsButton = page.getByTestId('ai-coach-settings-skip-button');
-  const messageInput = page.getByTestId('ai-coach-message-input');
-  await Promise.race([
-    skipSettingsButton.waitFor({ state: 'visible', timeout: 20_000 }),
-    messageInput.waitFor({ state: 'visible', timeout: 20_000 }),
-  ]).catch(() => undefined);
-  if (await skipSettingsButton.isVisible().catch(() => false)) {
-    await skipSettingsButton.click();
+async function openSolvePage(page: Page, challengeId: number) {
+  const pairResponse = page.waitForResponse(
+    (response) =>
+      response.url().includes(`/public/challenges/${challengeId}/pair`),
+    { timeout: 60_000 }
+  );
+  await page.goto(PUBLIC.CHALLENGES.DETAIL(challengeId));
+  const response = await pairResponse;
+  const body = response.ok() ? await response.json() : null;
+  if (body?.data?.partner) {
+    await expect(page.getByTestId('solve-partner')).toBeVisible();
   }
+}
 
-  await expect(messageInput).toBeVisible({ timeout: 20_000 });
+/**
+ * 풀이 필기는 학생이 AI 전송에 동의한 계정에서만 올라간다(기록이 없으면 꺼짐, AC-48m).
+ * 시험 계정의 동의 상태는 바꾸지 않고 화면이 읽는 답만 '동의함'으로 둔다. 서버는 실제 동의가
+ * 없으면 그림을 AI 에 넘기지 않으므로, 여기서 지키는 것은 화면의 업로드·전송 동작이다.
+ */
+async function mockAiConsentGranted(page: Page) {
+  await page.route('**/api/v1/student/consents/AI_OVERSEAS_TRANSFER', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        status: 200,
+        message: 'ok',
+        data: { granted: true },
+      }),
+    })
+  );
+}
+
+/**
+ * 로그인 풀이 화면의 AI 코치는 오른쪽 'AI 질문' 창이다(화면 정의 day.solve).
+ * 창 배치는 기기에 남으므로, 이미 열려 돌아온 경우에는 다시 누르지 않는다(누르면 닫힌다).
+ */
+async function openAiAsk(page: Page) {
+  const launcher = page.getByTestId('edit-rail-ai-ask');
+  await expect(launcher).toBeVisible();
+  if ((await launcher.getAttribute('aria-pressed')) !== 'true') {
+    await launcher.click();
+  }
+  await expect(page.getByTestId('ai-coach-message-input')).toBeVisible({
+    timeout: 20_000,
+  });
 }
 
 /* ─────────────────────────────────────────────────────
@@ -382,12 +405,16 @@ test.describe('AI 코치 — 손글씨 풀이 캡처', () => {
   }) => {
     await loginAsStudent(page);
     await expect
-      .poll(async () => (await page.request.get('/api/v1/member/info')).status(), {
-        timeout: 30_000,
-      })
+      .poll(
+        async () => (await page.request.get('/api/v1/member/info')).status(),
+        {
+          timeout: 30_000,
+        }
+      )
       .toBe(200);
     await ensureFreshAttempt(page, COACH_CHALLENGE_ID);
-    await page.goto(PUBLIC.CHALLENGES.DETAIL(COACH_CHALLENGE_ID));
+    await mockAiConsentGranted(page);
+    await openSolvePage(page, COACH_CHALLENGE_ID);
     await expect(page.getByTestId('solution-drawing-surface')).toBeVisible();
 
     // presign-batch → S3 PUT 은 실제로 통과시키되(passthrough), PUT 바디(PNG)만 가로채 관찰한다.
@@ -402,7 +429,8 @@ test.describe('AI 코치 — 손글씨 풀이 캡처', () => {
           return;
         }
       }
-      await route.continue();
+      // continue 는 먼저 건 대역(AI 동의)을 건너뛴다. 나머지 요청은 다음 처리기로 넘긴다.
+      await route.fallback();
     });
 
     // AI 코치 메시지 전송 요청 바디를 가로채 studentSolutionImageMediaId 실림을 검증한다.
@@ -438,7 +466,7 @@ test.describe('AI 코치 — 손글씨 풀이 캡처', () => {
       height: element.clientHeight,
     }));
 
-    await startAiCoach(page);
+    await openAiAsk(page);
     await page.getByTestId('ai-coach-message-input').fill('이 문제 힌트 줘');
     await page.getByTestId('ai-coach-send-button').click();
 
@@ -470,12 +498,16 @@ test.describe('AI 코치 — 손글씨 풀이 캡처', () => {
   }) => {
     await loginAsStudent(page);
     await expect
-      .poll(async () => (await page.request.get('/api/v1/member/info')).status(), {
-        timeout: 30_000,
-      })
+      .poll(
+        async () => (await page.request.get('/api/v1/member/info')).status(),
+        {
+          timeout: 30_000,
+        }
+      )
       .toBe(200);
     await ensureFreshAttempt(page, COACH_CHALLENGE_ID);
-    await page.goto(PUBLIC.CHALLENGES.DETAIL(COACH_CHALLENGE_ID));
+    await mockAiConsentGranted(page);
+    await openSolvePage(page, COACH_CHALLENGE_ID);
     await expect(page.getByTestId('solution-drawing-surface')).toBeVisible();
 
     // presign 단계를 강제 실패시켜 업로드 실패를 재현(S3까지 갈 필요 없음).
@@ -504,7 +536,7 @@ test.describe('AI 코치 — 손글씨 풀이 캡처', () => {
     await expect(surface).toBeVisible();
     await drawDiagonalStroke(page, surface);
 
-    await startAiCoach(page);
+    await openAiAsk(page);
     await page.getByTestId('ai-coach-message-input').fill('이 문제 힌트 줘');
     await page.getByTestId('ai-coach-send-button').click();
 
@@ -555,8 +587,8 @@ test.describe('AI 코치 — 이어하기', () => {
 
     await loginAsStudent(page);
     await ensureFreshAttempt(page, RESUME_CHALLENGE_ID);
-    await page.goto(PUBLIC.CHALLENGES.DETAIL(RESUME_CHALLENGE_ID));
-    await startAiCoach(page);
+    await openSolvePage(page, RESUME_CHALLENGE_ID);
+    await openAiAsk(page);
 
     // 화면에 말풍선이 뜨는 것만 보고 넘어가면 안 된다. 그건 서버 응답 전에 먼저
     // 그려지는 것이라, 저장이 끝나기 전에 화면을 떠나면 남을 대화가 없다.
@@ -577,11 +609,11 @@ test.describe('AI 코치 — 이어하기', () => {
 
     // 화면을 떠났다가 같은 문제로 돌아온다.
     await page.goto(PUBLIC.CHALLENGES.LIST);
-    await page.goto(PUBLIC.CHALLENGES.DETAIL(RESUME_CHALLENGE_ID));
+    await openSolvePage(page, RESUME_CHALLENGE_ID);
 
     // 승인 FDD F-01은 재진입만으로 기존 세션 상태를 읽지 않는다. 첫 마디는
     // 시도·세션을 만들지 않는 읽기 전용 조회이므로, 과거 대화도 아직 보이면 안 된다.
-    await startAiCoach(page);
+    await openAiAsk(page);
     await expect(page.getByText(mark)).toBeHidden();
 
     // 학생이 실제 메시지를 보낸 뒤에만 기존 활성 세션을 이어 열고 history를
