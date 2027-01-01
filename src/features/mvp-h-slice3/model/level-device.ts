@@ -76,3 +76,31 @@ export const enforceLevelOwner = (viewer: number | null) => {
   if (typeof owner === 'number' && owner !== viewer) discardLevelDevice();
   else if (owner === undefined && viewer === null) discardLevelDevice();
 };
+
+const UNCLAIMED_KEY = 'odokgong.level.unclaimed';
+
+/**
+ * 아직 계정에 잇지 못한 토큰. 로그아웃이나 "다시 받기"로 저장본을 버려도 남아, 그 회원이 돌아오면 다시 잇는다.
+ * 토큰만 두고 화면에는 쓰지 않는다.
+ */
+export const readUnclaimed = (): { token: string; memberId: number }[] => {
+  try {
+    const value = JSON.parse(
+      window.localStorage.getItem(UNCLAIMED_KEY) ?? '[]'
+    ) as unknown;
+    return Array.isArray(value) ? value : [];
+  } catch {
+    return [];
+  }
+};
+
+const saveUnclaimed = (list: { token: string; memberId: number }[]) =>
+  window.localStorage.setItem(UNCLAIMED_KEY, JSON.stringify(list));
+
+export const dropUnclaimed = (token: string) =>
+  saveUnclaimed(readUnclaimed().filter((item) => item.token !== token));
+
+export const queueUnclaimed = (memberId: number, token: string) => {
+  dropUnclaimed(token);
+  saveUnclaimed([...readUnclaimed(), { token, memberId }]);
+};

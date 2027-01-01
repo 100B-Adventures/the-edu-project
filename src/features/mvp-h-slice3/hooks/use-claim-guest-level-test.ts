@@ -3,6 +3,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 
+import { isFinalRefusal, retryUnclaimed } from '../api/adopt-level-device';
 import { type LevelTestRow, backendExtras } from '../api/backend-extras';
 import { slice3Repository } from '../api/slice3.repository';
 import {
@@ -14,6 +15,7 @@ import {
   discardLevelDevice,
   dropLevelGuestToken,
   enforceLevelOwner,
+  queueUnclaimed,
   saveLevelOwner,
   storedLevelGuestToken,
 } from '../model/level-device';
@@ -31,6 +33,10 @@ const claimOnce = async (memberId: number, testId: number) => {
     // 다른 계정이 가져간 기록은 버린다. 그래야 같은 요청을 되풀이하지 않는다.
     if (isAxiosError(error) && error.response?.status === 409) {
       discardLevelDevice();
+    } else if (!isFinalRefusal(error)) {
+      // 통신 문제면 아직 안 이어진 것으로 남긴다. 로그아웃해도 이 회원이 돌아오면 다시 잇는다.
+      queueUnclaimed(memberId, token);
+      saveLevelOwner(memberId);
     }
     return null;
   }
@@ -51,6 +57,7 @@ export const useClaimGuestLevelTest = (memberId: number) =>
     // 결과를 열고 돌아온 홈에 지난 줄이 잠깐이라도 남지 않게 한다.
     gcTime: 0,
     queryFn: async (): Promise<LevelTestRow | null> => {
+      await retryUnclaimed(memberId);
       enforceLevelOwner(memberId);
       const testId = readGuestLevelTestId();
       if (testId === null) return null;
