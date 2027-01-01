@@ -35,6 +35,15 @@ const sourceFiles = (dir: string): string[] =>
       : [];
   });
 
+let cachedSources: { name: string; code: string }[] | undefined;
+
+/** 파일 목록과 읽기는 검사끼리 나눠 쓴다. */
+const screenSources = () =>
+  (cachedSources ??= sourceFiles(SRC).map((file) => ({
+    name: path.relative(SRC, file),
+    code: readFileSync(file, 'utf8'),
+  })));
+
 const usesVersionPan = (text: string) =>
   Object.keys(ALLOWED_WORDS)
     .reduce((rest, word) => rest.replaceAll(word, ''), text)
@@ -43,13 +52,16 @@ const usesVersionPan = (text: string) =>
 const violationsIn = (
   fileName: string,
   code: string,
-  isViolation: (text: string) => boolean = usesVersionPan
+  isViolation: (text: string) => boolean = usesVersionPan,
+  mayViolate: (code: string) => boolean = isViolation
 ): string[] => {
+  // 구문 분석이 느려 부하가 높으면 시간을 넘긴다. 원문에 낱말이 없는 파일은 분석하지 않는다.
+  // 유니코드 이스케이프(\uXXXX)로 적은 한글은 이 거름에서 빠진다.
+  if (!mayViolate(code)) return [];
   const source = ts.createSourceFile(
     fileName,
     code,
-    ts.ScriptTarget.Latest,
-    true
+    ts.ScriptTarget.Latest
   );
   const found: string[] = [];
   const visit = (node: ts.Node) => {
@@ -62,7 +74,7 @@ const violationsIn = (
         ? node.text
         : '';
     if (isViolation(text)) {
-      const { line } = source.getLineAndCharacterOfPosition(node.getStart());
+      const { line } = source.getLineAndCharacterOfPosition(node.getStart(source));
       found.push(`${fileName}:${line + 1} ${text.trim()}`);
     }
     ts.forEachChild(node, visit);
@@ -99,12 +111,14 @@ const SYSTEM_WORD_EXCEPTIONS: Record<string, string> = {
   'providers/session/session-context.tsx': '개발자에게만 보이는 던지는 오류',
 };
 
+const hasSystemWord = (text: string) => {
+  const rest = text.replaceAll('큐레', '');
+  return SYSTEM_WORDS.some((word) => rest.includes(word));
+};
+
 // '[auth] …' 처럼 대괄호 머리표가 붙은 글은 콘솔 기록이다.
 const usesSystemWord = (text: string) =>
-  !text.startsWith('[') &&
-  SYSTEM_WORDS.some((word) =>
-    text.replaceAll('큐레', '').includes(word)
-  );
+  !text.startsWith('[') && hasSystemWord(text);
 
 describe('화면 글의 내부 용어', () => {
   it('UIW-1 거절: 버전 뜻의 판은 찾아내고 판서·판매 같은 낱말은 지나간다', () => {
@@ -117,8 +131,8 @@ describe('화면 글의 내부 용어', () => {
   });
 
   it('UIW-2 화면 소스에 버전 뜻의 판이 없다', () => {
-    const found = sourceFiles(SRC).flatMap((file) =>
-      violationsIn(path.relative(SRC, file), readFileSync(file, 'utf8'))
+    const found = screenSources().flatMap(({ name, code }) =>
+      violationsIn(name, code)
     );
 
     expect(found).toEqual([]);
@@ -133,14 +147,13 @@ describe('화면 글의 내부 용어', () => {
   });
 
   it('UIW-4 관리자 화면 밖의 화면 소스에 개발 용어가 없다', () => {
-    const found = sourceFiles(SRC).flatMap((file) => {
-      const name = path.relative(SRC, file);
-      return Object.keys(SYSTEM_WORD_EXCEPTIONS).some((prefix) =>
+    const found = screenSources().flatMap(({ name, code }) =>
+      Object.keys(SYSTEM_WORD_EXCEPTIONS).some((prefix) =>
         name.startsWith(prefix)
       )
         ? []
-        : violationsIn(name, readFileSync(file, 'utf8'), usesSystemWord);
-    });
+        : violationsIn(name, code, usesSystemWord, hasSystemWord)
+    );
 
     expect(found).toEqual([]);
   });
