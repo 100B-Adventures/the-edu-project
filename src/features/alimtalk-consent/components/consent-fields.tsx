@@ -84,7 +84,7 @@ export const ConsentFields = ({
 
   return (
     <div
-      className="border-gray-3 rounded-section gap-block-gap p-card-pad grid border break-keep"
+      className="border-gray-3 rounded-section gap-block-gap p-card-pad grid border bg-white break-keep"
       data-testid="consent-fields"
     >
       <div className="gap-content-gap grid">

@@ -93,7 +93,10 @@ export const RoleRadioGroup = ({
             value={role}
             className={cn(
               compact &&
-                'rounded-section tablet:h-32 h-28 w-full justify-end gap-1 py-2 font-bold'
+                'rounded-section tablet:h-32 h-28 w-full justify-end gap-1 py-2 font-bold',
+              // 시안 pub.signup: 고른 칸은 검정 테두리, 안 고른 글자도 진하게.
+              compact &&
+                'text-text-main hover:border-odok-ink data-[state=checked]:border-odok-ink data-[state=checked]:outline-odok-ink hover:bg-white data-[state=checked]:bg-white data-[state=checked]:shadow-none'
             )}
           >
             <Image

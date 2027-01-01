@@ -269,6 +269,7 @@ export const AlimtalkConsentRow = ({ role }: { role: AlimtalkRole }) => {
           </Button>
           <Toggle
             aria-label="카카오톡 알림 받기"
+            className="origin-right scale-125"
             checked
             disabled={turnOff.isPending}
             onCheckedChange={() => turnOff.mutate()}
