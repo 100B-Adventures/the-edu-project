@@ -348,6 +348,54 @@ describe('학생 홈의 받은 요청 카드', () => {
     expect(mocks.push).toHaveBeenCalledWith('/study-rooms/7/lesson');
   });
 
+  it('M1 끊긴 뒤 거절을 눌렀는데 이미 수락돼 있으면 연결됐다고 알리고 수업 길을 준다', async () => {
+    list(request(31));
+    mocks.post
+      .mockRejectedValueOnce(new AxiosError('Network Error'))
+      .mockRejectedValueOnce(failure(409, 'JOIN_REQUEST_ALREADY_ACCEPTED'));
+    renderWithQuery(<ReceivedRequestSection />);
+    await found();
+    await userEvent.click(button('수락'));
+    await userEvent.click(button('거절'));
+    expect(notice()).toHaveTextContent('김도윤 선생님과 연결됐어요');
+    expect(
+      screen.getByRole('link', { name: '스터디룸으로 이동하기' })
+    ).toHaveAttribute('href', '/study-rooms/7/lesson');
+  });
+
+  const dropped = async (rooms: () => Promise<unknown>) => {
+    let items = [request(31)];
+    mocks.get.mockImplementation((url: string) =>
+      url === '/student/dashboard/study-rooms'
+        ? rooms()
+        : Promise.resolve(ok({ items }))
+    );
+    mocks.post.mockRejectedValue(new AxiosError('Network Error'));
+    const view = renderWithQuery(<ReceivedRequestSection />);
+    await found();
+    await userEvent.click(button('수락'));
+    items = [];
+    await act(() => view.queryClient.refetchQueries());
+  };
+
+  it('M2 끊긴 뒤 목록에서 빠졌고 내 수업에 있으면 연결 안내를 보인다', async () => {
+    await dropped(() =>
+      Promise.resolve(
+        ok([{ id: 7, name: '고2 대수 화목반', teacherName: '김도윤' }])
+      )
+    );
+    await waitFor(() =>
+      expect(notice()).toHaveTextContent('김도윤 선생님과 연결됐어요')
+    );
+    expect(card()).toBeNull();
+  });
+
+  it('M2 내 수업을 확인하지 못하면 카드와 오류 글을 남긴다', async () => {
+    await dropped(() => Promise.reject(failure(500, 'X')));
+    expect(card()).toBeVisible();
+    expect(screen.getByRole('alert')).toHaveTextContent('다시 눌러 주세요');
+  });
+
   it('회원이 바뀐 뒤 늦게 온 수락 응답으로는 옮기지 않고 앞 회원의 카드가 남지 않는다', async () => {
     list(request(31));
     let resolve: (value: unknown) => void = () => undefined;

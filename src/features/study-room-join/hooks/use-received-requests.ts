@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { useRouter } from 'next/navigation';
 
+import { repository as studentRepository } from '@/entities/student';
 import {
   type ReceivedJoinRequest,
   joinRequestRepository,
@@ -13,6 +14,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { rememberJustConnected } from '../model/just-connected';
 import {
   RECEIVED_MESSAGES,
+  isAlreadyAccepted,
   toAcceptFailure,
   toRejectFailure,
 } from '../model/received-request';
@@ -24,8 +26,11 @@ export type CardState = {
     | 'rejecting'
     | 'rejected'
     | 'cancelled'
-    | 'expired';
+    | 'expired'
+    | 'connected';
   error?: string;
+  /** 수락 응답을 못 받았다. 서버에서는 연결됐을 수 있다. */
+  unanswered?: boolean;
 };
 
 type Entry = CardState & { request: ReceivedJoinRequest; index: number };
@@ -62,7 +67,8 @@ export const useReceivedRequests = (memberId: number) => {
   Object.values(entries)
     .filter(
       (entry) =>
-        entry.phase !== 'idle' &&
+        // 까닭을 보이는 카드는 목록에서 빠져도 남긴다.
+        (entry.phase !== 'idle' || entry.error) &&
         !serverItems.some((item) => item.id === entry.request.id)
     )
     .sort((a, b) => a.index - b.index)
@@ -109,9 +115,53 @@ export const useReceivedRequests = (memberId: number) => {
     router.push(`/study-rooms/${studyRoomId}/lesson`);
   };
 
+  const showConnected = (request: ReceivedJoinRequest) => {
+    put(request, { phase: 'connected' });
+    void queryClient.invalidateQueries();
+  };
+
+  // 응답을 못 받은 요청이 목록에서 빠졌으면 내 수업 목록으로 연결됐는지 본다(읽기만 한다).
+  const checked = useRef(new Set<number>());
+  useEffect(() => {
+    const listed = query.data;
+    if (!listed) return;
+    const gone = Object.values(entries).filter(
+      (entry) =>
+        entry.unanswered &&
+        !checked.current.has(entry.request.id) &&
+        !listed.some((item) => item.id === entry.request.id)
+    );
+    if (gone.length === 0) return;
+    gone.forEach((entry) => checked.current.add(entry.request.id));
+    void studentRepository.dashboard
+      .getStudyRoomList()
+      .then((rooms) => {
+        if (!alive.current) return;
+        const joined = gone.filter((entry) =>
+          rooms.some((room) => room.id === entry.request.studyRoomId)
+        );
+        if (joined.length === 0) return;
+        setEntries((current) => {
+          const next = { ...current };
+          joined.forEach((entry) => {
+            next[entry.request.id] = {
+              request: entry.request,
+              index: entry.index,
+              phase: 'connected',
+            };
+          });
+          return next;
+        });
+        void queryClient.invalidateQueries();
+      })
+      // 확인하지 못하면 카드와 오류 글을 그대로 둔다.
+      .catch(() => undefined);
+  }, [entries, query.data, queryClient]);
+
   const accept = async (request: ReceivedJoinRequest) => {
     if (inFlight.current.has(request.id)) return;
     inFlight.current.add(request.id);
+    checked.current.delete(request.id);
     put(request, { phase: 'accepting' });
     try {
       const accepted = await joinRequestRepository.accept(request.id);
@@ -134,7 +184,13 @@ export const useReceivedRequests = (memberId: number) => {
       if (failure.type === 'gone') drop(request.id);
       else if (failure.type === 'closed-out')
         put(request, { phase: failure.phase });
-      else put(request, { phase: 'idle', error: failure.message });
+      else {
+        put(request, {
+          phase: 'idle',
+          error: failure.message,
+          unanswered: failure.message === RECEIVED_MESSAGES.failed,
+        });
+      }
       inFlight.current.delete(request.id);
     }
   };
@@ -153,7 +209,9 @@ export const useReceivedRequests = (memberId: number) => {
     } catch (error) {
       if (!alive.current) return;
       const message = toRejectFailure(error);
-      if (message === null) drop(request.id);
+      // 앞서 누른 수락이 이미 반영됐다. 거절한 줄 알지 않게 알린다.
+      if (isAlreadyAccepted(error)) showConnected(request);
+      else if (message === null) drop(request.id);
       else put(request, { phase: 'idle', error: message });
     }
     inFlight.current.delete(request.id);

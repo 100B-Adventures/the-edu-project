@@ -59,6 +59,12 @@ export const toAcceptFailure = (error: unknown): AcceptFailure => {
   }
 };
 
+export const isAlreadyAccepted = (error: unknown) =>
+  codeOf(error) === 'JOIN_REQUEST_ALREADY_ACCEPTED';
+
+export const connectedMessage = (teacherName: string) =>
+  `${teacherName} 선생님과 연결됐어요`;
+
 const ANSWERED_CODES = new Set([
   'JOIN_REQUEST_CANCELLED',
   'JOIN_REQUEST_EXPIRED',

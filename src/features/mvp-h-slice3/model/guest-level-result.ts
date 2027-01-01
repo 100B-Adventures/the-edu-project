@@ -20,11 +20,14 @@ export const readGuestLevelTestId = (): number | null => {
   return testId > 0 ? testId : null;
 };
 
-/** 학생이 결과를 한 번 열면 홈의 결과 줄을 더 띄우지 않는다. */
-export const forgetGuestLevelTest = (testId: number) => {
-  if (readGuestLevelTestId() !== testId) return;
+export const forgetGuestResult = () => {
   window.localStorage.removeItem(TEST_KEY);
   window.localStorage.removeItem(CLAIM_KEY);
+};
+
+/** 학생이 결과를 한 번 열면 홈의 결과 줄을 더 띄우지 않는다. */
+export const forgetGuestLevelTest = (testId: number) => {
+  if (readGuestLevelTestId() === testId) forgetGuestResult();
 };
 
 export const readGuestClaim = (

@@ -3,6 +3,7 @@
 import { type ReactNode, useEffect, useRef } from 'react';
 
 import Image from 'next/image';
+import Link from 'next/link';
 
 import type { ReceivedJoinRequest } from '@/entities/study-room';
 import { useSession } from '@/providers/session/session-context';
@@ -13,7 +14,7 @@ import {
   type CardState,
   useReceivedRequests,
 } from '../hooks/use-received-requests';
-import { RECEIVED_MESSAGES } from '../model/received-request';
+import { RECEIVED_MESSAGES, connectedMessage } from '../model/received-request';
 
 const NOTICE_ROW =
   'bg-gray-1 rounded-section font-body2-heading text-text-main gap-inline-gap flex items-center py-3 pr-3 pl-4';
@@ -136,12 +137,15 @@ const ReceivedRequests = ({ memberId }: { memberId: number }) => {
 
   // 읽어 주는 영역은 요청이 없을 때도 미리 그려 둔다. 글과 함께 새로 생기면 낭독기가 놓친다.
   const announcement = items
-    .map((item) => stateOf(item.id).phase)
-    .flatMap((phase) =>
-      phase === 'rejected' || phase === 'cancelled' || phase === 'expired'
+    .flatMap((item) => {
+      const { phase } = stateOf(item.id);
+      if (phase === 'connected') return [connectedMessage(item.teacherName)];
+      return phase === 'rejected' ||
+        phase === 'cancelled' ||
+        phase === 'expired'
         ? [RECEIVED_MESSAGES[phase]]
-        : []
-    )
+        : [];
+    })
     .join(' ');
   const announcer = (
     <p
@@ -186,6 +190,29 @@ const ReceivedRequests = ({ memberId }: { memberId: number }) => {
               <p className="min-w-0 flex-1 break-keep">
                 {RECEIVED_MESSAGES[state.phase]}
               </p>
+              <CloseButton onClick={() => dismiss(request.id)} />
+            </NoticeRow>
+          );
+        }
+        if (state.phase === 'connected') {
+          return (
+            <NoticeRow key={request.id}>
+              <p
+                className="min-w-0 flex-1 break-keep"
+                data-clarity-mask="True"
+              >
+                {connectedMessage(request.teacherName)}
+              </p>
+              <Button
+                asChild
+                variant="secondary"
+                size="small"
+                className="min-h-touch-min shrink-0"
+              >
+                <Link href={`/study-rooms/${request.studyRoomId}/lesson`}>
+                  스터디룸으로 이동하기
+                </Link>
+              </Button>
               <CloseButton onClick={() => dismiss(request.id)} />
             </NoticeRow>
           );

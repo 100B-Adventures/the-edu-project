@@ -1,21 +1,25 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
+import { isAxiosError } from 'axios';
 
 import { type LevelTestRow, backendExtras } from '../api/backend-extras';
-import {
-  forgetLevelGuestToken,
-  slice3Repository,
-  storedLevelGuestToken,
-} from '../api/slice3.repository';
+import { slice3Repository } from '../api/slice3.repository';
 import {
   readGuestClaim,
   readGuestLevelTestId,
   saveGuestClaim,
 } from '../model/guest-level-result';
+import {
+  discardLevelDevice,
+  dropLevelGuestToken,
+  enforceLevelOwner,
+  saveLevelOwner,
+  storedLevelGuestToken,
+} from '../model/level-device';
 import { clearResumeSnapshot } from './use-level-test-flow';
 
-/** 이 회원이 이 테스트를 아직 잇지 않았으면 한 번 잇는다. 실패하면 다음에 다시 한다. */
+/** 이 회원이 이 테스트를 아직 잇지 않았으면 한 번 잇는다. 연결 문제로 실패하면 다음에 다시 한다. */
 const claimOnce = async (memberId: number, testId: number) => {
   const done = readGuestClaim(memberId, testId);
   if (done) return done;
@@ -23,9 +27,14 @@ const claimOnce = async (memberId: number, testId: number) => {
   if (!token) return null;
   try {
     await slice3Repository.claimStoredLevel(token);
-  } catch {
+  } catch (error) {
+    // 다른 계정이 가져간 기록은 버린다. 그래야 같은 요청을 되풀이하지 않는다.
+    if (isAxiosError(error) && error.response?.status === 409) {
+      discardLevelDevice();
+    }
     return null;
   }
+  saveLevelOwner(memberId);
   const claim = { memberId, testId, tokenDropped: false };
   saveGuestClaim(claim);
   return claim;
@@ -42,6 +51,7 @@ export const useClaimGuestLevelTest = (memberId: number) =>
     // 결과를 열고 돌아온 홈에 지난 줄이 잠깐이라도 남지 않게 한다.
     gcTime: 0,
     queryFn: async (): Promise<LevelTestRow | null> => {
+      enforceLevelOwner(memberId);
       const testId = readGuestLevelTestId();
       if (testId === null) return null;
       const claim = await claimOnce(memberId, testId);
@@ -49,7 +59,7 @@ export const useClaimGuestLevelTest = (memberId: number) =>
       const row = rows.find((item) => item.id === testId) ?? null;
       // 제출까지 끝난 것이 확인된 뒤에 버린다. 풀던 중이면 그 토큰으로 이어 풀어야 한다.
       if (row && claim && !claim.tokenDropped) {
-        forgetLevelGuestToken();
+        dropLevelGuestToken();
         clearResumeSnapshot(testId);
         saveGuestClaim({ ...claim, tokenDropped: true });
       }

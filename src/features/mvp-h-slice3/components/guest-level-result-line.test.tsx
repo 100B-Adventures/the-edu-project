@@ -79,6 +79,23 @@ describe('C17 가입 전 레벨 테스트 결과', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
+  it('N2 다른 계정의 것(409)은 버리고 다시 열어도 이어받기를 되풀이하지 않는다', async () => {
+    guestTest();
+    mocks.post.mockRejectedValue(
+      Object.assign(new Error('409'), {
+        isAxiosError: true,
+        response: { status: 409 },
+      })
+    );
+    rows(100);
+    const first = renderWithQuery(<GuestLevelResultLine />);
+    await waitFor(() => expect(mocks.post).toHaveBeenCalledTimes(1));
+    first.unmount();
+    renderWithQuery(<GuestLevelResultLine />);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(mocks.post).toHaveBeenCalledTimes(1);
+  });
+
   it('비회원으로 본 테스트가 없으면 아무것도 부르지 않고 토큰도 만들지 않는다', async () => {
     renderWithQuery(<GuestLevelResultLine />);
     await Promise.resolve();

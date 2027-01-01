@@ -14,6 +14,7 @@ import { useMemberStore } from '@/store';
 import { Share2 } from 'lucide-react';
 
 import { slice3Repository } from '../api/slice3.repository';
+import { useLevelDeviceGate } from '../hooks/use-level-device-gate';
 import {
   readAskedResultId,
   useLevelTestFlow,
@@ -45,6 +46,7 @@ import {
   LevelResultWaiting,
   LevelRetake,
 } from './level-result-status';
+import { LevelSessionCheck } from './level-session-check';
 import { LevelShare } from './level-share';
 import { LevelFrame } from './level-step-rail';
 import { PastLevelTests } from './past-level-tests';
@@ -58,7 +60,7 @@ const EMPTY_DRAFT: LevelAnswerDraft = {
 
 const DEFAULT_COHORT_LABEL = '1기';
 
-export const LevelTestPage = () => {
+const LevelTestContent = () => {
   const flow = useLevelTestFlow();
   const online = useOnline();
   const [aiConsent, setAiConsent] = useState(false);
@@ -458,6 +460,7 @@ export const LevelTestPage = () => {
         <LevelRetake
           title={`${program.courseTitle} ${program.currentDay}일차 진행 중이에요`}
           onRetake={() => {
+            flow.restart({ newToken: true });
             setRetake(true);
             setReadiness([true, true, true]);
             setPhase('profile');
@@ -765,4 +768,11 @@ export const LevelTestPage = () => {
       )}
     </LevelFrame>
   );
+};
+
+/** 누가 보는지 정해지고 이 기기의 저장본이 그 사람 것으로 정리된 뒤에 화면을 연다. 사람이 바뀌면 새로 연다. */
+export const LevelTestPage = () => {
+  const gate = useLevelDeviceGate();
+  if (gate.state !== 'ready') return <LevelSessionCheck gate={gate} />;
+  return <LevelTestContent key={gate.viewer ?? 'guest'} />;
 };
