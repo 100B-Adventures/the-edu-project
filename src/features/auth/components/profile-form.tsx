@@ -3,7 +3,6 @@
 import { Controller, Path, UseFormReturn } from 'react-hook-form';
 
 import { Role } from '@/entities/member';
-import { Button } from '@/shared/components/ui/button';
 import { Form } from '@/shared/components/ui/form';
 import { Input } from '@/shared/components/ui/input';
 
@@ -16,22 +15,28 @@ type ProfileFormFields = {
 
 interface ProfileFormProps<T extends ProfileFormFields> {
   form: UseFormReturn<T>;
-  buttonText?: string;
+  /** 이름 아래에 이어지는 칸과 버튼. */
+  children: React.ReactNode;
 }
 
 export const ProfileForm = <T extends ProfileFormFields>({
   form,
-  buttonText = '가입 완료',
+  children,
 }: ProfileFormProps<T>) => {
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-6">
       <Form.Item>
-        <Form.Label>사용 유형</Form.Label>
+        <Form.Label>누구인가요?</Form.Label>
         <Form.Control>
           <Controller
             name={'role' as Path<T>}
             control={form.control}
-            render={({ field }) => <RoleRadioGroup {...field} />}
+            render={({ field }) => (
+              <RoleRadioGroup
+                {...field}
+                layout="compact"
+              />
+            )}
           />
         </Form.Control>
       </Form.Item>
@@ -39,7 +44,9 @@ export const ProfileForm = <T extends ProfileFormFields>({
         <Form.Label>이름</Form.Label>
         <Form.Control>
           <Input
-            placeholder="수업에 사용할 실명"
+            placeholder="수업에서 쓸 실제 이름"
+            autoComplete="name"
+            className="rounded-button px-4 text-base font-semibold"
             {...form.register('name' as Path<T>)}
           />
         </Form.Control>
@@ -47,12 +54,7 @@ export const ProfileForm = <T extends ProfileFormFields>({
           {form.formState.errors.name?.message as string}
         </Form.ErrorMessage>
       </Form.Item>
-      <Button
-        size="large"
-        type="submit"
-      >
-        {buttonText}
-      </Button>
+      {children}
     </div>
   );
 };

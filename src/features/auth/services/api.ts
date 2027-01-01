@@ -10,6 +10,7 @@ import {
   VerifyCodeBody,
 } from '@/features/auth/types';
 import { api, withSessionRefresh } from '@/shared/api';
+import { OWN_NOTICE } from '@/shared/lib/is-globally-notified';
 import { CommonResponse } from '@/types';
 
 export const authService = {
@@ -54,7 +55,8 @@ export const authService = {
     return api.public.post('/auth/sign-up', body);
   },
   updateProfile: async (body: UpdateProfileBody) => {
-    return api.private.put('/member/members/profile', body);
+    // 실패 안내는 가입 화면이 직접 보인다.
+    return api.private.put('/member/members/profile', body, OWN_NOTICE);
   },
   checkPhoneNumberDuplicate: async (params: CheckPhoneNumberDuplicateQuery) => {
     return api.public.get('/public/phone-number/check-duplicate', { params });

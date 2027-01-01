@@ -9,6 +9,7 @@ import {
   type NotificationCategory,
   isNotificationOn,
 } from '@/entities/notification';
+import { AlimtalkConsentRow } from '@/features/alimtalk-consent/components/alimtalk-consent-row';
 import { CourseOrderReceiptPanel } from '@/features/mypage/account-finance';
 import {
   useStudentBasicInfo,
@@ -317,6 +318,9 @@ const NotificationSettings = () => {
         <Card.Title>알림</Card.Title>
       </Card.Header>
       <Card.Content>
+        <div className="border-gray-3 border-b">
+          <AlimtalkConsentRow role="ROLE_STUDENT" />
+        </div>
         {notificationSettings.isError ? (
           <div className="border-system-warning bg-system-warning-alt rounded-row p-card-pad border">
             <p className="text-system-warning-text text-sm font-bold">

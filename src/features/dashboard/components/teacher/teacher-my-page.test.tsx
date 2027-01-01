@@ -11,14 +11,23 @@ vi.mock('@/features/mypage/student/components/student-account-exit', () => ({
     </div>
   ),
 }));
+const roomMocks = vi.hoisted(() => ({ loading: false }));
 vi.mock('@/features/dashboard/hooks/use-teacher-dashboard-query', () => ({
   useTeacherDashboardStudyRoomListQuery: () => ({
-    data: [
-      { id: 1, name: '수업 A', studentId: 11 },
-      { id: 2, name: '수업 B', studentId: 12 },
-      { id: 3, name: '수업 C', studentId: 11 },
-    ],
+    data: roomMocks.loading
+      ? undefined
+      : [
+          { id: 1, name: '수업 A', studentId: 11 },
+          { id: 2, name: '수업 B', studentId: 12 },
+          { id: 3, name: '수업 C', studentId: 11 },
+        ],
   }),
+}));
+// 카카오톡 줄은 자기 시험(alimtalk-consent-row.test.tsx)이 본다.
+vi.mock('@/features/alimtalk-consent/components/alimtalk-consent-row', () => ({
+  AlimtalkConsentRow: ({ role }: { role: string }) => (
+    <div data-testid="alimtalk-consent-row">{role}</div>
+  ),
 }));
 vi.mock('@/features/point/hooks/use-point', () => ({
   useMyPointWalletQuery: () => ({ data: { balance: 1200 } }),
@@ -158,6 +167,26 @@ describe('TeacherMyPage 시안 t.tmy', () => {
       screen.getByRole('button', { name: '로그아웃' })
     ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '탈퇴' })).toBeInTheDocument();
+  });
+
+  test('T-TMY-7 수업을 불러오는 동안 "수업이 아직 없어요"를 보이지 않는다', () => {
+    roomMocks.loading = true;
+    render(<TeacherMyPage memberName="김선생" />);
+    const row = screen.getByTestId('teacher-invite-row');
+    expect(row).toHaveTextContent('불러오는 중이에요');
+    expect(screen.queryByText(/수업이 아직 없/)).toBeNull();
+    fireEvent.click(row);
+    expect(screen.queryByText(/수업이 아직 없/)).toBeNull();
+    roomMocks.loading = false;
+  });
+
+  test('T-TMY-8 알림 칸에 선생님용 카카오톡 줄이 있다', () => {
+    render(<TeacherMyPage memberName="김선생" />);
+    expect(
+      within(screen.getByTestId('teacher-notify-card')).getByTestId(
+        'alimtalk-consent-row'
+      )
+    ).toHaveTextContent('ROLE_TEACHER');
   });
 
   test('T-TMY-5 개발 설명·계약 문구가 화면에 나오지 않는다', () => {
