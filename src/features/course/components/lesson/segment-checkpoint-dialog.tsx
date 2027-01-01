@@ -10,7 +10,7 @@ import { AlertCircle, CheckCircle2 } from 'lucide-react';
 
 import { useSubmitCheckpointMutation } from '../../hooks';
 
-// 30초 체크포인트 선택지 4개 — 실제 문항 콘텐츠(challengeId 연동 문제 텍스트)는
+// 30초 확인 문제 선택지 4개 — 실제 문항 콘텐츠(challengeId 연동 문제 텍스트)는
 // api-contract-v2 ⑨가 choice(index)만 받는 계약이라 문항 본문 API가 없다.
 // ⛔ 회장 확인 필요: 체크포인트 문항 본문(질문·보기 텍스트) 조회 엔드포인트 미정 —
 // 현재는 선택지 4개(1~4) 뼈대만 렌더한다.
@@ -82,9 +82,7 @@ export const SegmentCheckpointDialog = ({
     >
       <Dialog.Content className="z-(--z-layer-dialog) w-105 gap-4">
         <Dialog.Header>
-          <Dialog.Title className="text-text-main">
-            30초 체크포인트
-          </Dialog.Title>
+          <Dialog.Title className="text-text-main">30초 확인 문제</Dialog.Title>
           <Dialog.Description className="font-body2-normal text-text-sub1">
             {segment.title} 구간을 이해했는지 확인해요. 정답을 맞혀야 다음
             구간이 열려요.
@@ -97,7 +95,7 @@ export const SegmentCheckpointDialog = ({
               size={40}
               className="text-system-success"
             />
-            <p className="font-body1-heading text-text-main">클리어했어요</p>
+            <p className="font-body1-heading text-text-main">통과했어요</p>
           </div>
         ) : (
           <>
@@ -127,7 +125,7 @@ export const SegmentCheckpointDialog = ({
             )}
             <div
               role="radiogroup"
-              aria-label="체크포인트 선택지"
+              aria-label="확인 문제 선택지"
               className="grid grid-cols-2 gap-2"
             >
               {Array.from({ length: CHOICE_COUNT }).map((_, index) => {

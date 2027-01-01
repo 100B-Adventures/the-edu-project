@@ -56,7 +56,7 @@ const requestErrorMessage = (error: unknown) => {
     return '이 노트의 개념 후보를 확인할 권한이 없어요.';
   }
   if (code === 'KEYWORD_MAP_NOTE_NOT_FOUND') {
-    return '고른 노트를 찾을 수 없어요. 노트를 다시 열어 가장 최근에 저장한 노트를 골라 주세요.';
+    return '저장한 내용을 찾을 수 없어요. 이 노트를 다시 열어 가장 최근에 저장한 내용을 골라 주세요.';
   }
   if (code === 'KEYWORD_MAP_EXTRACTION_NOT_FOUND') {
     return '이 노트에서 확인할 개념 후보가 아직 없어요.';

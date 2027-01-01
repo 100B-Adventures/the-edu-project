@@ -128,8 +128,7 @@ export const WeaknessTreeClient = () => {
 
         <div className="border-line-line1 rounded-section border bg-white px-4 pt-5 pb-4 md:px-5">
           <p className="font-caption-normal text-text-sub2 mb-1 px-1">
-            봉우리 높이 = 해설 안 보고 맞힌 비율(자력, 실측) · 90%+는 정복
-            그라데이션
+            봉우리 높이는 해설을 안 보고 맞힐 때마다 올라가요.
           </p>
           <RidgeMap
             peaks={peaks}
