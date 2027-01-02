@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import Link from 'next/link';
 
@@ -20,6 +20,7 @@ const LINK_ITEM =
 /** 카드 "···" 의 메뉴 4개(승인 디자인 v22 `roomCard` 3323~3325)와 거기서 여는 창. */
 export const RoomCardMenu = ({
   room,
+  studentCount,
   open,
   ending,
   onClose,
@@ -27,6 +28,8 @@ export const RoomCardMenu = ({
   onInvite,
 }: {
   room: { id: number; name: string };
+  /** 이 수업의 학생 수. 종료는 수업 전체에 걸린다. */
+  studentCount: number;
   open: boolean;
   ending: boolean;
   onClose: () => void;
@@ -34,15 +37,54 @@ export const RoomCardMenu = ({
   onInvite: (studyRoomId: number) => void;
 }) => {
   const [dialog, setDialog] = useState<'rename' | 'end' | null>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const triggerRef = useRef<HTMLElement | null>(null);
+  const findTrigger = () =>
+    menuRef.current
+      ?.closest('article')
+      ?.querySelector<HTMLElement>('[data-room-menu]');
+  // 메뉴 항목은 메뉴와 함께 사라지므로, 창을 닫으면 돌아갈 "···" 단추로 초점을 먼저 옮긴다.
   const show = (next: 'rename' | 'end') => {
+    triggerRef.current = findTrigger() ?? null;
+    triggerRef.current?.focus();
     setDialog(next);
     onClose();
   };
+  // Radix 창은 닫힐 때 자기 Trigger 로만 초점을 돌린다. 여기는 Trigger 가 없어 닫힌 다음 차례에 옮긴다.
+  const closeDialog = () => {
+    setDialog(null);
+    window.setTimeout(() => triggerRef.current?.focus(), 0);
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      findTrigger()?.focus();
+      onClose();
+    };
+    const onPointer = (event: PointerEvent) => {
+      const target = event.target as Node;
+      // "···" 단추는 자기가 여닫는다.
+      if (menuRef.current?.contains(target) || findTrigger()?.contains(target))
+        return;
+      onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('pointerdown', onPointer);
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.removeEventListener('pointerdown', onPointer);
+    };
+  }, [open, onClose]);
 
   return (
     <>
       {open && (
-        <div className="border-gray-3 shadow-popover top-control-lg right-card-pad rounded-row absolute z-10 w-47 border bg-white p-1">
+        <div
+          ref={menuRef}
+          className="border-gray-3 shadow-popover top-control-lg right-card-pad rounded-row absolute z-10 w-47 border bg-white p-1"
+        >
           <UnstyledButton
             variant="unstyled"
             size="none"
@@ -98,19 +140,23 @@ export const RoomCardMenu = ({
         <RoomRenameDialog
           studyRoomId={room.id}
           currentName={room.name}
-          onClose={() => setDialog(null)}
+          onClose={closeDialog}
         />
       )}
       <ConfirmDialog
         open={dialog === 'end'}
-        dispatch={() => setDialog(null)}
+        dispatch={closeDialog}
         variant="confirm-cancel"
         title={`${room.name} 수업을 종료할까요?`}
-        description="종료한 수업은 아래 '종료된 스터디룸'에서 다시 시작할 수 있어요."
+        description={`${
+          studentCount > 1
+            ? `이 수업의 학생 ${studentCount}명 모두에게 종료돼요. `
+            : ''
+        }종료한 수업은 아래 '종료된 스터디룸'에서 다시 시작할 수 있어요.`}
         confirmText="종료하기"
         emphasis="none"
         onConfirm={() => {
-          setDialog(null);
+          closeDialog();
           onEnd();
         }}
       />

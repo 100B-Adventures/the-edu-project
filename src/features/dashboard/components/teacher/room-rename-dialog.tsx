@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { useUpdateStudyRoomTitle } from '@/features/study-rooms/components/sidebar/services/query';
 import { useTeacherStudyRoomDetailQuery } from '@/features/study-rooms/hooks';
@@ -25,6 +25,14 @@ export const RoomRenameDialog = ({
   });
   const rename = useUpdateStudyRoomTitle();
   const detail = detailQuery.data;
+
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [onClose]);
 
   return (
     <div className="bg-system-dim p-section-gap fixed inset-0 z-50 flex items-center justify-center">

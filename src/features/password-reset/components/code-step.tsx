@@ -21,7 +21,8 @@ export const CodeStep = ({
   email,
   lockedUntil,
   failure,
-  pending,
+  busy,
+  confirming,
   resending,
   onResend,
   onConfirm,
@@ -30,7 +31,10 @@ export const CodeStep = ({
   lockedUntil: number;
   /** 서버가 돌려준 실패. 칸 검사 실패가 있으면 그것을 먼저 보인다. */
   failure: Shown;
-  pending: boolean;
+  /** 보내는 중인 요청이 있어 눌러도 보내지 않는다. */
+  busy: boolean;
+  /** 번호 확인과 바꾸기를 보내는 중. */
+  confirming: boolean;
   resending: boolean;
   onResend: () => Promise<boolean>;
   onConfirm: (values: { code: string; newPassword: string }) => void;
@@ -95,7 +99,7 @@ export const CodeStep = ({
               variant="unstyled"
               size="none"
               className={TEXT_BUTTON}
-              disabled={left > 0 || resending || pending}
+              disabled={left > 0 || resending || busy}
               aria-describedby={
                 errors.resend ? 'find-pw-resend-error' : undefined
               }
@@ -148,7 +152,8 @@ export const CodeStep = ({
         <Button
           type="submit"
           variant="key"
-          isLoading={pending}
+          isLoading={confirming}
+          disabled={busy}
           aria-describedby={errors.form ? 'find-pw-form-error' : undefined}
           className="w-full"
         >

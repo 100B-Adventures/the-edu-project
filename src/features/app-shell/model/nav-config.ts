@@ -32,6 +32,8 @@ export type NavItem = {
   tabLabel?: string;
   /** 갈 곳을 아직 불러오는 중인 칸. 자리만 잡고 누르지 않는다(하단 탭). */
   pending?: boolean;
+  /** 불러오기에 실패한 칸. 다시 불러와 갈 주소를 돌려주고, 또 실패하면 null. */
+  retry?: () => Promise<string | null>;
   /** 'more' 이면 사이드바에서 '더 보기' 소제목 아래에 모인다(시안 _shell.js NAV 의 '더 보기' 줄). */
   group?: 'more';
 };

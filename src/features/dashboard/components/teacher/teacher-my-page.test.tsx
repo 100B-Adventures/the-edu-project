@@ -1,3 +1,4 @@
+import { SessionProviderContext } from '@/providers/session/session-context';
 import {
   fireEvent,
   render,
@@ -18,6 +19,7 @@ vi.mock('@/features/mypage/student/components/student-account-exit', () => ({
   ),
 }));
 const roomMocks = vi.hoisted(() => ({
+  oneRoom: false,
   loading: false,
   failed: false,
   refetch: vi.fn(),
@@ -29,11 +31,17 @@ vi.mock('@/features/dashboard/hooks/use-teacher-dashboard-query', () => ({
     data:
       roomMocks.loading || roomMocks.failed
         ? undefined
-        : [
-            { id: 1, name: '수업 A', studentId: 11 },
-            { id: 2, name: '수업 B', studentId: 12 },
-            { id: 3, name: '수업 C', studentId: 11 },
-          ],
+        : roomMocks.oneRoom
+          ? [
+              { id: 1, name: '수업 A', studentId: 11 },
+              { id: 1, name: '수업 A', studentId: 12 },
+              { id: 1, name: '수업 A', studentId: 13 },
+            ]
+          : [
+              { id: 1, name: '수업 A', studentId: 11 },
+              { id: 2, name: '수업 B', studentId: 12 },
+              { id: 3, name: '수업 C', studentId: 11 },
+            ],
   }),
 }));
 // 카카오톡 줄은 자기 시험(alimtalk-consent-row.test.tsx)이 본다.
@@ -304,5 +312,33 @@ describe('TeacherMyPage 시안 t.tmy', () => {
     ]) {
       expect(text).not.toContain(banned);
     }
+  });
+});
+
+describe('TeacherMyPage 로그인 줄', () => {
+  test('계정 이메일을 보이고 가림 속성을 단다', () => {
+    render(
+      <SessionProviderContext.Provider
+        value={{ member: { email: 'teacher@example.com' } } as never}
+      >
+        <TeacherMyPage memberName="김선생" />
+      </SessionProviderContext.Provider>
+    );
+
+    const email = within(screen.getByTestId('teacher-login-row')).getByText(
+      'teacher@example.com'
+    );
+    expect(email).toHaveAttribute('data-clarity-mask', 'true');
+  });
+});
+
+describe('TeacherMyPage 내 수업 수', () => {
+  test('학생이 셋인 수업 하나는 1개로 센다', () => {
+    roomMocks.oneRoom = true;
+    render(<TeacherMyPage memberName="김선생" />);
+    expect(screen.getByTestId('teacher-room-count')).toHaveTextContent(
+      '1개 · 학생 3명'
+    );
+    roomMocks.oneRoom = false;
   });
 });

@@ -4,6 +4,7 @@ import { type FC, useState } from 'react';
 
 import Link from 'next/link';
 
+import { countRooms } from '@/features/dashboard/model/count-rooms';
 import { InviteParamOpener } from '@/features/study-rooms/components/student-invitation/invite-param-opener';
 import { useStudentInvite } from '@/features/study-rooms/components/student-invitation/use-student-invite';
 import { PageLayout } from '@/layout';
@@ -93,7 +94,7 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
   );
   // 문구의 "위 N 수업"은 바로 아래 보이는 카드 분모다. todoCount가 0인
   // 정상 수업도 카드로 보이므로 손볼 것 유무로 세면 카드 1개를 0개라 말한다.
-  const visibleRoomCount = activeRooms.length;
+  const visibleRoomCount = countRooms(activeRooms);
   // 순번이 아니라 수업과 학생으로 기억한다. 검색이나 다시 불러오기로 순서가 바뀌어도 다른 카드로 옮지 않는다.
   const [openMenuCard, setOpenMenuCard] = useState<string | null>(null);
   const [showClosedRooms, setShowClosedRooms] = useState(false);
@@ -614,6 +615,11 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
                     </div>
                     <RoomCardMenu
                       room={room}
+                      studentCount={
+                        rooms.filter(
+                          (other) => other.id === room.id && other.studentName
+                        ).length
+                      }
                       open={openMenuCard === cardKey(room)}
                       ending={statusMutation.isPending}
                       onClose={() => setOpenMenuCard(null)}

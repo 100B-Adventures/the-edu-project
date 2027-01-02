@@ -41,17 +41,40 @@ export const useShellNav = (role: ShellRole) => {
   const track = trackQuery.data?.track;
   const sliceOneEnabled = isMvpHSliceEnabled();
 
-  return useMemo(
-    () => ({
-      ...buildShellNav({
+  const roomFailed = roomPending && hydrated && teacherRooms.isError;
+  const refetchRooms = teacherRooms.refetch;
+
+  return useMemo(() => {
+    const build = (id: number | null, pending: boolean) =>
+      buildShellNav({
         role,
         track,
-        roomId,
-        roomPending,
+        roomId: id,
+        roomPending: pending,
         sliceOneEnabled,
-      }),
+      });
+    const nav = build(roomId, roomPending);
+    const retry = (key: string) => async () => {
+      const id = (await refetchRooms()).data?.[0]?.id;
+      if (id === undefined) return null;
+      return build(id, false).tabs.find((tab) => tab.key === key)?.href ?? null;
+    };
+    return {
+      ...nav,
+      tabs: roomFailed
+        ? nav.tabs.map((tab) =>
+            tab.pending ? { ...tab, retry: retry(tab.key) } : tab
+          )
+        : nav.tabs,
       subtitle: shellSubtitle(role, track),
-    }),
-    [role, track, roomId, roomPending, sliceOneEnabled]
-  );
+    };
+  }, [
+    role,
+    track,
+    roomId,
+    roomPending,
+    roomFailed,
+    refetchRooms,
+    sliceOneEnabled,
+  ]);
 };

@@ -487,6 +487,106 @@ describe('MVP-G 죽은 버튼 회귀', () => {
     expect(screen.getAllByTestId('study-room-rename-dialog')).toHaveLength(1);
   });
 
+  const openMenu = async (
+    user: ReturnType<typeof userEvent.setup>,
+    name: string
+  ) => {
+    const trigger = screen.getByRole('button', {
+      name: `${name} 스터디룸 더 보기`,
+    });
+    await user.click(trigger);
+    return trigger;
+  };
+  const renderRooms = () =>
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <DashboardTeacher initialMemberName="한지원" />
+      </QueryClientProvider>
+    );
+
+  it('학생이 둘인 수업의 종료 확인 창은 두 명 모두에게 종료된다고 알린다', async () => {
+    const user = userEvent.setup();
+    mocks.teacherRooms.mockReturnValue({
+      data: twoStudents(['김서준', '이하윤']),
+      isPending: false,
+    });
+    renderRooms();
+    await openMenu(user, '김서준');
+    await user.click(screen.getByRole('button', { name: '이 수업 종료하기' }));
+
+    expect(screen.getByRole('dialog')).toHaveTextContent(
+      '이 수업의 학생 2명 모두에게 종료돼요.'
+    );
+  });
+
+  it('학생이 한 명이면 인원 말을 붙이지 않는다', async () => {
+    const user = userEvent.setup();
+    renderRooms();
+    await openMenu(user, '김서준');
+    await user.click(screen.getByRole('button', { name: '이 수업 종료하기' }));
+
+    expect(screen.getByRole('dialog')).not.toHaveTextContent('모두에게');
+  });
+
+  it.each([
+    ['이 수업 종료하기', '{Escape}'],
+    ['이 수업 종료하기', '취소'],
+    ['스터디룸 이름 수정', '{Escape}'],
+    ['스터디룸 이름 수정', '취소'],
+  ])(
+    '%s 창을 %s 로 닫으면 초점이 더 보기 단추로 돌아간다',
+    async (item, how) => {
+      const user = userEvent.setup();
+      renderRooms();
+      const trigger = await openMenu(user, '김서준');
+      await user.click(screen.getByRole('button', { name: item }));
+
+      if (how === '취소') {
+        await user.click(screen.getByRole('button', { name: '취소' }));
+      } else await user.keyboard(how);
+
+      await waitFor(() => expect(trigger).toHaveFocus());
+      expect(screen.queryByRole('button', { name: '취소' })).toBeNull();
+    }
+  );
+
+  it('더 보기 메뉴는 Esc 로 닫히고 초점이 단추로 돌아간다', async () => {
+    const user = userEvent.setup();
+    renderRooms();
+    const trigger = await openMenu(user, '김서준');
+
+    await user.keyboard('{Escape}');
+
+    expect(
+      screen.queryByRole('button', { name: '이 수업 종료하기' })
+    ).toBeNull();
+    expect(trigger).toHaveFocus();
+  });
+
+  it('더 보기 메뉴는 바깥을 누르면 닫힌다', async () => {
+    const user = userEvent.setup();
+    renderRooms();
+    await openMenu(user, '김서준');
+
+    await user.click(document.body);
+
+    expect(
+      screen.queryByRole('button', { name: '이 수업 종료하기' })
+    ).toBeNull();
+  });
+
+  it('머리 글의 수업 수는 학생 카드가 아니라 수업으로 센다', () => {
+    mocks.teacherRooms.mockReturnValue({
+      data: twoStudents(['김서준', '이하윤']),
+      isPending: false,
+    });
+    renderRooms();
+
+    expect(screen.getByTestId('teacher-rooms-summary')).toHaveTextContent(
+      '위 한 수업에'
+    );
+  });
+
   it('N2 셸의 더 보기 메뉴에서 연 초대 창을 닫으면 포커스가 메뉴 단추로 돌아간다(키보드)', async () => {
     mocks.shell = true;
     const user = userEvent.setup();
