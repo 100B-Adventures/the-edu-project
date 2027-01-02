@@ -73,7 +73,7 @@ test.describe('선생님 v22 대시보드 계약', () => {
     ).toHaveAttribute('href', PRIVATE.ROOM.CREATE);
     await expect(
       empty.getByRole('link', { name: '학생 초대 코드 보기' })
-    ).toHaveAttribute('href', PRIVATE.DASHBOARD.TEACHER_MY);
+    ).toHaveCount(0);
   });
 
   test('수업이 있으면 학생 카드와 승인된 큰 손볼 것 수를 보인다', async ({
@@ -121,7 +121,9 @@ test.describe('선생님 v22 대시보드 계약', () => {
     ).toHaveAttribute('href', PRIVATE.ROOM.CREATE);
   });
 
-  test('마이페이지는 초대 코드와 사용 시간을 보인다', async ({ page }) => {
+  test('마이페이지는 학생 초대 창을 열고 사용 시간은 두지 않는다', async ({
+    page,
+  }) => {
     // 코드 칸은 수업이 있어야 나온다. 수업 하나와 켜진 초대를 넣는다.
     await routeGet(page, '**/api/v1/teacher/dashboard/study-rooms', [
       room(11, '김서준', 0),
@@ -130,19 +132,34 @@ test.describe('선생님 v22 대시보드 계약', () => {
       enabled: true,
       token: 'INVITE-E2E',
     });
+    await routeGet(page, '**/api/v1/teacher/study-rooms', [
+      { id: 11, name: '김서준 수업' },
+    ]);
+    await routeGet(page, '**/api/v1/teacher/study-rooms/11/join-requests', {
+      items: [],
+    });
     await page.goto(PRIVATE.DASHBOARD.TEACHER_MY);
 
     await expect(page.getByTestId('teacher-my-page')).toBeVisible();
-    // 시안 3.1.9: 초대 코드는 '초대 링크' 행을 펼치면 나오고(7d12c1da92), 사용 시간 카드는 없앴다(1c46b9d0ce).
+    // 시안 3.1.12: "학생 초대" 줄을 누르면 학생 현황과 같은 초대 창이 열린다.
     const inviteRow = page.getByTestId('teacher-invite-row');
-    await expect(inviteRow).toContainText('초대 링크');
+    await expect(inviteRow).toContainText('학생 초대');
     await inviteRow.click();
-    await expect(page.getByTestId('teacher-invite-code-card')).toBeVisible();
-    await expect(page.getByTestId('teacher-invite-code-value')).toHaveText(
-      'INVITE-E2E'
-    );
-    await expect(page.getByTestId('teacher-invite-code-copy')).toBeVisible();
-    await expect(page.getByTestId('teacher-invite-code-share')).toBeVisible();
+    const dialog = page.getByRole('dialog', { name: '학생 초대' });
+    await expect(
+      dialog.getByRole('combobox', { name: '어느 수업에 초대할까요?' })
+    ).toHaveValue('11');
+    await expect(
+      dialog.getByRole('button', { name: '링크 복사' })
+    ).toBeVisible();
+    await expect(dialog.getByText('아직 보낸 요청이 없어요')).toBeVisible();
+    // 초대 코드는 초대 창의 링크 구획에 있다.
+    await expect(
+      page.getByRole('dialog').getByText('INVITE-E2E', { exact: true })
+    ).toBeVisible();
+    await expect(
+      page.getByRole('dialog').getByRole('button', { name: '코드 복사' })
+    ).toBeVisible();
     await expect(page.getByText('이번 주 사용 시간')).toHaveCount(0);
   });
 

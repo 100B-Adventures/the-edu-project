@@ -194,10 +194,10 @@ async function main() {
     const emptyTeacherOk =
       (await emptyTeacher.getByTestId('teacher-rooms-empty').count()) === 1 &&
       (await emptyTeacher.getByRole('link', { name: '첫 스터디룸 만들기' }).count()) === 1 &&
-      (await emptyTeacher.getByRole('link', { name: '학생 초대 코드 보기' }).count()) === 1;
+      (await emptyTeacher.getByRole('link', { name: '학생 초대 코드 보기' }).count()) === 0;
     checks.E15 = verdict(
       emptyTeacherOk,
-      `teacher empty screen has two recovery actions; ${await capture(emptyTeacher, 'actual-t-rooms-empty-1024x768')}`,
+      `teacher empty screen has one recovery action; ${await capture(emptyTeacher, 'actual-t-rooms-empty-1024x768')}`,
       `teacher empty state or recovery actions missing; ${await capture(emptyTeacher, 'actual-t-rooms-empty-1024x768')}`
     );
 

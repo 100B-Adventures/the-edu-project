@@ -367,7 +367,7 @@ describe('MVP-G 죽은 버튼 회귀', () => {
     );
   });
 
-  it('수업 0 빈 상태는 승인된 두 복구 행동만 첫 화면에 둔다', () => {
+  it('수업 0 빈 상태는 수업 만들기 하나만 첫 화면에 둔다', () => {
     mocks.teacherRooms.mockReturnValue({ data: [], isPending: false });
 
     render(<DashboardTeacher initialMemberName="한지원" />);
@@ -376,9 +376,10 @@ describe('MVP-G 죽은 버튼 회귀', () => {
     expect(
       screen.getByRole('link', { name: '첫 스터디룸 만들기' })
     ).toBeVisible();
+    // 수업이 없으면 초대할 곳도 없다. 초대로 보내는 링크를 두지 않는다.
     expect(
-      screen.getByRole('link', { name: '학생 초대 코드 보기' })
-    ).toBeVisible();
+      screen.queryByRole('link', { name: '학생 초대 코드 보기' })
+    ).toBeNull();
     expect(
       screen.queryByTestId('teacher-learning-inbox-after-rooms')
     ).not.toBeInTheDocument();

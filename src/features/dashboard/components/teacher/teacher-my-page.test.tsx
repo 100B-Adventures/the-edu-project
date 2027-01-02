@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { describe, expect, test, vi } from 'vitest';
 
 import { TeacherMyPage } from './teacher-my-page';
@@ -42,19 +48,36 @@ vi.mock('@/features/point/hooks/use-point', () => ({
 vi.mock('@/features/profile-image/hooks/use-profile-image', () => ({
   useProfileImage: () => ({ data: { imageUrl: null } }),
 }));
-const inviteHooks = vi.hoisted(() => ({ query: vi.fn(), toggle: vi.fn() }));
-vi.mock('@/features/study-rooms/hooks/use-invitation-query', () => ({
-  useInvitationQuery: (...args: unknown[]) => {
-    inviteHooks.query(...args);
-    return { data: { enabled: true, token: 'tok-1' }, isPending: false };
-  },
+// 초대 창은 진짜를 띄운다. 창 안의 수업 목록과 두 구획만 대신한다.
+const dialogRooms = vi.hoisted(() => ({
+  state: 'ready' as 'ready' | 'empty' | 'loading' | 'error',
+  refetch: vi.fn(),
 }));
-vi.mock('@/features/study-rooms/hooks/use-toggle-invitation', () => ({
-  useToggleInvitation: (...args: unknown[]) => {
-    inviteHooks.toggle(...args);
-    return { mutate: vi.fn(), isPending: false };
-  },
+vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }));
+vi.mock('@/features/study-rooms/hooks', () => ({
+  useTeacherStudyRoomsQuery: () => ({
+    isPending: dialogRooms.state === 'loading',
+    isError: dialogRooms.state === 'error',
+    refetch: dialogRooms.refetch,
+    data:
+      dialogRooms.state === 'ready'
+        ? [
+            { id: 1, name: '수업 A' },
+            { id: 2, name: '수업 B' },
+          ]
+        : dialogRooms.state === 'empty'
+          ? []
+          : undefined,
+  }),
 }));
+vi.mock(
+  '@/features/study-rooms/components/student-invitation/invite-link-section',
+  () => ({ InviteLinkSection: () => <p>링크 구획</p> })
+);
+vi.mock(
+  '@/features/study-rooms/components/student-invitation/invite-request-sections',
+  () => ({ InviteRequestSections: () => <p>요청 구획</p> })
+);
 const notifyMocks = vi.hoisted(() => ({
   mutate: vi.fn(),
   allOn: true,
@@ -94,7 +117,7 @@ describe('TeacherMyPage 시안 t.tmy', () => {
     );
   });
 
-  test('T-TMY-2 목록 카드는 로그인·내 수업·초대 링크·정산 순서이고 수업·학생 수는 목록에서 센다', () => {
+  test('T-TMY-2 목록 카드는 로그인·내 수업·학생 초대·정산 순서이고 수업·학생 수는 목록에서 센다', () => {
     render(<TeacherMyPage memberName="김선생" />);
     const list = screen.getByTestId('teacher-info-list');
     const titles = within(list)
@@ -103,14 +126,14 @@ describe('TeacherMyPage 시안 t.tmy', () => {
     expect(titles.slice(0, 4)).toEqual([
       '로그인',
       '내 수업',
-      '초대 링크',
+      '학생 초대',
       '정산',
     ]);
     expect(screen.getByTestId('teacher-room-count')).toHaveTextContent(
       '3개 · 학생 2명'
     );
     expect(screen.getByTestId('teacher-invite-row')).toHaveTextContent(
-      '수업 A · 켜짐'
+      '링크나 이메일로 초대해요'
     );
     expect(screen.getByTestId('teacher-settlement-row')).toHaveTextContent(
       '준비 중이에요'
@@ -157,31 +180,55 @@ describe('TeacherMyPage 시안 t.tmy', () => {
     expect(pub.getAllByText('준비 중이에요')).toHaveLength(2);
   });
 
-  test('T-TMY-4 초대 링크 행은 시안대로 처음엔 접혀 있고, 눌러야 코드·복사·보내기가 펼쳐진다', () => {
+  const openFromRow = () => {
+    const row = screen.getByTestId('teacher-invite-row');
+    fireEvent.click(row);
+    return row;
+  };
+
+  test('T-TMY-4 학생 초대 칸을 누르면 초대 창이 열리고 수업을 고를 수 있다', () => {
     render(<TeacherMyPage memberName="김선생" />);
-    expect(screen.queryByTestId('teacher-invite-code-card')).toBeNull();
-    expect(screen.queryByTestId('teacher-weekly-usage-empty')).toBeNull();
-    fireEvent.click(screen.getByTestId('teacher-invite-row'));
-    expect(screen.getByTestId('teacher-invite-code-card')).toBeVisible();
-    expect(screen.getByTestId('teacher-invite-code-copy')).toBeEnabled();
-    expect(screen.getByTestId('teacher-invite-code-share')).toBeEnabled();
-    expect(screen.getByTestId('teacher-invite-code-value')).toHaveTextContent(
-      'tok-1'
-    );
-    fireEvent.click(screen.getByTestId('teacher-invite-row'));
-    expect(screen.queryByTestId('teacher-invite-code-copy')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    openFromRow();
+    const dialog = within(screen.getByRole('dialog', { name: '학생 초대' }));
+    expect(
+      dialog.getByRole('combobox', { name: '어느 수업에 초대할까요?' })
+    ).toBeInTheDocument();
+    expect(dialog.getByText('링크 구획')).toBeInTheDocument();
+    expect(dialog.getByText('요청 구획')).toBeInTheDocument();
   });
 
-  test('N3 마이페이지의 초대 링크는 공통 알림을 그대로 쓴다(ownNotice 를 넘기지 않는다)', () => {
+  test('T-TMY-4b 창을 닫으면 누른 칸으로 초점이 돌아온다', async () => {
     render(<TeacherMyPage memberName="김선생" />);
-    fireEvent.click(screen.getByTestId('teacher-invite-row'));
-    const calls = [
-      ...inviteHooks.query.mock.calls,
-      ...inviteHooks.toggle.mock.calls,
-    ];
-    expect(inviteHooks.query).toHaveBeenCalled();
-    expect(inviteHooks.toggle).toHaveBeenCalled();
-    expect(calls.some(([, options]) => options?.ownNotice)).toBe(false);
+    const row = openFromRow();
+    fireEvent.click(screen.getByRole('button', { name: '닫기' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    await waitFor(() => expect(row).toHaveFocus());
+  });
+
+  test('T-TMY-4c 수업이 없으면 창이 수업부터 만들라고 알린다', () => {
+    dialogRooms.state = 'empty';
+    render(<TeacherMyPage memberName="김선생" />);
+    openFromRow();
+    expect(screen.getByText('아직 수업이 없어요')).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: '첫 수업 만들기' })
+    ).toBeVisible();
+    dialogRooms.state = 'ready';
+  });
+
+  test('T-TMY-4d 창에서 수업 목록을 못 불러오면 다시 부를 수 있다', () => {
+    dialogRooms.state = 'error';
+    render(<TeacherMyPage memberName="김선생" />);
+    openFromRow();
+    expect(screen.getByText('수업 목록을 불러오지 못했어요.')).toBeVisible();
+    fireEvent.click(
+      within(screen.getByRole('dialog')).getByRole('button', {
+        name: /다시/,
+      })
+    );
+    expect(dialogRooms.refetch).toHaveBeenCalled();
+    dialogRooms.state = 'ready';
   });
 
   test('T-TMY-6 마이페이지 맨 아래에 로그아웃·탈퇴가 있다(시안 t.tmy, A177)', () => {
@@ -192,15 +239,15 @@ describe('TeacherMyPage 시안 t.tmy', () => {
     expect(screen.getByRole('button', { name: '탈퇴' })).toBeInTheDocument();
   });
 
-  test('T-TMY-7 수업을 불러오는 동안 "수업이 아직 없어요"를 보이지 않는다', () => {
+  test('T-TMY-7 수업을 불러오는 동안에도 "아직 수업이 없어요"를 보이지 않는다', () => {
     roomMocks.loading = true;
+    dialogRooms.state = 'loading';
     render(<TeacherMyPage memberName="김선생" />);
-    const row = screen.getByTestId('teacher-invite-row');
-    expect(row).toHaveTextContent('불러오는 중이에요');
-    expect(screen.queryByText(/수업이 아직 없/)).toBeNull();
-    fireEvent.click(row);
-    expect(screen.queryByText(/수업이 아직 없/)).toBeNull();
+    openFromRow();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(screen.queryByText('아직 수업이 없어요')).toBeNull();
     roomMocks.loading = false;
+    dialogRooms.state = 'ready';
   });
 
   test('T-TMY-9 수업 조회가 실패하면 "내 수업" 줄이 알리고 다시 불러온다', () => {
@@ -210,7 +257,26 @@ describe('TeacherMyPage 시안 t.tmy', () => {
     expect(row.getByText('수업을 불러오지 못했어요')).toBeVisible();
     fireEvent.click(row.getByRole('button', { name: '다시 불러오기' }));
     expect(roomMocks.refetch).toHaveBeenCalled();
-    expect(screen.queryByText(/수업이 아직 없/)).toBeNull();
+    expect(screen.queryByText(/아직 수업이 없/)).toBeNull();
+    roomMocks.failed = false;
+  });
+
+  test('T-TMY-9b "다시 불러오기"를 누른 뒤 초점은 "내 수업" 줄에 남는다', () => {
+    roomMocks.failed = true;
+    const { rerender } = render(<TeacherMyPage memberName="김선생" />);
+    const retry = screen.getByRole('button', { name: '다시 불러오기' });
+    retry.focus();
+    fireEvent.click(retry);
+    // 다시 부르는 동안 단추 줄은 링크 줄로 바뀐다.
+    roomMocks.failed = false;
+    roomMocks.loading = true;
+    rerender(<TeacherMyPage memberName="김선생" />);
+    expect(screen.getByTestId('teacher-room-count')).toHaveFocus();
+    // 또 실패하면 새로 생긴 단추로 간다.
+    roomMocks.loading = false;
+    roomMocks.failed = true;
+    rerender(<TeacherMyPage memberName="김선생" />);
+    expect(screen.getByRole('button', { name: '다시 불러오기' })).toHaveFocus();
     roomMocks.failed = false;
   });
 

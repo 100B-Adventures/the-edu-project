@@ -193,7 +193,7 @@ test.describe('MVP-G 3단계 1024×768 첫 화면', () => {
     ).toBeVisible();
     await expect(
       page.getByRole('link', { name: '학생 초대 코드 보기' })
-    ).toBeVisible();
+    ).toHaveCount(0);
     await expect(
       page.getByTestId('teacher-learning-inbox-after-rooms')
     ).toHaveCount(0);
@@ -204,13 +204,37 @@ test.describe('MVP-G 3단계 1024×768 첫 화면', () => {
 
   test('선생님 마이페이지는 두 번째 전역 화면이다', async ({ page }) => {
     await baseApi(page, TEACHER);
+    // 뒤에 건 route 가 위의 {} 보다 먼저 잡는다. 창이 쓰는 세 조회는 계약 모양으로 준다.
+    for (const [url, data] of [
+      ['**/api/v1/teacher/study-rooms', [{ id: 11, name: '김서준 수업' }]],
+      [
+        '**/api/v1/teacher/study-rooms/11/invitation',
+        { enabled: true, token: 'INVITE-E2E' },
+      ],
+      ['**/api/v1/teacher/study-rooms/11/join-requests', { items: [] }],
+    ] as const) {
+      await page.route(url, (route) =>
+        route.fulfill({
+          status: 200,
+          contentType: 'application/json',
+          body: okBody(data),
+        })
+      );
+    }
     await page.goto('/dashboard/teacher/my');
     await expect(page.getByTestId('teacher-my-page')).toBeVisible();
-    // 시안 3.1.9: 초대 코드는 '초대 링크' 행을 펼치면 나오고(7d12c1da92), 사용 시간 카드는 없앴다(1c46b9d0ce).
+    // 시안 3.1.12: "학생 초대" 줄을 누르면 학생 현황과 같은 초대 창이 열린다.
     const inviteRow = page.getByTestId('teacher-invite-row');
-    await expect(inviteRow).toContainText('초대 링크');
+    await expect(inviteRow).toContainText('학생 초대');
     await inviteRow.click();
-    await expect(page.getByTestId('teacher-invite-code-card')).toBeVisible();
+    const dialog = page.getByRole('dialog', { name: '학생 초대' });
+    await expect(
+      dialog.getByRole('combobox', { name: '어느 수업에 초대할까요?' })
+    ).toHaveValue('11');
+    await expect(
+      dialog.getByRole('button', { name: '링크 복사' })
+    ).toBeVisible();
+    await expect(dialog.getByText('아직 보낸 요청이 없어요')).toBeVisible();
     await expect(page.getByText('이번 주 사용 시간')).toHaveCount(0);
   });
 });
