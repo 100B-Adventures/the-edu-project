@@ -233,6 +233,10 @@ describe('MVP-G 죽은 버튼 회귀', () => {
       'true'
     );
     expect(screen.getByTestId('teacher-rooms-search')).toBeVisible();
+    // 낭독기용 이름은 보이는 글로 시작한다(음성 명령).
+    expect(screen.getByTestId('teacher-rooms-search')).toHaveAccessibleName(
+      /^학생·수업 검색/
+    );
     expect(screen.getByTestId('teacher-rooms-summary')).toBeVisible();
     expect(
       screen.queryByRole('button', { name: /손볼 것 많은 순/ })
@@ -687,7 +691,7 @@ describe('MVP-G 죽은 버튼 회귀', () => {
     await waitFor(() => expect(second).toHaveFocus());
   });
 
-  it('종료된 수업은 접힌 목록에서 OPERATING으로 재개한다', async () => {
+  it('종료된 수업은 접힌 목록에서 OPERATING으로 다시 시작한다', async () => {
     const user = userEvent.setup();
     mocks.teacherRooms.mockReturnValue({
       data: [
@@ -711,7 +715,7 @@ describe('MVP-G 죽은 버튼 회귀', () => {
 
     render(<DashboardTeacher initialMemberName="한지원" />);
     await user.click(screen.getByRole('button', { name: '종료된 것 보기' }));
-    await user.click(screen.getByRole('button', { name: '재개하기' }));
+    await user.click(screen.getByRole('button', { name: '다시 시작' }));
 
     expect(mocks.changeRoomStatus).toHaveBeenCalledWith(
       { studyRoomId: 41, status: 'OPERATING' },

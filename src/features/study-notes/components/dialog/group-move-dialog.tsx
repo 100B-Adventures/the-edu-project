@@ -152,6 +152,7 @@ export const GroupMoveDialog = ({
                     <Select.Option
                       key={item.id}
                       value={item.id.toString()}
+                      wrap
                     >
                       {item.title}
                     </Select.Option>

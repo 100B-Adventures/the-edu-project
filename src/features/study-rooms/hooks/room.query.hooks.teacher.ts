@@ -7,6 +7,8 @@ import type { StudyRoomSubmitValues } from '@/features/study-rooms/model/room.cr
 import { BaseQueryOptions } from '@/shared/lib/query';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { notifyMemberFailure } from '../model/member-failure';
+
 export const createTeacherStudyRoomHooks = (
   api: TeacherStudyRoomRequests,
   base?: BaseQueryOptions
@@ -53,6 +55,16 @@ export const createTeacherStudyRoomHooks = (
     const qc = useQueryClient();
     return useMutation({
       mutationFn: api.removeMember,
+      // 거절되는 까닭은 대개 화면의 목록이 낡아서다. 알림을 여기서 띄워야 응답 전에 그 학생 줄이 사라져도 나온다.
+      onError: (error, variables) => {
+        notifyMemberFailure(error, 'remove');
+        qc.invalidateQueries({
+          queryKey: StudyNoteQueryKey.membersPrefix(
+            'teacher',
+            variables.studyRoomId
+          ),
+        });
+      },
       onSuccess: (_, variables) => {
         qc.invalidateQueries({
           queryKey: StudyNoteQueryKey.membersPrefix(
@@ -69,8 +81,9 @@ export const createTeacherStudyRoomHooks = (
     const qc = useQueryClient();
     return useMutation({
       mutationFn: api.terminateMember,
-      // 거절되는 까닭은 대개 화면의 목록이 낡아서다.
-      onError: (_, variables) => {
+      // 거절되는 까닭은 대개 화면의 목록이 낡아서다. 알림을 여기서 띄워야 응답 전에 그 학생 줄이 사라져도 나온다.
+      onError: (error, variables) => {
+        notifyMemberFailure(error, 'terminate');
         qc.invalidateQueries({
           queryKey: StudyNoteQueryKey.membersPrefix(
             'teacher',
@@ -89,13 +102,14 @@ export const createTeacherStudyRoomHooks = (
     });
   };
 
-  // 특정 학생 수업 재개하기
+  // 특정 학생 수업 다시 시작하기
   const useResumeMember = () => {
     const qc = useQueryClient();
     return useMutation({
       mutationFn: api.resumeMember,
-      // 거절되는 까닭은 대개 화면의 목록이 낡아서다.
-      onError: (_, variables) => {
+      // 거절되는 까닭은 대개 화면의 목록이 낡아서다. 알림을 여기서 띄워야 응답 전에 그 학생 줄이 사라져도 나온다.
+      onError: (error, variables) => {
+        notifyMemberFailure(error, 'resume');
         qc.invalidateQueries({
           queryKey: StudyNoteQueryKey.membersPrefix(
             'teacher',

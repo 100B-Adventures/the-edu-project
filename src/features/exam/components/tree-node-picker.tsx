@@ -42,7 +42,8 @@ export const TreeNodePicker = ({
 
   return (
     <details
-      className="relative"
+      // 좁은 화면에서는 목록을 거르개 줄 전체 폭에 맞춘다(단추 왼쪽에 맞추면 화면 밖으로 나간다).
+      className="shell:relative"
       data-testid="exam-tree-node-picker"
     >
       <summary
@@ -57,7 +58,7 @@ export const TreeNodePicker = ({
               ? selected[0]?.displayName
               : `${selected[0]?.displayName} 외 ${selected.length - 1}개`}
       </summary>
-      <div className="border-gray-4 absolute top-10 left-0 z-30 max-h-72 min-w-72 overflow-y-auto rounded-lg border bg-white p-2 shadow-lg">
+      <div className="border-gray-4 shell:top-10 shell:right-auto shell:min-w-72 absolute inset-x-0 top-full z-30 max-h-72 overflow-y-auto rounded-lg border bg-white p-2 shadow-lg">
         {nodes.map((node) => {
           const nodeId = Number(node.nodeId);
           const checked = value.includes(nodeId);

@@ -227,6 +227,7 @@ export default function InquiryWriteArea({
                           <Select.Option
                             key={room.id}
                             value={room.id.toString()}
+                            wrap
                           >
                             {room.name}
                           </Select.Option>

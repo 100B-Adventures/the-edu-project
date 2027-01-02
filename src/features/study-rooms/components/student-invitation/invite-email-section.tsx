@@ -101,7 +101,7 @@ export const InviteEmailSection = ({
       </form>
       {error && <ErrorText id="invite-email-error">{error.message}</ErrorText>}
       {error?.kind === 'endedStudent' && (
-        // 앱에서 '수업 재개하기'가 있는 곳은 수업의 구성원 화면이다.
+        // 앱에서 '수업 다시 시작하기'가 있는 곳은 수업의 구성원 화면이다.
         <Link
           href={PRIVATE.ROOM.MEMBERS(studyRoomId)}
           className="text-gray-11 min-h-touch-min inline-flex items-center self-start text-sm font-bold underline"

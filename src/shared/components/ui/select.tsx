@@ -43,12 +43,15 @@ type SelectTriggerProps = React.ComponentPropsWithRef<
   typeof SelectPrimitives.Trigger
 > & {
   placeholder?: string;
+  /** 고른 항목 글 대신 보일 글(예: "난이도 중"). 없으면 항목 글을 그대로 보인다. */
+  display?: React.ReactNode;
 };
 
 const SelectTrigger = ({
   className,
 
   placeholder,
+  display,
   ...props
 }: SelectTriggerProps) => {
   const { invalid } = useSelectContext();
@@ -70,7 +73,9 @@ const SelectTrigger = ({
       {...props}
     >
       <span className="truncate">
-        <SelectPrimitives.Value placeholder={placeholder} />
+        <SelectPrimitives.Value placeholder={placeholder}>
+          {display}
+        </SelectPrimitives.Value>
       </span>
       <SelectPrimitives.Icon
         className="transition-transform"
@@ -122,13 +127,24 @@ const SelectContent = ({
 
 type SelectOptionProps = React.ComponentPropsWithRef<
   typeof SelectPrimitives.Item
->;
+> & {
+  /** 사람이 지은 이름처럼 길 수 있는 글. 옵션이 글 높이만큼 늘어난다. */
+  wrap?: boolean;
+};
 
-const SelectOption = ({ className, children, ...props }: SelectOptionProps) => {
+const SelectOption = ({
+  className,
+  children,
+  wrap = false,
+  ...props
+}: SelectOptionProps) => {
   return (
     <SelectPrimitives.Item
       className={cn(
-        'h-control-md relative flex w-full cursor-pointer items-center px-6 outline-hidden select-none',
+        'relative flex w-full cursor-pointer items-center px-6 outline-hidden select-none',
+        wrap
+          ? 'min-h-control-md py-2 [overflow-wrap:anywhere]'
+          : 'h-control-md',
         'focus:bg-gray-scale-gray-1',
         'mock-[state=checked]:text-key-color-primary',
         'mock-disabled:pointer-events-none',

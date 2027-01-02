@@ -27,14 +27,15 @@ const mocks = vi.hoisted(() => ({
     (): {
       data?: Array<{
         id: number;
+        studentId?: number;
         studentName: string | null;
         todoCount: number;
       }>;
       isPending: boolean;
     } => ({
       data: [
-        { id: 1, studentName: '김서준', todoCount: 4 },
-        { id: 2, studentName: '박하윤', todoCount: 3 },
+        { id: 1, studentId: 11, studentName: '김서준', todoCount: 4 },
+        { id: 2, studentId: 12, studentName: '박하윤', todoCount: 3 },
       ],
       isPending: false,
     })
@@ -129,8 +130,8 @@ describe('MVP-G 공통 앱 헤더', () => {
     mocks.pointWalletQuery.mockReturnValue({ data: { balance: 320 } });
     mocks.teacherRoomsQuery.mockReturnValue({
       data: [
-        { id: 1, studentName: '김서준', todoCount: 4 },
-        { id: 2, studentName: '박하윤', todoCount: 3 },
+        { id: 1, studentId: 11, studentName: '김서준', todoCount: 4 },
+        { id: 2, studentId: 12, studentName: '박하윤', todoCount: 3 },
       ],
       isPending: false,
     });
