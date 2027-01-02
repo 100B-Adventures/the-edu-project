@@ -87,6 +87,8 @@ export default function LoginForm({
   };
 
   const isLoading = isLoggingIn || isSubmitting;
+  // 오독공 로그인의 칸 이름은 비밀번호 찾기와 같은 굵기다(시안 .fld>label).
+  const labelClass = embedded ? 'font-label-heading' : undefined;
   // 서버가 돌려준 실패는 안내만 보이고 막지 않는다. 같은 값으로 바로 다시 누를 수 있다.
   const isInValid = Object.values(errors).some(
     (error) => error?.type !== 'server'
@@ -126,7 +128,7 @@ export default function LoginForm({
         }
       >
         <Form.Item error={!!errors.email}>
-          <Form.Label>이메일</Form.Label>
+          <Form.Label className={labelClass}>이메일</Form.Label>
           <Form.Control>
             <Input
               type="email"
@@ -138,7 +140,7 @@ export default function LoginForm({
         </Form.Item>
 
         <Form.Item error={!!errors.password}>
-          <Form.Label>비밀번호</Form.Label>
+          <Form.Label className={labelClass}>비밀번호</Form.Label>
           <Form.Control>
             <Input
               type="password"
@@ -155,7 +157,7 @@ export default function LoginForm({
           className="w-full"
           data-testid="login-submit-button"
         >
-          {isLoading ? '로그인 중...' : '계속'}
+          {isLoading ? '로그인 중...' : '로그인'}
         </Button>
 
         {underSubmit}

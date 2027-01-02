@@ -36,7 +36,15 @@ describe('선생님 휴대폰 하단 메뉴', () => {
     expect(screen.getByTestId('odok-tab-bar').textContent).toBe(
       LABELS.join('')
     );
-    expect(screen.getAllByRole('link')).toHaveLength(3);
+    // 보조기기는 링크이되 누를 수 없다고 읽는다.
+    const waiting = screen
+      .getAllByRole('link')
+      .filter((link) => link.getAttribute('aria-disabled') === 'true');
+    expect(waiting.map((link) => link.textContent)).toEqual([
+      '교무실',
+      '수업노트',
+    ]);
+    for (const link of waiting) expect(link).not.toHaveAttribute('href');
     // 사이드바는 불러오기 전에 방 항목을 만들지 않는다.
     expect(nav.sidebar.map((item) => item.key)).not.toContain('room');
   });
@@ -49,6 +57,15 @@ describe('선생님 휴대폰 하단 메뉴', () => {
       LABELS.join('')
     );
     expect(screen.getAllByRole('link')).toHaveLength(5);
+  });
+
+  test('T-TAB-4 처음부터 불러오기에 실패해도 5칸이 남는다', () => {
+    rooms.isPending = false;
+    rooms.data = undefined;
+    render(<AppTabBar items={tabs().tabs} />);
+    expect(screen.getByTestId('odok-tab-bar').textContent).toBe(
+      LABELS.join('')
+    );
   });
 
   test('T-TAB-3 수업이 없는 선생님에게는 방 칸을 남기지 않는다', () => {

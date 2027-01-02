@@ -77,7 +77,8 @@ describe('MVP-H 로그인·상단 프로필 회귀', () => {
     const wrapper = screen.getByTestId('odokgong-login');
 
     expect(wrapper).toHaveClass('items-center');
-    expect(wrapper).toHaveClass('max-w-sm');
+    // 칸 너비는 승인 시안 3.1.12 login.html .col 440 이다.
+    expect(wrapper).toHaveClass('max-w-110');
     expect(screen.queryByTestId('odok-logo')).not.toBeInTheDocument();
     expect(
       screen.getByRole('link', { name: '카카오로 시작하기' })

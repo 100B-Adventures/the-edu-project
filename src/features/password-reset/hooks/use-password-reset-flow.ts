@@ -29,7 +29,10 @@ export const usePasswordResetFlow = () => {
   const [typedEmail, setTypedEmail] = useState('');
   const [email, setEmail] = useState('');
   const [lockedUntil, setLockedUntil] = useState(0);
-  const [failure, setFailure] = useState<Failure | null>(null);
+  /** 실패 글은 보낸 단계에 붙여 둔다. 뒤로 갔다 돌아와도 남고 다른 단계에는 보이지 않는다. */
+  const [failed, setFailed] = useState<{ at: Step; failure: Failure } | null>(
+    null
+  );
   const [pending, setPending] = useState<Pending>(null);
   const busy = useRef(false);
   /** 뒤로 갔다 앞으로 올 때 번호 단계를 다시 열 수 있는지. */
@@ -50,7 +53,6 @@ export const usePasswordResetFlow = () => {
     const onPopState = (event: PopStateEvent) => {
       const toCode = event.state?.[HISTORY_KEY] === 'code' && codeSent.current;
       visit.current += 1;
-      setFailure(null);
       setStep(toCode ? 'code' : 'email');
     };
     window.addEventListener('popstate', onPopState);
@@ -63,10 +65,11 @@ export const usePasswordResetFlow = () => {
     request: () => Promise<void>,
     onFail: (error: unknown) => Failure
   ) => {
+    const at: Step = kind === 'send' ? 'email' : 'code';
     if (busy.current) return false;
     busy.current = true;
     setPending(kind);
-    setFailure(null);
+    setFailed(null);
     const startedAt = visit.current;
     try {
       await request();
@@ -75,9 +78,13 @@ export const usePasswordResetFlow = () => {
       if (!alive.current) return false;
       const next = onFail(error);
       const moved = visit.current !== startedAt;
-      // 꺼짐은 어느 화면에서든 사실이다. 그 밖의 실패 글은 보낸 화면에만 보인다.
-      if (next.kind === 'disabled' || !moved) setFailure(next);
-      if (!moved && next.kind === 'message' && next.lockSeconds)
+      setFailed({ at, failure: next });
+      // 다시 받기 상한은 화면을 옮겨도 남은 사실이다.
+      if (
+        (kind !== 'send' || !moved) &&
+        next.kind === 'message' &&
+        next.lockSeconds
+      )
         setLockedUntil(Date.now() + next.lockSeconds * 1000);
       return false;
     } finally {
@@ -89,10 +96,13 @@ export const usePasswordResetFlow = () => {
   const send = async (typed: string) => {
     setTypedEmail(typed);
     if (!isValidEmail(typed)) {
-      setFailure({
-        kind: 'message',
-        slot: 'email',
-        text: MESSAGES.emailFormat,
+      setFailed({
+        at: 'email',
+        failure: {
+          kind: 'message',
+          slot: 'email',
+          text: MESSAGES.emailFormat,
+        },
       });
       return;
     }
@@ -110,6 +120,9 @@ export const usePasswordResetFlow = () => {
       window.location.pathname !== path
     )
       return;
+    // 앞서 번호를 받은 이메일로 또 보냈으면 화면이 같아 보이므로 알린다.
+    if (codeSent.current && typed === email)
+      showBottomToast('번호를 다시 보냈어요', { plain: true });
     setEmail(typed);
     codeSent.current = true;
     setLockedUntil(Date.now() + RESEND_LOCK_MS);
@@ -144,6 +157,12 @@ export const usePasswordResetFlow = () => {
     setEmail('');
     setStep('done');
   };
+
+  // 꺼짐은 어느 단계에서든 사실이다.
+  const failure =
+    failed && (failed.at === step || failed.failure.kind === 'disabled')
+      ? failed.failure
+      : null;
 
   return {
     step,

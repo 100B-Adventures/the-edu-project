@@ -386,7 +386,7 @@ describe('MVP-G 죽은 버튼 회귀', () => {
     expect(screen.queryByRole('link', { name: '수업 만들기' })).toBeNull();
   });
 
-  it('수업 종료 버튼은 CLOSED 저장을 호출한다', async () => {
+  it('수업 종료 버튼은 수업 이름이 든 확인 창을 거쳐 CLOSED 저장을 호출한다', async () => {
     const user = userEvent.setup();
     render(<DashboardTeacher initialMemberName="한지원" />);
 
@@ -394,6 +394,12 @@ describe('MVP-G 죽은 버튼 회귀', () => {
       screen.getByRole('button', { name: '김서준 스터디룸 더 보기' })
     );
     await user.click(screen.getByRole('button', { name: '이 수업 종료하기' }));
+
+    // 누른 것만으로는 끝내지 않는다.
+    expect(mocks.changeRoomStatus).not.toHaveBeenCalled();
+    const dialog = screen.getByRole('dialog');
+    expect(dialog).toHaveTextContent(mocks.teacherRooms().data[0].name);
+    await user.click(screen.getByRole('button', { name: '종료하기' }));
 
     expect(mocks.changeRoomStatus).toHaveBeenCalledWith(
       { studyRoomId: 41, status: 'CLOSED' },
@@ -423,6 +429,62 @@ describe('MVP-G 죽은 버튼 회귀', () => {
     ).toHaveLength(1);
     expect(first).toHaveAttribute('aria-expanded', 'true');
     expect(second).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  const twoStudents = (studentNames: [string, string]) => {
+    const room = mocks.teacherRooms().data[0];
+    return studentNames.map((studentName, order) => ({
+      ...room,
+      studentName,
+      studentId: order + 1,
+    }));
+  };
+
+  it('메뉴를 연 채 목록 순서가 바뀌어도 같은 학생의 카드에 남는다', async () => {
+    const user = userEvent.setup();
+    const [kim, lee] = twoStudents(['김서준', '이하윤']);
+    mocks.teacherRooms.mockReturnValue({
+      data: [kim, lee],
+      isPending: false,
+    });
+    const view = render(<DashboardTeacher initialMemberName="한지원" />);
+    await user.click(
+      screen.getByRole('button', { name: '김서준 스터디룸 더 보기' })
+    );
+
+    mocks.teacherRooms.mockReturnValue({
+      data: [lee, kim],
+      isPending: false,
+    });
+    view.rerender(<DashboardTeacher initialMemberName="한지원" />);
+
+    expect(
+      screen.getByRole('button', { name: '김서준 스터디룸 더 보기' })
+    ).toHaveAttribute('aria-expanded', 'true');
+    expect(
+      screen.getByRole('button', { name: '이하윤 스터디룸 더 보기' })
+    ).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  it('같은 수업이 카드 두 장이어도 이름 수정 창은 하나만 열린다', async () => {
+    const user = userEvent.setup();
+    mocks.teacherRooms.mockReturnValue({
+      data: twoStudents(['김서준', '이하윤']),
+      isPending: false,
+    });
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <DashboardTeacher initialMemberName="한지원" />
+      </QueryClientProvider>
+    );
+    await user.click(
+      screen.getByRole('button', { name: '이하윤 스터디룸 더 보기' })
+    );
+    await user.click(
+      screen.getByRole('button', { name: '스터디룸 이름 수정' })
+    );
+
+    expect(screen.getAllByTestId('study-room-rename-dialog')).toHaveLength(1);
   });
 
   it('N2 셸의 더 보기 메뉴에서 연 초대 창을 닫으면 포커스가 메뉴 단추로 돌아간다(키보드)', async () => {

@@ -119,9 +119,16 @@ export const LevelGuestShell = ({
       bodyProps={{ className: isMember ? 'contents' : 'w-full' }}
       before={
         isOtherMember && backHref ? (
-          // 보호자·관리자의 바깥 틀에는 화면마다의 뒤로가 없다. 본문 위에 같은 화살표를 둔다.
-          <div className="px-appbar-pad-x-mobile shell:px-appbar-pad-x">
+          // 보호자·관리자의 바깥 틀에는 화면마다의 뒤로와 제목이 없다. 본문 위에 같은 줄을 둔다.
+          <div
+            className="px-appbar-pad-x-mobile shell:px-appbar-pad-x gap-content-gap flex items-center"
+            // 시안 library.html 은 흰 바탕이다.
+            data-white-page
+          >
             <BackLink href={backHref} />
+            <p className="font-headline2-heading text-gray-12 truncate">
+              {title}
+            </p>
           </div>
         ) : (
           !isMember && (

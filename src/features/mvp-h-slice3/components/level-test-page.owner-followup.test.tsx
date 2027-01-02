@@ -12,8 +12,14 @@ import {
 import { AxiosError, type AxiosResponse } from 'axios';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import * as adopt from '../api/adopt-level-device';
 import { useLevelTestFlow } from '../hooks/use-level-test-flow';
-import { discardOwnedLevelDevice } from '../model/level-device';
+import {
+  discardLevelDevice,
+  discardOwnedLevelDevice,
+  markFreshStart,
+  queueUnclaimed,
+} from '../model/level-device';
 import { LevelTestPage } from './level-test-page';
 
 const mocks = vi.hoisted(() => ({
@@ -351,5 +357,67 @@ describe('K5 풀던 중 다시 받기', () => {
     fireEvent.click(screen.getByTestId('level-retake-confirm'));
     expect(window.localStorage.getItem(TOKEN)).toBeNull();
     expect(window.sessionStorage.getItem('odok-level-photo-resume')).toBeNull();
+  });
+});
+
+describe('이 기기의 저장본 정리', () => {
+  it('못 이은 것은 함께 보내고, 답이 없어도 정한 시간 뒤에는 화면을 연다', async () => {
+    vi.useFakeTimers();
+    queueUnclaimed(STUDENT, 'slow-1');
+    queueUnclaimed(STUDENT, 'slow-2');
+    mocks.claimStoredLevel.mockReturnValue(new Promise(() => {}));
+    let adopted: string | undefined;
+    void adopt
+      .adoptLevelDevice(STUDENT, 'ROLE_STUDENT')
+      .then((value) => (adopted = value));
+
+    await vi.advanceTimersByTimeAsync(0);
+    expect(mocks.claimStoredLevel).toHaveBeenCalledTimes(2);
+    expect(adopted).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(adopt.UNCLAIMED_WAIT_MS);
+    expect(adopted).toBe('ready');
+    vi.useRealTimers();
+  });
+
+  it('저장본을 버리면 새로 시작 표시도 지운다', () => {
+    left(null);
+    markFreshStart();
+    discardLevelDevice();
+    expect(
+      window.localStorage.getItem('odokgong.level.fresh-start')
+    ).toBeNull();
+  });
+
+  it('보호자 계정에는 로그아웃하면 이어 볼 수 있다고 알린다', async () => {
+    left(null);
+    open(as(2, 'ROLE_PARENT'));
+    expect(
+      await screen.findByText(
+        '로그아웃하거나 학생 계정으로 로그인하면 이어서 볼 수 있어요.'
+      )
+    ).toBeVisible();
+  });
+
+  it('만료 화면의 새 레벨 테스트 시작은 새로 시작 표시를 남긴다', async () => {
+    left(null);
+    mocks.levelProblems.mockRejectedValue(httpError(404));
+    open(guest);
+    fireEvent.click(
+      await screen.findByRole('button', { name: '새 레벨 테스트 시작' })
+    );
+    expect(window.localStorage.getItem('odokgong.level.fresh-start')).toBe('1');
+    expect(window.localStorage.getItem(TOKEN)).toBe('token-before');
+  });
+
+  it('N7 저장본 확인이 예외로 끝나면 확인 실패 화면을 보인다', async () => {
+    left(null);
+    const broken = vi
+      .spyOn(adopt, 'adoptLevelDevice')
+      .mockRejectedValueOnce(new Error('storage'));
+    open(as(STUDENT));
+    expect(
+      await screen.findByRole('button', { name: '다시 불러오기' })
+    ).toBeVisible();
+    broken.mockRestore();
   });
 });

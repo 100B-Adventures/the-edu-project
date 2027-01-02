@@ -35,7 +35,9 @@ export const useShellNav = (role: ShellRole) => {
     : hydrated
       ? (teacherRooms.data?.[0]?.id ?? null)
       : null;
-  const roomPending = !isStudent && (!hydrated || teacherRooms.isPending);
+  // 목록을 한 번도 못 받았으면(불러오는 중·실패) 5칸을 둔다. 3칸은 수업 0개가 확인됐을 때만이다.
+  // 다시 불러오기에 실패하면 직전 목록이 data 에 남는다.
+  const roomPending = !isStudent && (!hydrated || !teacherRooms.data);
   const track = trackQuery.data?.track;
   const sliceOneEnabled = isMvpHSliceEnabled();
 

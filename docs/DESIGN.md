@@ -364,7 +364,7 @@ Wanted Sans Variable을 본문 1순위로 쓰고, 로컬 Pretendard를 대체 �
 | `font-auth-input` | 16px / 600 / 1.5 | 입력한 글(자리 글은 500) |
 | `font-auth-link` | 15px / 700 / 1.5 | 밑줄 글자 단추 |
 | `font-auth-note` | 15px / 600 / 1.5 | 안내 줄 |
-| `font-field-error` | 15px / 700 / 1.45 | 입력 오류 글. `shared/components/ui/error-text`(빨간 글 `system-warning-text`와 채운 느낌표) 하나만 쓴다 |
+| `font-field-error` | 14px / 700 / 1.45 | 입력 칸 오류 글의 글꼴. 입력 칸 오류는 `shared/components/ui/error-text`(빨간 글 `system-warning-text`와 채운 느낌표)를 쓴다. 칸이 아닌 안내·목록 실패 글에는 이 규칙이 걸리지 않는다 |
 
 ### 3.1 폭별 유틸 구현 계약
 

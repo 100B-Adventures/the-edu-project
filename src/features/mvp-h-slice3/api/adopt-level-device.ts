@@ -20,20 +20,33 @@ const statusOf = (error: unknown) =>
 export const isFinalRefusal = (error: unknown) =>
   statusOf(error) === 403 || statusOf(error) === 409;
 
+/** 못 이은 것을 다시 잇는 동안 화면이 기다리는 최대 시간. 늦은 답은 뒤에서 마저 처리한다. */
+export const UNCLAIMED_WAIT_MS = 3000;
+
+const retryOne = async (token: string) => {
+  try {
+    await slice3Repository.claimStoredLevel(token);
+  } catch (error) {
+    if (!isFinalRefusal(error)) return;
+    if (statusOf(error) === 409 && token === storedLevelGuestToken()) {
+      discardLevelDevice();
+    }
+  }
+  dropUnclaimed(token);
+};
+
 /** 통신 문제로 못 이은 것을 다시 잇는다. /level 을 열 때와 홈에서 부른다. */
 export const retryUnclaimed = async (memberId: number) => {
-  for (const item of readUnclaimed()) {
-    if (item.memberId !== memberId) continue;
-    try {
-      await slice3Repository.claimStoredLevel(item.token);
-    } catch (error) {
-      if (!isFinalRefusal(error)) continue;
-      if (statusOf(error) === 409 && item.token === storedLevelGuestToken()) {
-        discardLevelDevice();
-      }
-    }
-    dropUnclaimed(item.token);
-  }
+  const mine = readUnclaimed().filter((item) => item.memberId === memberId);
+  if (mine.length === 0) return;
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  await Promise.race([
+    Promise.allSettled(mine.map((item) => retryOne(item.token))),
+    new Promise((resolve) => {
+      timer = setTimeout(resolve, UNCLAIMED_WAIT_MS);
+    }),
+  ]);
+  clearTimeout(timer);
 };
 
 /** 로그인한 채 시작한 테스트를 잇는다. 실패해도 흐름을 막지 않고, 통신 문제면 남겨 두었다 다시 한다. */

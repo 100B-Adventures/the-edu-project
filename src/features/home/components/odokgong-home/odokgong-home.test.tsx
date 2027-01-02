@@ -76,7 +76,7 @@ describe('오독공 공개 홈 첫 화면(시안 home.html)', () => {
   test('HM-HERO-2 주 버튼은 레벨 테스트, 보조 버튼은 프로그램 보기이고 자기선언 쓰기는 없다', () => {
     render(<OdokgongHome />);
     expect(
-      screen.getByRole('link', { name: '58일 레벨 테스트 받기' })
+      screen.getByRole('link', { name: '무료 레벨 테스트 받기' })
     ).toHaveAttribute('href', '/level');
     expect(
       within(screen.getByTestId('home-hero')).getByRole('link', {
@@ -89,7 +89,7 @@ describe('오독공 공개 홈 첫 화면(시안 home.html)', () => {
       screen.getByRole('link', { name: '58일 프로그램 보기' })
     ).toHaveClass('text-gray-12', 'border-gray-4');
     expect(
-      screen.getByRole('link', { name: '58일 레벨 테스트 받기' })
+      screen.getByRole('link', { name: '무료 레벨 테스트 받기' })
     ).toHaveClass('bg-odok-key');
   });
 
@@ -149,7 +149,7 @@ describe('오독공 공개 홈 첫 화면(시안 home.html)', () => {
     mocks.caps.levelTest = false;
     render(<OdokgongHome />);
     expect(
-      screen.queryByRole('link', { name: '58일 레벨 테스트 받기' })
+      screen.queryByRole('link', { name: '무료 레벨 테스트 받기' })
     ).not.toBeInTheDocument();
   });
 
