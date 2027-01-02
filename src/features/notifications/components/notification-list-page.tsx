@@ -1,39 +1,23 @@
 'use client';
 
+import { createPortal } from 'react-dom';
+
 import { useRouter } from 'next/navigation';
 
 import type { NotificationItem } from '@/entities/notification';
+import { useShellActionSlot } from '@/features/app-shell/model/shell-action';
 import {
   useMarkAsRead,
   useNotifications,
 } from '@/features/notifications/hooks/use-notifications';
 import { PageLayout } from '@/layout';
-import { Skeleton } from '@/shared/components/loading';
+import { PageSkeleton } from '@/shared/components/loading';
 import { Button, EmptyState } from '@/shared/components/ui';
+import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { PageTitle } from '@/shared/components/ui/page-title';
-import { cn, extractText } from '@/shared/lib/utils';
-import { CheckCheck } from 'lucide-react';
-import {
-  Bell,
-  CircleCheck,
-  Heart,
-  MapPin,
-  MessageCircle,
-  NotebookPen,
-} from 'lucide-react';
+import { extractText } from '@/shared/lib/utils';
 
-/** 시안 M26 아이콘 칸: 종류 이름으로 아이콘을 고른다(응원·질문·노트·그 밖은 종). */
-const KindIcon = ({ kind }: { kind: string }) => {
-  const props = { size: 20, 'aria-hidden': true } as const;
-  if (kind.includes('응원')) return <Heart {...props} />;
-  if (kind.includes('질문') || kind.includes('답변'))
-    return <MessageCircle {...props} />;
-  if (kind.includes('거둠') || kind.includes('거뒀') || kind.includes('해결'))
-    return <CircleCheck {...props} />;
-  if (kind.includes('핀')) return <MapPin {...props} />;
-  if (kind.includes('노트')) return <NotebookPen {...props} />;
-  return <Bell {...props} />;
-};
+import { NotificationKindIcon } from './notification-kind-icon';
 
 /**
  * 알림 목록 화면(6회차 QA D6-06: 팝오버만 있고 목록 화면이 없었다). 팝오버와 같은 데이터·읽음 처리를 쓴다.
@@ -53,12 +37,32 @@ export const NotificationListPage = () => {
     if (item.targetUrl) router.push(item.targetUrl);
   };
 
+  const readAll = () => {
+    if (unreadIds.length === 0) return showBottomToast('모두 읽었어요');
+    markAsRead.mutate(unreadIds, {
+      onSuccess: () => showBottomToast('모두 읽었어요'),
+    });
+  };
+  // 시안 noti: 상단 바 오른쪽. 상단 바가 없는 옛 틀에서는 목록 위에 둔다(목록이 길어도 첫 화면에서 눌린다).
+  const slot = useShellActionSlot();
+  const readAllButton = (
+    <Button
+      variant="outlined"
+      size="compact"
+      className="min-h-touch-min self-end"
+      onClick={readAll}
+    >
+      모두 읽음
+    </Button>
+  );
+
   return (
     <PageLayout className="gap-block-gap flex flex-col">
       {/* 시안 day.noti: 위 막대 제목만 있고 본문 제목은 없다(제목이 두 번 나오던 것). 제목은 읽어 주는 용으로만 둔다. */}
       <PageTitle className="sr-only">알림</PageTitle>
+      {slot ? createPortal(readAllButton, slot) : readAllButton}
       {isLoading ? (
-        <Skeleton.Block className="h-60 w-full" />
+        <PageSkeleton testId="notification-loading" />
       ) : error ? (
         <EmptyState
           title="알림을 불러오지 못했어요"
@@ -79,50 +83,38 @@ export const NotificationListPage = () => {
               <button
                 type="button"
                 onClick={() => open(item)}
-                className={cn(
-                  'min-h-touch-min px-card-pad gap-content-gap flex w-full items-center py-3 text-left',
-                  // 시안 M26: 읽지 않은 줄은 옅은 주황 바탕으로 강조한다.
-                  !item.isRead && 'bg-orange-1'
-                )}
+                // 시안 noti .ni: 흰 줄, 44px 아이콘 원, 안 읽은 줄만 오른쪽 주황 점.
+                className="grid min-h-19 w-full grid-cols-[2.75rem_minmax(0,1fr)_auto] items-center gap-3.5 px-5 py-4 text-left"
                 data-testid={`notification-row-${item.id}`}
                 data-unread={!item.isRead}
               >
                 <span
                   aria-hidden
-                  className="border-line-line1 text-gray-9 flex size-10 shrink-0 items-center justify-center rounded-full border bg-white"
+                  className="bg-gray-1 text-gray-12 flex size-11 items-center justify-center rounded-full"
                 >
-                  <KindIcon kind={item.categoryKorean} />
+                  <NotificationKindIcon item={item} />
                 </span>
-                <span className="min-w-0 flex-1">
-                  <span
-                    // 시안 day.noti: 읽은 줄도 제목은 같은 굵기·색이고 안 읽은 줄만 배경이 다르다.
-                    className="font-body2-heading text-text-main block"
-                  >
+                <span className="min-w-0">
+                  <span className="text-text-main block text-base font-bold [overflow-wrap:anywhere] break-keep">
                     {extractText(item.message)}
                   </span>
-                  <span className="font-label-normal text-text-sub2 block">
+                  <span className="text-text-sub2 block text-sm">
                     {item.categoryKorean} · {item.relativeTime}
                   </span>
                 </span>
+                {!item.isRead && (
+                  <span
+                    className="bg-orange-7 size-2.25 rounded-full"
+                    data-testid="notification-unread-dot"
+                  >
+                    <span className="sr-only">안 읽음</span>
+                  </span>
+                )}
               </button>
             </li>
           ))}
         </ul>
       )}
-      {/* 시안 day.noti 에 없는 앱 단추(off-prototype-additions 에 기록). 목록 위치를 밀지 않게 목록 아래 오른쪽에 둔다. */}
-      <Button
-        variant="outlined"
-        size="compact"
-        className="self-end"
-        disabled={unreadIds.length === 0}
-        onClick={() => markAsRead.mutate(unreadIds)}
-      >
-        <CheckCheck
-          aria-hidden
-          className="size-4"
-        />
-        모두 읽음
-      </Button>
     </PageLayout>
   );
 };

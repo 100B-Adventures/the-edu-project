@@ -23,6 +23,8 @@ import {
 import { ChevronLeft } from 'lucide-react';
 
 import type { ShellRole } from '../hooks/use-shell-nav';
+import { setShellActionSlot } from '../model/shell-action';
+import { useShellHeadingValue } from '../model/shell-heading';
 import { useShellSubValue } from '../model/shell-sub';
 import { shellTitleForPath } from '../model/shell-title';
 import { showBackFor } from '../model/show-back';
@@ -45,10 +47,12 @@ export const AppTopBar = ({ role, back = false }: AppTopBarProps) => {
   const { logout } = useAuth();
   const avatarHref =
     role === 'ROLE_TEACHER' ? PRIVATE.DASHBOARD.TEACHER_MY : PRIVATE.MYPAGE;
-  const title = shellTitleForPath(pathname, role);
+  const heading = useShellHeadingValue();
+  const title = heading?.title ?? shellTitleForPath(pathname, role);
   // 시안 note-view: 노트 보기 머리는 뒤로 화살표 + "내 노트"(DD-07).
   const showBack = back || showBackFor(pathname);
-  const sub = useShellSubValue();
+  const shellSub = useShellSubValue();
+  const sub = heading?.sub ?? shellSub;
 
   const handleLogout = () => {
     logout();
@@ -95,12 +99,16 @@ export const AppTopBar = ({ role, back = false }: AppTopBarProps) => {
         {title && (
           // 시안 note-view 위 막대: 제목 아래 한 줄로 '과목 · 단원'(보조줄)
           <div className="flex min-w-0 flex-col items-start justify-center">
-            <h1 className="text-odok-bar-title shell:text-odok-bar-title-lg text-gray-12 max-w-full truncate font-extrabold tracking-[-0.01em]">
+            <h1
+              className="text-odok-bar-title shell:text-odok-bar-title-lg text-gray-12 max-w-full truncate font-extrabold tracking-[-0.01em]"
+              data-clarity-mask={heading ? 'true' : undefined}
+            >
               {title}
             </h1>
             {sub && (
               <small
                 data-testid="shell-sub"
+                data-clarity-mask={heading ? 'true' : undefined}
                 className="text-gray-9 shell:text-[0.78125rem] truncate text-[0.8125rem] leading-normal font-semibold"
               >
                 {sub}
@@ -109,7 +117,12 @@ export const AppTopBar = ({ role, back = false }: AppTopBarProps) => {
           </div>
         )}
       </div>
-      <div className="gap-content-gap flex items-center">
+      <div className="gap-content-gap flex shrink-0 items-center">
+        <div
+          ref={setShellActionSlot}
+          className="flex"
+          data-testid="shell-action-slot"
+        />
         <span className="text-gray-12 flex">
           <NotificationPopover />
         </span>
