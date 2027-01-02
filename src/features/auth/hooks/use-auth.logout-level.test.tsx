@@ -41,6 +41,16 @@ const logout = async () => {
   });
 };
 
+const LEFT = [
+  'odokgong.just-connected',
+  'odok:pending-invite',
+  'odok:join-on-return',
+];
+const seedInvite = () =>
+  LEFT.forEach((key) => window.sessionStorage.setItem(key, '{}'));
+const leftovers = () =>
+  LEFT.filter((key) => window.sessionStorage.getItem(key) !== null);
+
 describe('B2 로그아웃과 이 기기의 레벨 테스트', () => {
   beforeEach(() => window.localStorage.clear());
 
@@ -51,6 +61,26 @@ describe('B2 로그아웃과 이 기기의 레벨 테스트', () => {
       window.localStorage.getItem('odokgong.level.guest-token')
     ).toBeNull();
     expect(window.localStorage.getItem('odokgong.level.resume-v1')).toBeNull();
+  });
+
+  it('KKO-OUT 로그아웃은 연결 안내와 적어 둔 초대를 지운다', async () => {
+    seedInvite();
+    await logout();
+    expect(leftovers()).toEqual([]);
+  });
+
+  it('KKO-WITHDRAW 탈퇴도 연결 안내와 적어 둔 초대를 지운다', async () => {
+    seedInvite();
+    const client = new QueryClient();
+    const { result } = renderHook(() => useWithdraw(), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    });
+    await act(async () => {
+      await result.current.mutateAsync();
+    });
+    expect(leftovers()).toEqual([]);
   });
 
   it('아직 이어받지 않은 비회원 것은 남긴다', async () => {

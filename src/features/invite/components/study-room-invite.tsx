@@ -1,17 +1,19 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 
 import { repository as memberRepository } from '@/entities/member';
+import { clearSessionLeftovers } from '@/features/auth/lib/clear-session-leftovers';
 import { useInvitation } from '@/features/invite/hooks/use-invitation';
 import {
   lessonPathOf,
   useJoinInvitation,
 } from '@/features/invite/hooks/use-join-invitation';
+import { takeJoinOnReturn } from '@/features/invite/lib/pending-invite';
 import { createStudentStudyRoomApi } from '@/features/study-rooms/api/room.api.student';
 import { useSession } from '@/providers/session/session-context';
 import { Skeleton } from '@/shared/components/loading';
@@ -19,7 +21,6 @@ import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { Button } from '@/shared/components/ui/button';
 import { PRIVATE, PUBLIC } from '@/shared/constants';
 import { toPublicTeacherName } from '@/shared/constants/teacher-brand';
-import { resetFunnelSession } from '@/shared/lib/analytics/funnel';
 import { withTeacherTitle } from '@/shared/lib/teacher-title';
 import { useMemberStore } from '@/store';
 import { useQueryClient } from '@tanstack/react-query';
@@ -69,6 +70,13 @@ export const StudyRoomInvite = ({ token }: { token: string }) => {
   const [loginOpen, setLoginOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
 
+  // 초대장에서 참여하기를 눌러 카카오를 다녀온 사람만, 돌아와서 한 번 참여한다.
+  // 표시는 참여할 수 있게 된 때에 꺼낸다. 그 전에 화면이 새로 읽혀도(새 배포) 잃지 않는다.
+  useEffect(() => {
+    if (!data || status === 'loading') return;
+    if (takeJoinOnReturn(token) && member?.role === 'ROLE_STUDENT') void join();
+  }, [data, status, token, member, join]);
+
   /** 선생님 계정 등에서 나와 같은 초대장을 비회원으로 다시 연다. */
   const logoutHere = async () => {
     setLeaving(true);
@@ -82,7 +90,7 @@ export const StudyRoomInvite = ({ token }: { token: string }) => {
       return;
     }
     useMemberStore.getState().clearMember();
-    resetFunnelSession();
+    clearSessionLeftovers();
     queryClient.clear();
     window.location.reload();
   };
@@ -299,6 +307,7 @@ export const StudyRoomInvite = ({ token }: { token: string }) => {
       </div>
       <InviteLoginDialog
         isOpen={loginOpen && !member}
+        inviteToken={token}
         onClose={() => setLoginOpen(false)}
       />
     </InviteColumn>

@@ -3,12 +3,22 @@
  * 선생님 초대 토큰은 카카오로 가는 주소(state)에 싣지 않는다. 밖의 서버와 접속 기록에 남기 때문이다.
  * 돌아오는 주소는 토큰이 없는 INVITE_RETURN_PATH 하나다.
  */
-export type PendingInvite = { kind: 'teacher' | 'study-room'; token: string };
+export type PendingInvite = {
+  kind: 'teacher' | 'study-room';
+  token: string;
+  /** 초대장에서 참여하기를 눌러 카카오로 간 경우. 돌아온 초대장이 한 번 참여한다. */
+  join?: boolean;
+};
 
 export const INVITE_RETURN_PATH = '/invite-return';
+/** 수업 초대에서 떠난 길. 적어 둔 초대를 잃어도 가입 화면이 학생 초대였음을 안다. */
+export const CLASS_INVITE_RETURN_PATH = `${INVITE_RETURN_PATH}?kind=class`;
 
 const KEY = 'odok:pending-invite';
+const JOIN_KEY = 'odok:join-on-return';
 const VALID_MS = 30 * 60 * 1000;
+// 돌아온 직후에만 쓴다. 초대장이 못 뜬 채 남은 표시가 뒤에 온 사람을 참여시키지 않게.
+const JOIN_VALID_MS = 2 * 60 * 1000;
 
 export const savePendingInvite = (invite: PendingInvite) => {
   try {
@@ -25,7 +35,7 @@ export const readPendingInvite = (): PendingInvite | null => {
   try {
     const raw = window.sessionStorage.getItem(KEY);
     if (!raw) return null;
-    const { kind, token, savedAt } = JSON.parse(raw);
+    const { kind, token, join, savedAt } = JSON.parse(raw);
     if (
       (kind !== 'teacher' && kind !== 'study-room') ||
       typeof token !== 'string' ||
@@ -34,7 +44,7 @@ export const readPendingInvite = (): PendingInvite | null => {
     ) {
       return null;
     }
-    return { kind, token };
+    return join === true ? { kind, token, join } : { kind, token };
   } catch {
     return null;
   }
@@ -43,8 +53,34 @@ export const readPendingInvite = (): PendingInvite | null => {
 export const clearPendingInvite = () => {
   try {
     window.sessionStorage.removeItem(KEY);
+    window.sessionStorage.removeItem(JOIN_KEY);
   } catch {
     // 못 지워도 유효 시간이 지나면 읽지 않는다.
+  }
+};
+
+/** 돌아온 화면에 "이 초대장은 한 번 참여한다"를 넘긴다. */
+export const markJoinOnReturn = (token: string) => {
+  try {
+    window.sessionStorage.setItem(
+      JOIN_KEY,
+      JSON.stringify({ token, at: Date.now() })
+    );
+  } catch {
+    // 못 적으면 참여하기를 직접 누른다.
+  }
+};
+
+/** 한 번 꺼내면 지운다. 다른 초대장의 표시는 버린다. */
+export const takeJoinOnReturn = (token: string) => {
+  try {
+    const raw = window.sessionStorage.getItem(JOIN_KEY);
+    if (!raw) return false;
+    window.sessionStorage.removeItem(JOIN_KEY);
+    const marked = JSON.parse(raw);
+    return marked.token === token && Date.now() - marked.at < JOIN_VALID_MS;
+  } catch {
+    return false;
   }
 };
 

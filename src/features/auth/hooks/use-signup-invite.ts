@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { teacherInviteRepository } from '@/entities/teacher-invite';
 import { useInvitation } from '@/features/invite/hooks/use-invitation';
 import {
+  CLASS_INVITE_RETURN_PATH,
   INVITE_RETURN_PATH,
   clearPendingInvite,
   pendingInvitePath,
@@ -17,18 +18,24 @@ import { useQuery } from '@tanstack/react-query';
  * 수업 링크는 주소의 token, 학생이 보낸 선생님 초대는 돌아갈 곳이 INVITE_RETURN_PATH 일 때 적어 둔 토큰이다.
  */
 export const useSignupInvite = (
-  studyRoomToken: string | null,
+  urlRoomToken: string | null,
   returnPath: string | null
 ) => {
-  const returning = returnPath === INVITE_RETURN_PATH;
+  const classReturn = returnPath === CLASS_INVITE_RETURN_PATH;
+  const returning = classReturn || returnPath === INVITE_RETURN_PATH;
   const [teacherToken, setTeacherToken] = useState<string | null>(null);
   // 다른 브라우저, 30분 경과, 저장소 차단이면 적어 둔 초대가 없다. 그래도 선생님 초대를 타고 온 것은 주소로 안다.
   const [lost, setLost] = useState(false);
+  const [pendingRoomToken, setPendingRoomToken] = useState<string | null>(null);
   useEffect(() => {
+    const kind = classReturn ? 'study-room' : 'teacher';
     const pending = returning ? readPendingInvite() : null;
-    setTeacherToken(pending?.kind === 'teacher' ? pending.token : null);
-    setLost(returning && !pending);
-  }, [returning]);
+    const token = pending?.kind === kind ? pending.token : null;
+    setTeacherToken(classReturn ? null : token);
+    setPendingRoomToken(classReturn ? token : null);
+    setLost(returning && !token);
+  }, [returning, classReturn]);
+  const studyRoomToken = urlRoomToken ?? pendingRoomToken;
 
   const room = useInvitation(studyRoomToken);
   const teacherInvite = useQuery({
@@ -44,11 +51,12 @@ export const useSignupInvite = (
     : null;
 
   /** 초대가 정하는 유형. 다른 유형을 골라도 가입은 막지 않는다. */
-  const expectedRole = studyRoomToken
-    ? ('ROLE_STUDENT' as const)
-    : teacherToken || lost
-      ? ('ROLE_TEACHER' as const)
-      : null;
+  const expectedRole =
+    studyRoomToken || classReturn
+      ? ('ROLE_STUDENT' as const)
+      : teacherToken || lost
+        ? ('ROLE_TEACHER' as const)
+        : null;
 
   return {
     expectedRole,

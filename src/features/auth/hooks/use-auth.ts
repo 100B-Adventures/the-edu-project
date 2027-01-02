@@ -1,18 +1,15 @@
 import { useRouter } from 'next/navigation';
 
 import { getCurrentMemberOptions, repository } from '@/entities/member';
+import { clearSessionLeftovers } from '@/features/auth/lib/clear-session-leftovers';
 import {
   resolveLoginDestination,
   resolveRoleDestination,
 } from '@/features/auth/lib/redirect';
 import { LoginBody } from '@/features/auth/types';
-import { clearPendingInvite } from '@/features/invite/lib/pending-invite';
-import { discardOwnedLevelDevice } from '@/features/mvp-h-slice3/model/level-device';
-import { forgetJustConnected } from '@/features/study-room-join/model/just-connected';
 import { useSession } from '@/providers/session/session-context';
 import { api } from '@/shared/api';
 import { trackAuthLoginSuccess } from '@/shared/lib/analytics';
-import { resetFunnelSession } from '@/shared/lib/analytics/funnel';
 import { isMvpHShellEnabled } from '@/shared/lib/mvp-h-slice';
 import { useMemberStore } from '@/store';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -66,10 +63,7 @@ export const useLogout = () => {
     // 요청 성공/실패와 무관하게 상태 정리
     onSuccess: async () => {
       clearMember();
-      resetFunnelSession();
-      clearPendingInvite();
-      forgetJustConnected();
-      discardOwnedLevelDevice();
+      clearSessionLeftovers();
       queryClient.clear();
       router.replace('/');
     },

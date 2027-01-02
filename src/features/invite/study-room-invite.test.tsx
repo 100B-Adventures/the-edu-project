@@ -45,9 +45,6 @@ vi.mock('@/store', () => ({
 vi.mock('@/shared/components/ui/bottom-toast', () => ({
   showBottomToast: mocks.toast,
 }));
-vi.mock('@/features/auth/components/social-login-button', () => ({
-  default: ({ label }: { label: string }) => <a href="#kakao">{label}</a>,
-}));
 vi.mock('@/shared/lib/mvp-h-slice', () => ({
   isMvpHSliceEnabled: () => true,
   isMvpHShellEnabled: () => true,
@@ -88,7 +85,7 @@ const deferred = <T,>() => {
   });
   return { promise, resolve };
 };
-const JOINED = { studyRoomResponse: { id: 7 } };
+const JOINED = { studyRoomResponse: { id: 7, teacherName: '김도윤' } };
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -134,8 +131,13 @@ describe('초대장의 상태', () => {
       screen.getByRole('dialog', { name: '카카오로 이어서 참여해요' })
     ).toBeInTheDocument();
     expect(screen.getByText('카카오로 계속하기')).toBeInTheDocument();
-    // 시안: 로그인 창은 카카오 단추 하나. 이메일 로그인은 여기 두지 않는다.
-    expect(screen.queryByText(/이메일/)).toBeNull();
+    // 새 가입은 카카오만. 기존 이메일 회원의 길은 작은 링크 하나로 남긴다.
+    expect(
+      screen.getByRole('link', { name: '기존 이메일 회원 로그인' })
+    ).toHaveAttribute(
+      'href',
+      '/login?email=1&redirect=%2Finvite-return%3Fkind%3Dclass'
+    );
     expect(mocks.accept).not.toHaveBeenCalled();
     await press('닫기');
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -280,6 +282,22 @@ describe('초대장의 상태', () => {
     expect(mocks.clearMember).not.toHaveBeenCalled();
   });
 
+  it('INV-V-ROLE-CLEAN 로그아웃하고 학생으로 열면 앞 회원의 연결 안내와 초대를 지운다', async () => {
+    mocks.session = {
+      status: 'authenticated',
+      member: { ...STUDENT, role: 'ROLE_TEACHER' },
+    };
+    mocks.logout.mockResolvedValue(undefined);
+    window.sessionStorage.setItem('odokgong.just-connected', '{}');
+    window.sessionStorage.setItem('odok:pending-invite', '{}');
+    open();
+    await screen.findByRole('button', { name: '로그아웃하고 학생으로 열기' });
+    await press('로그아웃하고 학생으로 열기');
+    expect(window.sessionStorage.getItem('odokgong.just-connected')).toBeNull();
+    expect(window.sessionStorage.getItem('odok:pending-invite')).toBeNull();
+    expect(mocks.clearMember).toHaveBeenCalled();
+  });
+
   it('INV-V-NO 거절하기는 연결하지 않고 그대로 머문다', async () => {
     open();
     await screen.findByRole('button', { name: '거절하기' });
@@ -329,7 +347,9 @@ describe('초대장의 상태', () => {
     view.again();
     await act(async () => response.resolve(JOINED));
     expect(mocks.replace).not.toHaveBeenCalled();
-    mocks.accept.mockResolvedValue({ studyRoomResponse: { id: 9 } });
+    mocks.accept.mockResolvedValue({
+      studyRoomResponse: { id: 9, teacherName: '김도윤' },
+    });
     await press('참여하기');
     expect(mocks.replace).toHaveBeenCalledWith('/study-rooms/9/lesson');
   });

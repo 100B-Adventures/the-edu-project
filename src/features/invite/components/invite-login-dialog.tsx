@@ -1,24 +1,24 @@
+import Link from 'next/link';
+
 import SocialLoginButton from '@/features/auth/components/social-login-button';
+import {
+  CLASS_INVITE_RETURN_PATH,
+  savePendingInvite,
+} from '@/features/invite/lib/pending-invite';
 import { Dialog } from '@/shared/components/ui';
 import { Button } from '@/shared/components/ui/button';
+import { PUBLIC } from '@/shared/constants';
 import { XIcon } from 'lucide-react';
-
-/**
- * 초대장이 카카오 단추를 쓰는 값은 여기 한 곳이다. 지금 주소의 ?token= 으로 이어진다.
- * label 은 단추에 그 속성이 들어오면(가입 흐름 브랜치) 바로 쓰인다.
- */
-const KAKAO_BUTTON = {
-  variant: 'text' as const,
-  label: '카카오로 계속하기',
-};
 
 /** 비회원의 참여하기: 카카오로 이어서 참여해요(시안 3.1.12 invite.html #v=login). */
 export const InviteLoginDialog = ({
   isOpen,
   onClose,
+  inviteToken,
 }: {
   isOpen: boolean;
   onClose: () => void;
+  inviteToken: string;
 }) => (
   <Dialog
     isOpen={isOpen}
@@ -51,7 +51,21 @@ export const InviteLoginDialog = ({
         <Dialog.Description className="font-body2-normal text-gray-11">
           로그인하거나 가입하면 이 수업에 바로 연결돼요.
         </Dialog.Description>
-        <SocialLoginButton {...KAKAO_BUTTON} />
+        <SocialLoginButton
+          variant="text"
+          label="카카오로 계속하기"
+          invite={{ kind: 'study-room', token: inviteToken, join: true }}
+        />
+        {/* 새 가입은 카카오만이다. 이미 이메일로 가입한 회원의 길(선생님 초대 화면과 같은 링크). */}
+        <Link
+          className="text-gray-11 font-label-normal min-h-touch-min flex items-center justify-center underline"
+          href={`${PUBLIC.CORE.LOGIN}?email=1&redirect=${encodeURIComponent(CLASS_INVITE_RETURN_PATH)}`}
+          onClick={() =>
+            savePendingInvite({ kind: 'study-room', token: inviteToken })
+          }
+        >
+          기존 이메일 회원 로그인
+        </Link>
       </div>
     </Dialog.Content>
   </Dialog>

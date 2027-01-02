@@ -70,12 +70,53 @@ describe('초대를 다녀오는 카카오 로그인', () => {
     expect(link().getAttribute('href')).not.toContain('secret-t');
   });
 
-  it('카카오 오류로 돌아오면 수업 링크 토큰을 다시 싣는다', () => {
-    savePendingInvite({ kind: 'study-room', token: 'room-1' });
+  const CLASS_STATE = 'from:%2Finvite-return%3Fkind%3Dclass';
+
+  it('KKO-URL 초대장 단추는 토큰을 싣지 않고, 누를 때 "돌아오면 참여"를 적는다', () => {
+    query = 'token=room-1';
+    render(
+      <SocialLoginButton
+        variant="text"
+        invite={{ kind: 'study-room', token: 'room-1', join: true }}
+      />
+    );
+
+    expect(link().getAttribute('href')).not.toContain('room-1');
+    expect(state()).toBe(CLASS_STATE);
+    fireEvent.click(link());
+    expect(readPendingInvite()).toEqual({
+      kind: 'study-room',
+      token: 'room-1',
+      join: true,
+    });
+  });
+
+  it('KKO-LOGIN /login?token= 에서 눌러도 토큰을 싣지 않고 자동 참여를 적지 않는다', () => {
+    savePendingInvite({ kind: 'study-room', token: 'other', join: true });
+    query = 'token=room-1';
+    render(<SocialLoginButton variant="text" />);
+
+    expect(link().getAttribute('href')).not.toContain('room-1');
+    expect(state()).toBe(CLASS_STATE);
+    fireEvent.click(link());
+    expect(readPendingInvite()).toEqual({
+      kind: 'study-room',
+      token: 'room-1',
+    });
+  });
+
+  it('KKO-FAIL 카카오 오류로 돌아오면 토큰 없이 돌아갈 곳만 싣고, 자동 참여 표시는 지운다', () => {
+    savePendingInvite({ kind: 'study-room', token: 'room-1', join: true });
     query = 'error=kakao_failed';
     render(<SocialLoginButton variant="text" />);
 
-    expect(state()).toBe('inviteToken:room-1');
+    expect(link().getAttribute('href')).not.toContain('room-1');
+    expect(state()).toBe(CLASS_STATE);
+    fireEvent.click(link());
+    expect(readPendingInvite()).toEqual({
+      kind: 'study-room',
+      token: 'room-1',
+    });
   });
 
   it('오류 없이 연 로그인 화면은 적어 둔 초대를 쓰지 않는다', () => {

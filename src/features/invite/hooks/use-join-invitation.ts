@@ -3,7 +3,9 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { studyRoomsQueryKey } from '@/entities/study-room/infrastructure/room.keys';
+import { rememberJustConnected } from '@/features/study-room-join/model/just-connected';
 import { PRIVATE } from '@/shared/constants';
+import { toPublicTeacherName } from '@/shared/constants/teacher-brand';
 import { isMvpHSliceEnabled } from '@/shared/lib/mvp-h-slice';
 import { useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
@@ -72,6 +74,12 @@ export const useJoinInvitation = (
         ownNotice: true,
       });
       if (stale()) return;
+      // 받은 요청 화면과 같이, 수업 화면에서 "○○ 선생님과 연결됐어요"를 한 번 보인다.
+      rememberJustConnected({
+        memberId,
+        studyRoomId: data.studyRoomResponse.id,
+        teacherName: toPublicTeacherName(data.studyRoomResponse.teacherName),
+      });
       void queryClient.invalidateQueries({ queryKey: studyRoomsQueryKey.all });
       router.replace(lessonPathOf(data.studyRoomResponse.id));
     } catch (error) {
