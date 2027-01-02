@@ -11,6 +11,7 @@ import {
 import { InviteParamOpener } from '@/features/study-rooms/components/student-invitation/invite-param-opener';
 import { useStudentInvite } from '@/features/study-rooms/components/student-invitation/use-student-invite';
 import { PageLayout } from '@/layout';
+import { PageSkeleton } from '@/shared/components/loading';
 import { Button as UnstyledButton } from '@/shared/components/ui/button';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib';
@@ -123,7 +124,7 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
       className={cn(
         'border-gray-3 min-h-control-sm rounded-button border px-3 text-xs',
         isMvpHShellEnabled()
-          ? 'shell:w-44 shell:flex-none min-w-32 flex-1'
+          ? 'shell:w-44 shell:flex-initial shell:min-w-0 min-w-32 flex-1'
           : 'min-w-45 flex-1'
       )}
       data-testid="teacher-rooms-search"
@@ -212,7 +213,7 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
                 </UnstyledButton>
               ))}
             </div>
-            <div className="gap-content-gap shell:order-2 shell:ml-auto shell:basis-auto max-shell:min-w-0 order-3 flex basis-full flex-wrap items-center pb-1">
+            <div className="gap-content-gap shell:order-2 shell:ml-auto shell:flex-1 shell:basis-0 shell:flex-nowrap shell:justify-end max-shell:min-w-0 order-3 flex basis-full flex-wrap items-center pb-1">
               {searchInput}
               <Link
                 href="/study-rooms/new"
@@ -311,9 +312,7 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
           </div>
         )}
         {isPending ? (
-          <div className="border-gray-3 py-empty-pad-y px-empty-pad-x rounded-card border bg-white text-center text-sm">
-            수업을 불러오는 중입니다.
-          </div>
+          <PageSkeleton testId="teacher-rooms-loading" />
         ) : isError ? (
           <section
             className="border-system-warning bg-system-warning-alt rounded-card border p-6"

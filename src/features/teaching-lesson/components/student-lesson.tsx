@@ -7,6 +7,7 @@ import Link from 'next/link';
 
 import type { NoteDetail } from '@/entities/study-note';
 import { useOfficeSummaryQuery } from '@/features/app-shell/hooks/use-shell-queries';
+import { useShellHeading } from '@/features/app-shell/model/shell-heading';
 import {
   useGetStudentNoteDetail,
   useGetStudentNotesList,
@@ -26,6 +27,7 @@ import { Skeleton } from '@/shared/components/loading';
 import { Button, EmptyState, showBottomToast } from '@/shared/components/ui';
 import { PRIVATE } from '@/shared/constants';
 import { cn } from '@/shared/lib';
+import { isMvpHShellEnabled } from '@/shared/lib/mvp-h-slice';
 import { withTeacherTitle } from '@/shared/lib/teacher-title';
 import { Camera, ChevronRight, Link2, PenLine, Repeat } from 'lucide-react';
 
@@ -301,6 +303,13 @@ export const StudentLesson = ({ studyRoomId }: StudentLessonProps) => {
   const studentName = useSession().member?.name ?? null;
   const teacherName = useOfficeSummaryQuery(studyRoomId).data?.teacherName;
   const roomName = useStudentStudyRoomDetailQuery(studyRoomId).data?.name;
+  // 시안 t-lesson: 상단 바에 수업 이름과 선생님 이름. 앱 틀이 없으면 본문 머리가 계속 말한다.
+  const shell = isMvpHShellEnabled();
+  useShellHeading(
+    shell ? roomName : undefined,
+    teacherName ? withTeacherTitle(teacherName) : undefined
+  );
+  const headingInBar = shell && Boolean(roomName);
   const info = useLessonInfoQuery(studyRoomId);
   const notes = useGetStudentNotesList({
     studyRoomId,
@@ -352,30 +361,35 @@ export const StudentLesson = ({ studyRoomId }: StudentLessonProps) => {
         className="gap-content-gap flex flex-wrap items-center"
       >
         {/* 시안 day-room 1:1 머리(.rhd): 방 그림 · 수업 이름 · 선생님 칩 · 학생 칩 · 카톡으로 공유 */}
-        <OdokImage
-          src={ODOK_ASSETS.illust.studyRoom}
-          alt=""
-          className="rounded-card size-14 shrink-0 object-cover"
-        />
-        {/* 시안 3.1.12 t.lesson 의 제목은 수업 이름이다. 읽는 동안과 읽지 못하면 '스터디룸'. */}
-        <h1
-          className="font-headline1-heading text-text-main min-w-0 [overflow-wrap:anywhere] break-keep"
-          data-clarity-mask="True"
-        >
-          {roomName ?? '스터디룸'}
-        </h1>
-        {teacherName && (
-          <span
-            data-testid="lesson-head-teacher"
-            className="bg-gray-1 font-body2-heading text-text-main inline-flex items-center gap-2 rounded-full py-1 pr-3 pl-1"
-          >
+        {/* 상단 바가 수업 이름·선생님을 말하면(시안 t-lesson) 본문에는 겹쳐 그리지 않는다. */}
+        {!headingInBar && (
+          <>
             <OdokImage
-              src={ODOK_ASSETS.icon.profileTeacher}
+              src={ODOK_ASSETS.illust.studyRoom}
               alt=""
-              className="size-8 rounded-full object-cover"
+              className="rounded-card size-14 shrink-0 object-cover"
             />
-            {withTeacherTitle(teacherName)}
-          </span>
+            {/* 시안 3.1.12 t.lesson 의 제목은 수업 이름이다. 읽는 동안과 읽지 못하면 '스터디룸'. */}
+            <h1
+              className="font-headline1-heading text-text-main min-w-0 [overflow-wrap:anywhere] break-keep"
+              data-clarity-mask="True"
+            >
+              {roomName ?? '스터디룸'}
+            </h1>
+            {teacherName && (
+              <span
+                data-testid="lesson-head-teacher"
+                className="bg-gray-1 font-body2-heading text-text-main inline-flex items-center gap-2 rounded-full py-1 pr-3 pl-1"
+              >
+                <OdokImage
+                  src={ODOK_ASSETS.icon.profileTeacher}
+                  alt=""
+                  className="size-8 rounded-full object-cover"
+                />
+                {withTeacherTitle(teacherName)}
+              </span>
+            )}
+          </>
         )}
         {studentName && (
           <span
@@ -436,8 +450,15 @@ export const StudentLesson = ({ studyRoomId }: StudentLessonProps) => {
           ) : noteRows.length === 0 ? (
             <EmptyState
               icon={<Camera aria-hidden />}
-              title="아직 수업노트가 없어요"
-              description="첫 수업 뒤 선생님이 판서·같이 푼 문제를 올려요"
+              title="아직 올라온 수업노트가 없어요"
+              description="선생님이 올리면 여기서 풀어요. 먼저 막힌 문제를 물어볼 수 있어요."
+              action={
+                <Button asChild>
+                  <Link href={PRIVATE.QUESTIONS.CREATE(studyRoomId)}>
+                    질문 남기기
+                  </Link>
+                </Button>
+              }
             />
           ) : (
             <ol className="gap-block-gap before:bg-gray-3 relative flex flex-col before:absolute before:top-5 before:bottom-5 before:left-7 before:w-0.5 before:content-[''] lg:before:left-12">

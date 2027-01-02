@@ -1,3 +1,4 @@
+import { useShellHeadingValue } from '@/features/app-shell/model/shell-heading';
 import { LessonPage } from '@/features/teaching-lesson/components/lesson-page';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -11,6 +12,9 @@ const mocks = vi.hoisted(() => ({
   post: vi.fn(),
   push: vi.fn(),
   role: { role: 'ROLE_STUDENT' as string, isLoading: false },
+  studentNotes: [
+    { id: 7, title: '등차수열', taughtAt: '2026-11-20T10:00:00' },
+  ] as object[],
 }));
 
 vi.mock('@/shared/api', () => ({
@@ -65,9 +69,7 @@ vi.mock('@/features/study-notes/hooks', () => ({
   }),
   useGetStudentNotesList: () => ({
     isPending: false,
-    data: {
-      content: [{ id: 7, title: '등차수열', taughtAt: '2026-11-20T10:00:00' }],
-    },
+    data: { content: mocks.studentNotes },
   }),
   useGetTeacherNotesList: () => ({
     isPending: false,
@@ -136,6 +138,71 @@ describe('시험 항목 S22 1:1 수업 화면', () => {
     expect(
       await screen.findByRole('heading', { level: 1, name: '고2 대수 화목반' })
     ).toBeInTheDocument();
+  });
+
+  it('D4 수업노트가 없는 학생에게 시안 글과 질문 남기기를 보인다', async () => {
+    const before = mocks.studentNotes;
+    mocks.studentNotes = [];
+    renderWithQuery(<LessonPage studyRoomId={4} />);
+    expect(
+      await screen.findByText('아직 올라온 수업노트가 없어요')
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        '선생님이 올리면 여기서 풀어요. 먼저 막힌 문제를 물어볼 수 있어요.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '질문 남기기' })).toHaveAttribute(
+      'href',
+      '/study-rooms/4/qna/new'
+    );
+    mocks.studentNotes = before;
+  });
+
+  it('D5 앱 틀에서는 수업 이름과 선생님을 상단 바에 올리고 본문에는 겹치지 않는다', async () => {
+    vi.stubEnv('NEXT_PUBLIC_MVPH_SHELL', 'on');
+    const before = mocks.get.getMockImplementation()!;
+    mocks.get.mockImplementation((url: string) =>
+      url.endsWith('/student/study-rooms/4')
+        ? Promise.resolve({ data: { id: 4, name: '고2 대수 화목반' } })
+        : url.endsWith('/common/study-rooms/4/office-summary')
+          ? Promise.resolve({
+              status: 200,
+              message: 'ok',
+              data: {
+                roomName: '고2 대수 화목반',
+                teacherName: '김도윤',
+                memberCounts: { teacher: 1, student: 1 },
+                noteCount: 1,
+                lectureCount: 0,
+              },
+            })
+          : before(url)
+    );
+    const Bar = () => {
+      const heading = useShellHeadingValue();
+      return (
+        <p data-testid="bar">
+          {heading?.title}|{heading?.sub}
+        </p>
+      );
+    };
+    renderWithQuery(
+      <>
+        <Bar />
+        <LessonPage studyRoomId={4} />
+      </>
+    );
+    await waitFor(() =>
+      expect(screen.getByTestId('bar')).toHaveTextContent(
+        /고2 대수 화목반\|.+선생님/
+      )
+    );
+    expect(
+      screen.queryByRole('heading', { level: 1, name: '고2 대수 화목반' })
+    ).not.toBeInTheDocument();
+    expect(screen.queryByTestId('lesson-head-teacher')).not.toBeInTheDocument();
+    vi.unstubAllEnvs();
   });
 
   it('S22-1 학생은 수업 정보와 수업노트에 붙은 문제를 같이 푼 문제로 본다', async () => {
