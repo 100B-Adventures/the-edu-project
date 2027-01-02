@@ -192,3 +192,15 @@ describe('하단 알림 (PR-3 사진 알림 결함)', () => {
     }
   }, 15000);
 });
+
+describe('알림 글 줄바꿈', () => {
+  it('TC-320-T3 낱말 가운데에서 끊지 않고, 긴 낱말만 넘치지 않게 끊는다', async () => {
+    render(<Host />);
+    act(() => showBottomToast('선생님에게 보내 주세요'));
+
+    expect(await screen.findByText('선생님에게 보내 주세요')).toHaveClass(
+      'break-keep',
+      'break-words'
+    );
+  });
+});

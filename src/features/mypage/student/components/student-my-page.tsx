@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useId, useState } from 'react';
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -54,7 +54,8 @@ import { StudentTeacherLinkSection } from './student-teacher-link-section';
 const NOTIFICATION_ROWS: Array<{
   category: NotificationCategory;
   label: string;
-  description: string;
+  description?: string;
+  preparing?: boolean;
 }> = [
   {
     category: 'PIN_ADDED',
@@ -64,7 +65,7 @@ const NOTIFICATION_ROWS: Array<{
   {
     category: 'TODAY_TASK',
     label: '오늘 할 일',
-    description: '오늘 해야 할 학습이 남아 있으면 알려드려요.',
+    preparing: true,
   },
   {
     category: 'COMMUNITY_COMMENT',
@@ -311,9 +312,7 @@ const NotificationSettings = () => {
         <Card.Title>알림</Card.Title>
       </Card.Header>
       <Card.Content>
-        <div className="border-gray-3 border-b">
-          <AlimtalkConsentRow role="ROLE_STUDENT" />
-        </div>
+        <AlimtalkConsentRow role="ROLE_STUDENT" />
         {notificationSettings.isError ? (
           <div className="border-system-warning bg-system-warning-alt rounded-row p-card-pad my-2 border">
             <p className="text-system-warning-text text-sm font-bold">
@@ -329,28 +328,41 @@ const NotificationSettings = () => {
             </Button>
           </div>
         ) : (
-          NOTIFICATION_ROWS.map((row) => (
-            <SettingRow
-              key={row.category}
-              look="ink"
-              label={row.label}
-              description={row.description}
-              checked={isNotificationOn(
-                notificationSettings.data,
-                row.category
-              )}
-              // 전체가 꺼진 상태의 두 요청이 겹치면 뒤 요청이 앞에서 켠 것을 끄므로 저장 중엔 모두 잠근다.
-              disabled={
-                notificationSettings.isLoading || updateNotification.isPending
-              }
-              onCheckedChange={(checked) =>
-                updateNotification.mutate({
-                  category: row.category,
-                  enabled: checked,
-                })
-              }
-            />
-          ))
+          NOTIFICATION_ROWS.map((row) =>
+            row.preparing ? (
+              // 아직 보내는 일이 없는 알림(D-197). 저장된 값은 건드리지 않고 꺼진 모습으로만 둔다.
+              <SettingRow
+                key={row.category}
+                look="ink"
+                label={row.label}
+                description="준비 중이에요"
+                checked={false}
+                disabled
+                onCheckedChange={() => {}}
+              />
+            ) : (
+              <SettingRow
+                key={row.category}
+                look="ink"
+                label={row.label}
+                description={row.description ?? ''}
+                checked={isNotificationOn(
+                  notificationSettings.data,
+                  row.category
+                )}
+                // 전체가 꺼진 상태의 두 요청이 겹치면 뒤 요청이 앞에서 켠 것을 끄므로 저장 중엔 모두 잠근다.
+                disabled={
+                  notificationSettings.isLoading || updateNotification.isPending
+                }
+                onCheckedChange={(checked) =>
+                  updateNotification.mutate({
+                    category: row.category,
+                    enabled: checked,
+                  })
+                }
+              />
+            )
+          )
         )}
       </Card.Content>
     </Card>
@@ -409,24 +421,33 @@ const SettingRow = ({
   checked: boolean;
   disabled: boolean;
   onCheckedChange: (checked: boolean) => void;
-}) => (
-  <div className="border-gray-3 min-h-row-min gap-content-gap flex items-center border-t py-3 first:border-t-0">
-    <span className="min-w-0 flex-1">
-      <b className="text-gray-12 block text-sm">{label}</b>
-      <small className="text-gray-8 text-ui-choice block">{description}</small>
-    </span>
-    <label className="min-h-touch-min min-w-touch-min flex shrink-0 items-center justify-end">
-      <span className="sr-only">{label}</span>
-      <Toggle
-        look={look}
-        checked={checked}
-        disabled={disabled}
-        onCheckedChange={onCheckedChange}
-        aria-label={`${label} ${checked ? '켜짐' : '꺼짐'}`}
-      />
-    </label>
-  </div>
-);
+}) => {
+  const descriptionId = useId();
+  return (
+    <div className="border-gray-3 min-h-row-min gap-content-gap flex items-center border-t py-3 first:border-t-0">
+      <span className="min-w-0 flex-1">
+        <b className="text-gray-12 block text-sm">{label}</b>
+        <small
+          id={descriptionId}
+          className="text-gray-8 text-ui-choice block"
+        >
+          {description}
+        </small>
+      </span>
+      <label className="min-h-touch-min min-w-touch-min flex shrink-0 items-center justify-end">
+        <span className="sr-only">{label}</span>
+        <Toggle
+          look={look}
+          checked={checked}
+          disabled={disabled}
+          onCheckedChange={onCheckedChange}
+          aria-label={`${label} ${checked ? '켜짐' : '꺼짐'}`}
+          aria-describedby={descriptionId}
+        />
+      </label>
+    </div>
+  );
+};
 
 const InlineRetry = ({
   message,

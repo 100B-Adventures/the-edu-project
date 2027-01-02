@@ -15,6 +15,7 @@ const mocks = vi.hoisted(() => ({
   rooms: [] as { id: number; name: string }[],
   toast: vi.fn(),
   write: vi.fn(),
+  setAlarm: vi.fn(),
 }));
 vi.mock('@/entities/teacher-invite', () => ({
   teacherInviteRepository: {
@@ -61,7 +62,7 @@ vi.mock('@/features/mypage/common/hooks/student/use-basic-info', () => ({
 }));
 vi.mock('@/features/settings/hooks/use-notification', () => ({
   useNotificationSettings: () => ({ data: [] }),
-  useUpdateNotificationSetting: () => ({ mutate: vi.fn() }),
+  useUpdateNotificationSetting: () => ({ mutate: mocks.setAlarm }),
 }));
 vi.mock('@/features/alimtalk-consent/components/alimtalk-consent-row', () => ({
   AlimtalkConsentRow: () => null,
@@ -322,5 +323,31 @@ describe('칸의 순서', () => {
           Node.DOCUMENT_POSITION_FOLLOWING
       ).toBeTruthy();
     });
+  });
+});
+
+describe('알림 칸', () => {
+  it('ME-09 거절: 아직 보내지 않는 "오늘 할 일"은 꺼진 채 누를 수 없고 이유를 읽어 준다', () => {
+    open();
+
+    const today = screen.getByRole('switch', { name: '오늘 할 일 꺼짐' });
+    expect(today).toBeDisabled();
+    expect(today).toHaveAccessibleDescription('준비 중이에요');
+    fireEvent.click(today);
+    expect(mocks.setAlarm).not.toHaveBeenCalled();
+    expect(
+      screen.getByRole('switch', { name: /선생님 핀/ })
+    ).not.toBeDisabled();
+  });
+
+  it('ME-10 카카오톡 줄 아래 구분선은 한 겹이다', () => {
+    open();
+
+    // 다음 줄이 위쪽 선을 가지므로 카카오톡 줄을 감싼 칸은 아래 선을 두지 않는다.
+    expect(
+      screen
+        .getByTestId('student-notification-settings')
+        .querySelector('.border-b')
+    ).toBeNull();
   });
 });

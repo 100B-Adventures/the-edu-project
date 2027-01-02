@@ -131,7 +131,7 @@ export const BottomToastContent = ({
       className="bg-text-main shadow-odok-2 tablet:max-w-160 tablet:gap-2 pointer-events-none flex w-max max-w-[min(20.5rem,calc(100vw-2rem))] items-center gap-1 rounded-xl px-4 py-3"
     >
       <p
-        className="flex-1 text-[0.90625rem] leading-normal font-bold text-white"
+        className="min-w-0 flex-1 text-[0.90625rem] leading-normal font-bold break-words break-keep text-white"
         data-clarity-mask={sensitive || undefined}
       >
         {message}
