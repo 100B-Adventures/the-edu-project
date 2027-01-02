@@ -155,6 +155,8 @@ export const resolveDashboardFromRedirect = (
   from?: string | null
 ): string | null => {
   if (!from) return null;
+  // 주소에서 읽은 값은 이미 한 번 풀려 있다. '/' 로 시작하면 더 풀지 않는다(경로 안의 %25 가 깨진다).
+  if (from.startsWith('/')) return sanitizeRedirect(from);
   let decoded: string;
   try {
     decoded = decodeURIComponent(from);

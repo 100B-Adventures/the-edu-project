@@ -26,8 +26,8 @@ export const InviteLoginDialog = ({
       if (!open) onClose();
     }}
   >
-    <Dialog.Content className="w-[min(27.5rem,calc(100%-2.5rem))] gap-2 rounded-3xl p-0 break-keep">
-      <div className="flex items-center justify-between gap-2 pt-4 pr-4 pl-7">
+    <Dialog.Content className="w-[min(27.5rem,calc(100%-2.5rem))] max-w-none gap-2 rounded-3xl p-0 break-keep">
+      <div className="shell:pt-4 shell:pr-4 shell:pl-7 flex items-center justify-between gap-2 pt-2 pr-2 pl-5">
         <Dialog.Title className="font-headline2-heading text-text-main text-balance">
           카카오로 이어서 참여해요
         </Dialog.Title>
@@ -45,7 +45,7 @@ export const InviteLoginDialog = ({
         </Button>
       </div>
       <div
-        className="px-7 pb-5"
+        className="shell:px-7 px-5 pb-5"
         data-clarity-mask="True"
       >
         <Dialog.Description className="font-body2-normal text-gray-11">

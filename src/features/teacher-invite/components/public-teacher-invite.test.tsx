@@ -235,7 +235,10 @@ describe('수락과 계정', () => {
 
     await press();
     expect(
-      await screen.findByText('관리자에 의해 접근 권한이 회수된 계정입니다.')
+      await screen.findByText('이용이 정지된 계정이에요')
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: '다른 계정으로 로그인' })
     ).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: '수락하기' })).toBeNull();
     expect(mocks.refresh).not.toHaveBeenCalled();

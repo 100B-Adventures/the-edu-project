@@ -15,6 +15,7 @@ import {
 import SocialLoginButton from '@/features/auth/components/social-login-button';
 import { clearSessionLeftovers } from '@/features/auth/lib/clear-session-leftovers';
 import { authService } from '@/features/auth/services/api';
+import { InviteColumn } from '@/features/invite/components/invite-layout';
 import {
   INVITE_RETURN_PATH,
   clearPendingInvite,
@@ -56,12 +57,6 @@ const ROLE_NAMES: Record<string, string> = {
   ROLE_STUDENT: '학생',
   ROLE_PARENT: '보호자',
 };
-
-const Column = ({ children }: { children: ReactNode }) => (
-  <main className="shell:justify-center shell:pb-30 mx-auto flex min-h-[70dvh] w-full max-w-sm flex-col gap-6 px-5 pt-6 pb-16 break-keep">
-    {children}
-  </main>
-);
 
 const Head = ({
   image,
@@ -169,7 +164,7 @@ export const PublicTeacherInvite = ({ token }: { token: string }) => {
 
   if (done) {
     return (
-      <Column>
+      <InviteColumn>
         <div data-testid="teacher-invite-accepted">
           <Head
             image={
@@ -193,26 +188,27 @@ export const PublicTeacherInvite = ({ token }: { token: string }) => {
         >
           <Link href={PRIVATE.ROOM.LESSON(done.studyRoomId)}>수업 열기</Link>
         </Button>
-      </Column>
+      </InviteColumn>
     );
   }
 
   if (revoked) {
     return (
-      <Column>
+      <InviteColumn>
         <Head
           image={picture('/invite/img_invite_fail.png')}
-          title="수락할 수 없어요"
-          lead="관리자에 의해 접근 권한이 회수된 계정입니다."
+          title="이용이 정지된 계정이에요"
+          lead="다른 계정이 있으면 그 계정으로 로그인해 주세요."
         />
         <Button
-          asChild
           size="cta"
           className="w-full"
+          disabled={leaving}
+          onClick={leaveAccount}
         >
-          <Link href={PUBLIC.CORE.INDEX}>오독공 홈으로</Link>
+          다른 계정으로 로그인
         </Button>
-      </Column>
+      </InviteColumn>
     );
   }
 
@@ -228,7 +224,7 @@ export const PublicTeacherInvite = ({ token }: { token: string }) => {
     const content = BLOCKED[blockedCode] ?? BLOCKED.TEACHER_INVITE_NOT_FOUND!;
     const used = blockedCode === 'TEACHER_INVITE_ALREADY_USED';
     return (
-      <Column>
+      <InviteColumn>
         <Head
           image={picture('/invite/img_connection_error.png')}
           title={content.title}
@@ -243,13 +239,13 @@ export const PublicTeacherInvite = ({ token }: { token: string }) => {
             {used ? '로그인하기' : '오독공 홈으로'}
           </Link>
         </Button>
-      </Column>
+      </InviteColumn>
     );
   }
 
   if (preview.isError) {
     return (
-      <Column>
+      <InviteColumn>
         <Head
           image={picture('/invite/img_connection_error.png')}
           title="초대를 불러오지 못했어요"
@@ -262,13 +258,13 @@ export const PublicTeacherInvite = ({ token }: { token: string }) => {
         >
           다시 불러오기
         </Button>
-      </Column>
+      </InviteColumn>
     );
   }
 
   if (!preview.data || status === 'loading') {
     return (
-      <Column>
+      <InviteColumn>
         <div
           aria-hidden
           className="bg-gray-2 rounded-card h-55 animate-pulse"
@@ -279,7 +275,7 @@ export const PublicTeacherInvite = ({ token }: { token: string }) => {
         >
           초대를 불러오는 중이에요
         </p>
-      </Column>
+      </InviteColumn>
     );
   }
 
@@ -287,7 +283,7 @@ export const PublicTeacherInvite = ({ token }: { token: string }) => {
 
   if (signedIn && signedIn.role === 'ROLE_MEMBER') {
     return (
-      <Column>
+      <InviteColumn>
         <Head
           image={picture('/character/img_signup_type02.png', 'size-30')}
           title={`${studentName} 학생이 선생님을 초대했어요`}
@@ -306,7 +302,7 @@ export const PublicTeacherInvite = ({ token }: { token: string }) => {
         >
           프로필 만들기
         </Button>
-      </Column>
+      </InviteColumn>
     );
   }
 
@@ -314,7 +310,7 @@ export const PublicTeacherInvite = ({ token }: { token: string }) => {
     const roleName = ROLE_NAMES[signedIn.role];
     const isStudent = signedIn.role === 'ROLE_STUDENT';
     return (
-      <Column>
+      <InviteColumn>
         <Head
           image={picture('/invite/img_invite_fail.png')}
           title="선생님 계정으로 열어야 해요"
@@ -343,7 +339,7 @@ export const PublicTeacherInvite = ({ token }: { token: string }) => {
             로그아웃하고 다시 열기
           </Button>
         </div>
-      </Column>
+      </InviteColumn>
     );
   }
 
@@ -358,9 +354,10 @@ export const PublicTeacherInvite = ({ token }: { token: string }) => {
   if (signedIn) {
     const pending = accept.isPending && ownResult;
     return (
-      <Column>
+      <InviteColumn>
         {head}
-        <div className="gap-inline-gap grid">
+        {/* 시안 .stack 간격 8px */}
+        <div className="grid gap-2">
           <p className="bg-gray-2 rounded-card gap-content-gap font-label-heading flex items-center px-4 py-3">
             <Image
               src="/character/img_signup_type01.png"
@@ -381,7 +378,8 @@ export const PublicTeacherInvite = ({ token }: { token: string }) => {
           <Button
             variant="key"
             size="cta"
-            className="w-full"
+            // 보내는 동안 주황을 지키고 옅게만 한다(시안 .btn[disabled]).
+            className="disabled:bg-odok-key disabled:border-odok-key w-full disabled:text-white disabled:opacity-55"
             isLoading={pending}
             loadingText="연결하는 중"
             disabled={leaving}
@@ -403,12 +401,12 @@ export const PublicTeacherInvite = ({ token }: { token: string }) => {
             다른 계정으로 로그인
           </Button>
         </div>
-      </Column>
+      </InviteColumn>
     );
   }
 
   return (
-    <Column>
+    <InviteColumn>
       {head}
       <div className="grid">
         <SocialLoginButton
@@ -427,6 +425,6 @@ export const PublicTeacherInvite = ({ token }: { token: string }) => {
           기존 이메일 회원 로그인
         </Link>
       </div>
-    </Column>
+    </InviteColumn>
   );
 };

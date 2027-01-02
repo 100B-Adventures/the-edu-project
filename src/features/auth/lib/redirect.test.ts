@@ -2,6 +2,7 @@ import { describe, expect, it, test } from 'vitest';
 
 import {
   buildPostSignupLoginQuery,
+  buildSelectRolePath,
   resolveDashboardFromRedirect,
   resolveLoginDestination,
   resolveOAuthFrom,
@@ -267,5 +268,22 @@ describe('sanitizeRedirect 제어 문자와 역슬래시', () => {
 
   it('보통의 앱 경로는 둔다', () => {
     expect(sanitizeRedirect('/invite-return?a=1')).toBe('/invite-return?a=1');
+  });
+});
+
+describe('% 가 든 돌아올 주소', () => {
+  it('FUP-PCT 이미 풀린 주소는 다시 풀지 않는다', () => {
+    const path = '/community?q=100%25';
+    expect(resolveDashboardFromRedirect(path)).toBe(path);
+    const select = new URL(
+      buildSelectRolePath({ redirect: path }),
+      'http://app'
+    );
+    expect(select.searchParams.get('redirect')).toBe(path);
+  });
+
+  it('FUP-PCT 거절: 인코딩된 바깥 주소는 여전히 버린다', () => {
+    expect(resolveDashboardFromRedirect('%2F%2Fevil.com')).toBeNull();
+    expect(resolveDashboardFromRedirect('//evil.com')).toBeNull();
   });
 });
