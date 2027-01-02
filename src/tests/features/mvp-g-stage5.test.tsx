@@ -278,7 +278,7 @@ describe('MVP-G 5단계 회장 결정 보정', () => {
     expect(screen.getByTestId('exam-subject-filter')).toHaveTextContent('수학');
     expect(screen.getByText('3 담은 문항 확인')).toBeVisible();
     expect(screen.getByTestId('teacher-exam-pdf-method')).toBeVisible();
-    expect(screen.getByLabelText('과목 필터')).toBeVisible();
+    expect(screen.getByLabelText('과목 수학 필터')).toBeVisible();
     expect(screen.getByTestId('exam-grade-filter')).toHaveTextContent('고2');
     expect(mocks.questionBank).toHaveBeenCalledWith(
       expect.objectContaining({ grade: 'HIGH_2' })

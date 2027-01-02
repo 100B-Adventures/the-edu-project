@@ -43,12 +43,15 @@ type SelectTriggerProps = React.ComponentPropsWithRef<
   typeof SelectPrimitives.Trigger
 > & {
   placeholder?: string;
+  /** 고른 항목 글 대신 보일 글(예: "난이도 중"). 없으면 항목 글을 그대로 보인다. */
+  display?: React.ReactNode;
 };
 
 const SelectTrigger = ({
   className,
 
   placeholder,
+  display,
   ...props
 }: SelectTriggerProps) => {
   const { invalid } = useSelectContext();
@@ -70,7 +73,9 @@ const SelectTrigger = ({
       {...props}
     >
       <span className="truncate">
-        <SelectPrimitives.Value placeholder={placeholder} />
+        <SelectPrimitives.Value placeholder={placeholder}>
+          {display}
+        </SelectPrimitives.Value>
       </span>
       <SelectPrimitives.Icon
         className="transition-transform"

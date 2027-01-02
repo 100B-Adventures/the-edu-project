@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import type { QuestionBankItem, QuestionBankParams } from '@/entities/exam';
 import { SUBJECT_TO_KOREAN } from '@/entities/study-room-preview';
@@ -10,6 +10,7 @@ import {
   useAssignExam,
   useCreateExam,
 } from '@/features/exam/hooks/use-exam-mutation';
+import { useQuestionBankQuery } from '@/features/exam/hooks/use-exam-query';
 import { ExamWizardLayout } from '@/layout';
 import { Select } from '@/shared/components/ui';
 import { Button as UnstyledButton } from '@/shared/components/ui/button';
@@ -53,14 +54,34 @@ export const ExamCreate = ({
   // 배정에 실패해 다시 낼 때 같은 내용이면 이미 만든 시험을 쓴다(누를 때마다 시험이 쌓이지 않게).
   const createdExamRef = useRef<{ key: string; examId: number } | null>(null);
 
+  // 종료한 수업은 서버가 배정을 거절하므로 고를 수 없게 뺀다.
+  const rooms = useMemo(
+    () =>
+      uniqueRooms(roomsQuery.data ?? []).filter(
+        (room) => room.enrollmentStatus !== 'CLOSED'
+      ),
+    [roomsQuery.data]
+  );
+
   useEffect(() => {
-    if (!studyRoomId && roomsQuery.data?.[0]) {
-      const requestedRoom = roomsQuery.data.find(
+    if (!studyRoomId && rooms[0]) {
+      const requestedRoom = rooms.find(
         (room) => room.id === initialStudyRoomId
       );
-      setStudyRoomId(requestedRoom?.id ?? roomsQuery.data[0].id);
+      setStudyRoomId(requestedRoom?.id ?? rooms[0].id);
     }
-  }, [initialStudyRoomId, roomsQuery.data, studyRoomId]);
+  }, [initialStudyRoomId, rooms, studyRoomId]);
+
+  // 문항 목록과 같은 조건이라 같은 조회를 함께 쓴다.
+  const questionTotal = useQuestionBankQuery({
+    subject,
+    grade,
+    treeNodeIds,
+    difficulty,
+    excludeChallengeIds: [],
+    page: 0,
+    size: 20,
+  }).data?.totalElements;
 
   useEffect(() => {
     const timerId = window.setInterval(() => {
@@ -71,7 +92,10 @@ export const ExamCreate = ({
     return () => window.clearInterval(timerId);
   }, [startedAt]);
 
-  const selectedRoom = roomsQuery.data?.find((room) => room.id === studyRoomId);
+  const selectedRoom = rooms.find((room) => room.id === studyRoomId);
+  const subjectText = `과목 ${SUBJECT_TO_KOREAN[subject]}`;
+  const gradeText = grade === 'HIGH_1' ? '고1' : '고2';
+  const difficultyText = `난이도 ${{ LOW: '하', MID: '중', HIGH: '상', ALL: '전체' }[difficulty ?? 'ALL']}`;
   const elapsed = `${Math.floor(elapsedSeconds / 60)}분 ${elapsedSeconds % 60}초`;
   const isPending = createExam.isPending || assignExam.isPending;
   const hasPublishError = message?.startsWith('시험이 저장되지') ?? false;
@@ -319,7 +343,11 @@ export const ExamCreate = ({
               <h3 className="text-gray-12 text-sm font-extrabold">
                 문항 고르기
               </h3>
-              <span className="text-gray-8 text-xs">문제은행 276문항</span>
+              {questionTotal !== undefined && (
+                <span className="text-gray-8 text-xs">
+                  지금 고른 조건 {questionTotal}문항
+                </span>
+              )}
             </div>
             <div className="relative mb-3 flex flex-wrap gap-2">
               <Select
@@ -331,12 +359,11 @@ export const ExamCreate = ({
                 }}
               >
                 <Select.Trigger
-                  className="h-9 w-28 text-xs"
+                  className="h-9 w-auto pr-12 pl-4 text-xs"
                   data-testid="exam-subject-filter"
-                  aria-label="과목 필터"
-                >
-                  과목 {SUBJECT_TO_KOREAN[subject]}
-                </Select.Trigger>
+                  aria-label={`${subjectText} 필터`}
+                  display={subjectText}
+                />
                 <Select.Content>
                   {SUBJECT_OPTIONS.map(([value, label]) => (
                     <Select.Option
@@ -357,12 +384,11 @@ export const ExamCreate = ({
                 }}
               >
                 <Select.Trigger
-                  className="h-9 w-24 text-xs"
+                  className="h-9 w-auto pr-12 pl-4 text-xs"
                   data-testid="exam-grade-filter"
-                  aria-label="학년 필터"
-                >
-                  {grade === 'HIGH_1' ? '고1' : '고2'}
-                </Select.Trigger>
+                  aria-label={`${gradeText} 학년 필터`}
+                  display={gradeText}
+                />
                 <Select.Content>
                   <Select.Option value="HIGH_1">고1</Select.Option>
                   <Select.Option value="HIGH_2">고2</Select.Option>
@@ -384,18 +410,11 @@ export const ExamCreate = ({
                 }
               >
                 <Select.Trigger
-                  className="h-9 w-28 text-xs"
+                  className="h-9 w-auto pr-12 pl-4 text-xs"
                   data-testid="exam-difficulty-filter"
-                >
-                  난이도{' '}
-                  {difficulty === 'LOW'
-                    ? '하'
-                    : difficulty === 'HIGH'
-                      ? '상'
-                      : difficulty === 'MID'
-                        ? '중'
-                        : '전체'}
-                </Select.Trigger>
+                  aria-label={`${difficultyText} 필터`}
+                  display={difficultyText}
+                />
                 <Select.Content>
                   <Select.Option value="ALL">전체</Select.Option>
                   <Select.Option value="LOW">하</Select.Option>
@@ -465,7 +484,7 @@ export const ExamCreate = ({
                   {selectedRoom?.name ?? '수업 고르기'}
                 </Select.Trigger>
                 <Select.Content>
-                  {uniqueRooms(roomsQuery.data ?? []).map((room) => (
+                  {rooms.map((room) => (
                     <Select.Option
                       key={room.id}
                       value={String(room.id)}

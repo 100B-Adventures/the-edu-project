@@ -212,7 +212,7 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
                 </UnstyledButton>
               ))}
             </div>
-            <div className="gap-content-gap shell:order-2 shell:ml-auto shell:basis-auto order-3 flex basis-full flex-wrap items-center pb-1">
+            <div className="gap-content-gap shell:order-2 shell:ml-auto shell:basis-auto max-shell:min-w-0 order-3 flex basis-full flex-wrap items-center pb-1">
               {searchInput}
               <Link
                 href="/study-rooms/new"
