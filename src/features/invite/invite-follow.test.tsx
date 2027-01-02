@@ -41,6 +41,10 @@ const mocks = vi.hoisted(() => ({
   open: vi.fn(),
   info: vi.fn(),
   accept: vi.fn(),
+  rooms: [] as { id: number; name: string }[],
+}));
+vi.mock('@/features/study-rooms/hooks', () => ({
+  useStudentStudyRoomsQuery: () => ({ data: mocks.rooms, isLoading: false }),
 }));
 
 vi.mock('next/navigation', () => ({
@@ -121,6 +125,7 @@ beforeEach(() => {
   window.history.replaceState(null, '', '/');
   vi.clearAllMocks();
   mocks.search = 'token=room-1';
+  mocks.rooms = [];
   mocks.server = { status: 'anonymous' };
   mocks.session.status = 'authenticated';
   mocks.session.member = STUDENT;
@@ -306,15 +311,38 @@ describe('7 결과 화면이 바뀔 때의 초점', () => {
 });
 
 describe('9·10 이미 참여 중과 조회 실패', () => {
-  it('FUP-09 수업 열기는 이름으로 짐작하지 않고 내 수업 목록으로 간다', async () => {
+  const pressOpen = async (label: string) => {
     mocks.accept.mockRejectedValue(coded('DUPLICATED_INVITEE', 400));
     open();
     await pressJoin();
+    const button = await screen.findByRole('button', { name: label });
     await act(async () => {
-      fireEvent.click(await screen.findByRole('button', { name: '수업 열기' }));
+      fireEvent.click(button);
     });
+  };
 
-    expect(mocks.replace).toHaveBeenCalledWith('/mypage?tab=profile');
+  it('POL-03 참여한 수업이 하나뿐이고 그 수업이면 바로 연다', async () => {
+    mocks.rooms = [{ id: 7, name: '고2 대수 화목반' }];
+    await pressOpen('수업 열기');
+
+    expect(mocks.replace).toHaveBeenCalledWith('/study-rooms/7/lesson');
+  });
+
+  it.each([
+    [
+      '둘 이상',
+      [
+        { id: 7, name: '고2 대수 화목반' },
+        { id: 8, name: '기하' },
+      ],
+    ],
+    ['하나지만 다른 수업(승인 대기)', [{ id: 8, name: '기하' }]],
+    ['없음', []],
+  ])('POL-03 %s 이면 수업 목록 칸으로 간다', async (_, rooms) => {
+    mocks.rooms = rooms;
+    await pressOpen('내 수업 보기');
+
+    expect(mocks.replace).toHaveBeenCalledWith('/mypage?tab=profile#my-rooms');
   });
 
   it('FUP-10 초대 조회가 500 이면 다시 불러오기를 보인다', async () => {
@@ -352,5 +380,39 @@ describe('11 카카오를 그만둔 탭', () => {
     fireEvent(window, new PageTransitionEvent('pageshow', { persisted: true }));
 
     expect(readPendingInvite()?.join).toBeUndefined();
+  });
+});
+
+describe('후속 2: 정지 계정과 카카오를 거쳐 온 표시', () => {
+  it('POL-05 정지된 계정이면 다시 누르라 하지 않고 다른 계정 로그인을 보인다', async () => {
+    mocks.accept.mockRejectedValue(coded('ACCOUNT_REVOKED', 403));
+    open();
+    await pressJoin();
+
+    expect(
+      await screen.findByRole('heading', { name: '이용이 정지된 계정이에요' })
+    ).toHaveFocus();
+    expect(
+      screen.getByRole('button', { name: '다른 계정으로 로그인' })
+    ).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: '참여하기' })).toBeNull();
+  });
+
+  it.each([
+    [
+      '카카오 콜백이 돌려보낸 주소',
+      '/invite-return?kind=class&via=kakao',
+      true,
+    ],
+    ['이메일 로그인이나 직접 연 주소', '/invite-return?kind=class', false],
+  ])('POL-08 %s 에서만 자동 참여 표시를 쓴다', async (_, url, marked) => {
+    window.history.replaceState(null, '', url);
+    savePendingInvite({ kind: 'study-room', token: 'room-1', join: true });
+    render(<InviteReturn />);
+
+    await waitFor(() => expect(mocks.open).toHaveBeenCalled());
+    expect(window.sessionStorage.getItem('odok:join-on-return') !== null).toBe(
+      marked
+    );
   });
 });

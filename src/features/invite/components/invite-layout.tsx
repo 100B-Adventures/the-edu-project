@@ -69,6 +69,13 @@ export const InviteNotice = ({
   );
 };
 
+/** 참여하면 선생님이 보게 되는 것. 초대장과 초대 가입이 같은 글을 쓴다. */
+export const InviteShares = () => (
+  <>
+    참여하면 선생님이 <b>내 노트와 수업 문제 풀이, 최근 학습 기록</b>을 봐요.
+  </>
+);
+
 /** 초대장의 큰 단추(시안 .btn.wide, 높이 52). */
 export const INVITE_BUTTON_CLASS =
   'h-13 w-full rounded-button px-5 text-base font-bold';

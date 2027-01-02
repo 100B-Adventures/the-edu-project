@@ -25,6 +25,7 @@ import { SocialRegisterForm } from '@/features/auth/schemas/social-register';
 import { authService } from '@/features/auth/services/api';
 import { useUpdateProfile } from '@/features/auth/services/query';
 import { UpdateProfileBody } from '@/features/auth/types';
+import { InviteShares } from '@/features/invite/components/invite-layout';
 import { useAcceptInvitation } from '@/features/invite/hooks';
 import { clearPendingInvite } from '@/features/invite/lib/pending-invite';
 import { ErrorText } from '@/features/password-reset/components/parts';
@@ -98,7 +99,7 @@ export const SocialSelectRole = () => {
     if (teacherInvitePath) {
       // 유형과 상관없이 보던 초대 화면으로 돌아간다. 선생님이 아니면 그 화면이 알린다.
       router.push(teacherInvitePath);
-    } else if (inviteToken) {
+    } else if (inviteToken && !invite.roomOff) {
       clearPendingInvite();
       if (memberRole === 'ROLE_STUDENT') {
         acceptInvitation(inviteToken, joined?.id);
@@ -212,6 +213,11 @@ export const SocialSelectRole = () => {
           data-clarity-mask="true"
         >
           {invite.lead}
+          {invite.joinsRoom && (
+            <span className="mt-1 block">
+              <InviteShares />
+            </span>
+          )}
         </p>
       )}
       <ProfileForm

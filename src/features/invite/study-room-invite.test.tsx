@@ -19,6 +19,9 @@ const mocks = vi.hoisted(() => ({
   toast: vi.fn(),
 }));
 
+vi.mock('@/features/study-rooms/hooks', () => ({
+  useStudentStudyRoomsQuery: () => ({ data: [], isLoading: false }),
+}));
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: mocks.replace, push: mocks.push }),
   useSearchParams: () => new URLSearchParams(mocks.search),
@@ -199,13 +202,13 @@ describe('초대장의 상태', () => {
     }
   );
 
-  it('INV-V-IN 수업 열기는 내 수업 목록으로 간다(같은 이름의 다른 수업을 열지 않는다)', async () => {
+  it('INV-V-IN 참여한 수업을 모르면 수업 목록으로 간다(같은 이름의 다른 수업을 열지 않는다)', async () => {
     mocks.accept.mockRejectedValue(failure('DUPLICATED_INVITEE', 400));
     open();
     await screen.findByRole('button', { name: '참여하기' });
     await press('참여하기');
-    await press('수업 열기');
-    expect(mocks.replace).toHaveBeenCalledWith('/mypage?tab=profile');
+    await press('내 수업 보기');
+    expect(mocks.replace).toHaveBeenCalledWith('/mypage?tab=profile#my-rooms');
   });
 
   it('INV-V-OFF 꺼진 링크는 주소를 옮기지 않고 할 수 있는 일을 말한다', async () => {

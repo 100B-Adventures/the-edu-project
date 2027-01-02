@@ -1,5 +1,7 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
+
 import { useStudentQna } from '@/features/mypage/profile/hooks/student/use-qna';
 import { useStudentReport } from '@/features/mypage/profile/hooks/student/use-report';
 import { useStudentStudyRooms } from '@/features/mypage/profile/hooks/student/use-study-rooms';
@@ -61,6 +63,19 @@ export default function StudentSections() {
     refetch: refetchStudyRoom,
   } = useStudentStudyRooms();
 
+  // 초대장의 "내 수업 보기"로 온 경우. 위 칸들이 다 읽힌 뒤에 수업 목록 칸으로 내린다.
+  const roomsRef = useRef<HTMLDivElement>(null);
+  const settled =
+    !isReportLoading &&
+    !isQnaLoading &&
+    !isTeachingNoteLoading &&
+    !isStudyRoomLoading;
+  useEffect(() => {
+    if (settled && window.location.hash === '#my-rooms') {
+      roomsRef.current?.scrollIntoView?.({ block: 'start' });
+    }
+  }, [settled]);
+
   return (
     <>
       <SectionContainer
@@ -112,21 +127,27 @@ export default function StudentSections() {
         />
       </SectionContainer>
 
-      <SectionContainer
-        title="참여한 스터디룸"
-        isLoading={isStudyRoomLoading}
-        isError={isStudyRoomError}
-        onRetry={refetchStudyRoom}
+      <div
+        id="my-rooms"
+        ref={roomsRef}
+        className="scroll-mt-header-height min-w-0"
       >
-        {studyRoomData &&
-          (studyRoomData.length > 0 ? (
-            <StudyroomSection data={studyRoomData} />
-          ) : (
-            <p className="text-text-sub2 my-4 text-center">
-              참여한 스터디룸이 없습니다.
-            </p>
-          ))}
-      </SectionContainer>
+        <SectionContainer
+          title="참여한 스터디룸"
+          isLoading={isStudyRoomLoading}
+          isError={isStudyRoomError}
+          onRetry={refetchStudyRoom}
+        >
+          {studyRoomData &&
+            (studyRoomData.length > 0 ? (
+              <StudyroomSection data={studyRoomData} />
+            ) : (
+              <p className="text-text-sub2 my-4 text-center">
+                참여한 스터디룸이 없습니다.
+              </p>
+            ))}
+        </SectionContainer>
+      </div>
     </>
   );
 }

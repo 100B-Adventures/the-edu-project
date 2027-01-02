@@ -8,6 +8,7 @@ import { resolveOAuthFrom } from '@/features/auth/lib/redirect';
 import {
   CLASS_INVITE_RETURN_PATH,
   INVITE_RETURN_PATH,
+  KAKAO_JOIN_RETURN_PATH,
   type PendingInvite,
   readPendingInvite,
   savePendingInvite,
@@ -59,7 +60,9 @@ export default function SocialLoginButton({
   const from = leaving
     ? leaving.kind === 'teacher'
       ? INVITE_RETURN_PATH
-      : CLASS_INVITE_RETURN_PATH
+      : leaving.join
+        ? KAKAO_JOIN_RETURN_PATH
+        : CLASS_INVITE_RETURN_PATH
     : resolveOAuthFrom({
         from: searchParams.get('from'),
         redirect: searchParams.get('redirect'),

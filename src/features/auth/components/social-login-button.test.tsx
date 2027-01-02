@@ -82,7 +82,8 @@ describe('초대를 다녀오는 카카오 로그인', () => {
     );
 
     expect(link().getAttribute('href')).not.toContain('room-1');
-    expect(state()).toBe(CLASS_STATE);
+    // 참여하기를 누른 왕복만 돌아온 주소에 표시가 있다.
+    expect(state()).toBe(`${CLASS_STATE}%26via%3Dkakao`);
     fireEvent.click(link());
     expect(readPendingInvite()).toEqual({
       kind: 'study-room',

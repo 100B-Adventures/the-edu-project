@@ -351,7 +351,7 @@ export const StudentLesson = ({ studyRoomId }: StudentLessonProps) => {
         data-testid="lesson-student-header"
         className="gap-content-gap flex flex-wrap items-center"
       >
-        {/* 시안 day-room 1:1 머리(.rhd): 방 그림 · 스터디룸 · 선생님 칩 · 학생 칩 · 카톡으로 공유 */}
+        {/* 시안 day-room 1:1 머리(.rhd): 방 그림 · 수업 이름 · 선생님 칩 · 학생 칩 · 카톡으로 공유 */}
         <OdokImage
           src={ODOK_ASSETS.illust.studyRoom}
           alt=""

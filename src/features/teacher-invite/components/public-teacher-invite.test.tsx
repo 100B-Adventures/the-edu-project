@@ -223,7 +223,9 @@ describe('수락과 계정', () => {
     await screen.findByText('연결하지 못했어요. 다시 눌러 주세요');
     expect(mocks.tracked).not.toHaveBeenCalled();
     await press();
-    await screen.findByText('한O연 학생과 연결됐어요');
+    expect(
+      await screen.findByRole('heading', { name: '한O연 학생과 연결됐어요' })
+    ).toHaveFocus();
     expect(mocks.tracked).toHaveBeenCalledExactlyOnceWith('EXISTING_ACCOUNT');
   });
 
@@ -235,8 +237,9 @@ describe('수락과 계정', () => {
 
     await press();
     expect(
-      await screen.findByText('이용이 정지된 계정이에요')
-    ).toBeInTheDocument();
+      await screen.findByRole('heading', { name: '이용이 정지된 계정이에요' })
+    ).toHaveFocus();
+    expect(screen.getByText('이용이 정지된 계정이에요')).toBeInTheDocument();
     expect(
       screen.getByRole('button', { name: '다른 계정으로 로그인' })
     ).toBeInTheDocument();

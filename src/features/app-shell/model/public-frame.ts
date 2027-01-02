@@ -50,7 +50,8 @@ export const isGuestAppShellRoute = (pathname: string | null | undefined) =>
  * 수업 초대장과 그 오류 화면: 사이드 메뉴와 아래 탭 없이 로고만 둔 가운데 한 칸(시안 3.1.12 pub.invite).
  * 선생님 초대(`/invite/[token]`, 시안 pub.tinvite)도 같다. 도전·기수 초대는 해당 없다.
  */
-const SOLO_INVITE_ROUTE = /^\/invite(\/(?!success|challenge|cohort)[^/]+)?\/?$/;
+const SOLO_INVITE_ROUTE =
+  /^\/invite(-return|\/(?!success|challenge|cohort)[^/]+)?\/?$/;
 
 export const isSoloInviteRoute = (pathname: string | null | undefined) =>
   pathname != null && SOLO_INVITE_ROUTE.test(pathname);

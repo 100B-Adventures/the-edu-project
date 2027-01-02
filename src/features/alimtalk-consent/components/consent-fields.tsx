@@ -90,7 +90,7 @@ export const ConsentFields = ({
 
   return (
     <div
-      className="border-gray-3 rounded-section shell:gap-3.5 shell:p-4 grid gap-2 border bg-white p-3.5 break-keep"
+      className="border-gray-3 rounded-section shell:gap-card-pad-mobile shell:p-card-pad gap-content-gap p-card-pad-mobile grid border bg-white break-keep"
       data-testid="consent-fields"
     >
       <div className="gap-content-gap grid">
@@ -169,7 +169,7 @@ export const ConsentFields = ({
 
       <dl
         className={cn(
-          'bg-gray-2 rounded-card shell:gap-x-3.5 shell:gap-y-2 shell:p-3.5 grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 px-3 py-2.5 text-sm',
+          'bg-gray-2 rounded-card shell:gap-x-card-pad-mobile shell:gap-y-content-gap shell:p-card-pad-mobile gap-x-block-gap gap-y-inline-gap px-block-gap grid grid-cols-[auto_minmax(0,1fr)] py-2.5 text-sm',
           error === 'old' && 'ring-odok-ink ring-2 ring-inset'
         )}
       >

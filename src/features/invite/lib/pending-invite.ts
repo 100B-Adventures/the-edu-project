@@ -13,6 +13,11 @@ export type PendingInvite = {
 export const INVITE_RETURN_PATH = '/invite-return';
 /** 수업 초대에서 떠난 길. 적어 둔 초대를 잃어도 가입 화면이 학생 초대였음을 안다. */
 export const CLASS_INVITE_RETURN_PATH = `${INVITE_RETURN_PATH}?kind=class`;
+/**
+ * 참여하기를 누르고 카카오로 간 왕복의 돌아올 주소. 이 주소로 왔을 때만 "돌아오면 참여"를 쓴다.
+ * 이메일 로그인, 로그인 만료, 직접 연 주소에는 이 표시가 없다.
+ */
+export const KAKAO_JOIN_RETURN_PATH = `${CLASS_INVITE_RETURN_PATH}&via=kakao`;
 
 const KEY = 'odok:pending-invite';
 const JOIN_KEY = 'odok:join-on-return';

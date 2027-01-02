@@ -10,10 +10,13 @@ import { repository as memberRepository } from '@/entities/member';
 import { clearSessionLeftovers } from '@/features/auth/lib/clear-session-leftovers';
 import { useInvitation } from '@/features/invite/hooks/use-invitation';
 import { useJoinInvitation } from '@/features/invite/hooks/use-join-invitation';
+import { isDeadInvite } from '@/features/invite/lib/dead-invite';
+import { lessonPathOf } from '@/features/invite/lib/lesson-path';
 import {
   dropJoinIntent,
   takeJoinOnReturn,
 } from '@/features/invite/lib/pending-invite';
+import { useStudentStudyRoomsQuery } from '@/features/study-rooms/hooks';
 import { useSession } from '@/providers/session/session-context';
 import { Skeleton } from '@/shared/components/loading';
 import { showBottomToast } from '@/shared/components/ui/bottom-toast';
@@ -23,7 +26,6 @@ import { toPublicTeacherName } from '@/shared/constants/teacher-brand';
 import { withTeacherTitle } from '@/shared/lib/teacher-title';
 import { useMemberStore } from '@/store';
 import { useQueryClient } from '@tanstack/react-query';
-import { isAxiosError } from 'axios';
 import { CircleAlert } from 'lucide-react';
 
 import { INVITE_COPY } from '../constants/invite-copy';
@@ -31,6 +33,7 @@ import {
   INVITE_BUTTON_CLASS,
   InviteColumn,
   InviteNotice,
+  InviteShares,
   InviteTitle,
 } from './invite-layout';
 import { InviteLoginDialog } from './invite-login-dialog';
@@ -39,13 +42,6 @@ const OTHER_ACCOUNT: Record<string, string> = {
   ROLE_TEACHER: '선생님',
   ROLE_PARENT: '학부모',
   ROLE_ADMIN: '관리자',
-};
-
-/** 서버가 링크를 쓸 수 없다고 답한 경우. 그 밖의 실패는 다시 불러온다. */
-const isDeadLink = (error: unknown) => {
-  if (!isAxiosError(error)) return false;
-  const code = error.response?.data?.code;
-  return code === 'INVITATION_EXPIRED' || code === 'STUDY_ROOM_NOT_EXIST';
 };
 
 const HomeButton = () => (
@@ -72,6 +68,8 @@ export const StudyRoomInvite = ({ token }: { token: string }) => {
     void refresh();
   });
   const [leaving, setLeaving] = useState(false);
+  // "이미 참여 중"에서만 내 수업을 읽는다(승인된 수업만 온다).
+  const rooms = useStudentStudyRoomsQuery({ enabled: state === 'in' });
 
   // 초대장에서 참여하기를 눌러 카카오를 다녀온 사람만, 돌아와서 한 번 참여한다.
   // 표시는 참여할 수 있게 된 때에 꺼낸다. 그 전에 화면이 새로 읽혀도(새 배포) 잃지 않는다.
@@ -105,7 +103,7 @@ export const StudyRoomInvite = ({ token }: { token: string }) => {
     window.location.reload();
   };
 
-  if (state === 'off' || (error && !data && isDeadLink(error))) {
+  if (state === 'off' || (error && !data && isDeadInvite(error))) {
     return (
       <InviteColumn>
         <InviteNotice {...INVITE_COPY.off} />
@@ -182,6 +180,24 @@ export const StudyRoomInvite = ({ token }: { token: string }) => {
     );
   }
 
+  if (state === 'revoked') {
+    return (
+      <InviteColumn>
+        <InviteNotice {...INVITE_COPY.revoked} />
+        <Button
+          variant="primary"
+          size="none"
+          className={INVITE_BUTTON_CLASS}
+          isLoading={leaving}
+          loadingText="로그아웃하는 중"
+          onClick={() => void logoutHere()}
+        >
+          다른 계정으로 로그인
+        </Button>
+      </InviteColumn>
+    );
+  }
+
   if (state === 'full' || state === 'closed') {
     return (
       <InviteColumn>
@@ -194,6 +210,11 @@ export const StudyRoomInvite = ({ token }: { token: string }) => {
   const teacher = withTeacherTitle(toPublicTeacherName(data.teacherName));
 
   if (state === 'in') {
+    // 승인 대기 중인 수업은 목록에 없다. 하나뿐이어도 이름이 다르면 바로 열지 않는다.
+    const only =
+      rooms.data?.length === 1 && rooms.data[0]!.name === data.studyRoomName
+        ? rooms.data[0]!
+        : null;
     return (
       <InviteColumn>
         <InviteNotice
@@ -208,10 +229,17 @@ export const StudyRoomInvite = ({ token }: { token: string }) => {
           variant="key"
           size="none"
           className={INVITE_BUTTON_CLASS}
-          // 내 수업 목록은 승인된 수업만 준다. 이름으로 짐작하면 같은 이름의 다른 수업이 열린다.
-          onClick={() => router.replace(`${PRIVATE.MYPAGE}?tab=profile`)}
+          isLoading={rooms.isLoading}
+          loadingText="내 수업을 확인하는 중"
+          onClick={() =>
+            router.replace(
+              only
+                ? lessonPathOf(only.id)
+                : `${PRIVATE.MYPAGE}?tab=profile#my-rooms`
+            )
+          }
         >
-          수업 열기
+          {only ? '수업 열기' : '내 수업 보기'}
         </Button>
       </InviteColumn>
     );
@@ -249,8 +277,7 @@ export const StudyRoomInvite = ({ token }: { token: string }) => {
         </div>
       </div>
       <p className="font-body2-normal text-center text-balance">
-        참여하면 선생님이 <b>내 노트와 수업 문제 풀이, 최근 학습 기록</b>을
-        봐요.
+        <InviteShares />
       </p>
       <div className="grid grid-cols-1 gap-2">
         {member?.role === 'ROLE_STUDENT' ? (

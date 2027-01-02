@@ -47,7 +47,11 @@ vi.mock('@/features/invite/hooks', () => ({
 
 const show = () =>
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
+    >
       <SocialSelectRole />
     </QueryClientProvider>
   );
@@ -149,6 +153,39 @@ describe('수업 링크를 타고 온 가입(C12)', () => {
         '학생으로 가입해야 김도윤 선생님 수업에 참여할 수 있어요'
       )
     ).toBeVisible();
+  });
+});
+
+describe('수업 링크 조회가 늦거나 끝난 가입', () => {
+  const NOTICE = /내 노트와 수업 문제 풀이, 최근 학습 기록/;
+  beforeEach(() => {
+    query = 'token=room-1';
+  });
+
+  it.each([
+    ['늦으면', () => new Promise(() => {})],
+    ['실패하면', () => Promise.reject(apiFailure(500))],
+  ])('POL-02 조회가 %s 기본 글로 참여를 알린다', async (_, answer) => {
+    mocks.roomInfo.mockImplementation(answer);
+    show();
+
+    expect(
+      await screen.findByText('가입하면 선생님 수업에 바로 연결돼요.')
+    ).toBeVisible();
+    expect(screen.getByText(NOTICE, { exact: false })).toBeTruthy();
+  });
+
+  it('POL-02 거절: 끝난 초대면 참여를 보내지 않고 가입만 한다', async () => {
+    mocks.roomInfo.mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 410, data: { code: 'INVITATION_EXPIRED' } },
+    });
+    show();
+    await screen.findByText(/쓸 수 없는 링크예요/);
+    finish();
+
+    await waitFor(() => expect(mocks.push).toHaveBeenCalledWith('/dashboard'));
+    expect(mocks.acceptRoom).not.toHaveBeenCalled();
   });
 });
 

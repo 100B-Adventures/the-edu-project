@@ -34,7 +34,10 @@ export const InviteReturn = () => {
       if (!invite) return setLost(true);
       sent.current = true;
       clearPendingInvite();
-      if (invite.join && invite.kind === 'study-room') {
+      // 카카오를 그만둔 탭에서 다른 사람이 이메일로 로그인해 와도 앞 사람의 뜻으로 참여하지 않는다.
+      const viaKakao =
+        new URLSearchParams(window.location.search).get('via') === 'kakao';
+      if (viaKakao && invite.join && invite.kind === 'study-room') {
         markJoinOnReturn(invite.token);
       }
       openTokenPage(pendingInvitePath(invite));

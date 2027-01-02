@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
 
 import { teacherInviteRepository } from '@/entities/teacher-invite';
+import { INVITE_COPY } from '@/features/invite/constants/invite-copy';
 import { useInvitation } from '@/features/invite/hooks/use-invitation';
+import { isDeadInvite } from '@/features/invite/lib/dead-invite';
 import {
   CLASS_INVITE_RETURN_PATH,
   INVITE_RETURN_PATH,
@@ -21,7 +23,7 @@ export const useSignupInvite = (
   urlRoomToken: string | null,
   returnPath: string | null
 ) => {
-  const classReturn = returnPath === CLASS_INVITE_RETURN_PATH;
+  const classReturn = !!returnPath?.startsWith(CLASS_INVITE_RETURN_PATH);
   const returning = classReturn || returnPath === INVITE_RETURN_PATH;
   const [teacherToken, setTeacherToken] = useState<string | null>(null);
   // 다른 브라우저, 30분 경과, 저장소 차단이면 적어 둔 초대가 없다. 그래도 선생님 초대를 타고 온 것은 주소로 안다.
@@ -45,6 +47,8 @@ export const useSignupInvite = (
     retry: false,
   });
 
+  // 끝난 초대로 확인되면 참여를 보내지 않는다. 늦거나 다른 실패면 알린 뒤 보내고 서버가 답한다.
+  const roomOff = !!studyRoomToken && !room.data && isDeadInvite(room.error);
   const studentName = teacherInvite.data?.studentName;
   const teacherName = room.data?.teacherName
     ? withTeacherTitle(toPublicTeacherName(room.data.teacherName))
@@ -60,8 +64,13 @@ export const useSignupInvite = (
 
   return {
     expectedRole,
+    roomOff,
+    /** 가입을 끝내면 수업에 참여하게 되는 초대인가. 그때는 선생님이 보는 것을 함께 알린다. */
+    joinsRoom: !!studyRoomToken && !roomOff,
     lead: studyRoomToken
-      ? teacherName && `가입하면 ${teacherName} 수업에 바로 연결돼요.`
+      ? roomOff
+        ? `${INVITE_COPY.off.title}. ${INVITE_COPY.off.description}`
+        : `가입하면 ${teacherName ?? '선생님'} 수업에 바로 연결돼요.`
       : lost
         ? '가입을 끝내고, 받았던 초대 링크를 다시 열어 주세요.'
         : studentName && `가입하면 ${studentName} 학생의 초대로 돌아가요.`,

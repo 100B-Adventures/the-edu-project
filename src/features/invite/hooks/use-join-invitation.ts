@@ -20,7 +20,8 @@ export type JoinState =
   | 'in'
   | 'full'
   | 'closed'
-  | 'off';
+  | 'off'
+  | 'revoked';
 
 /** 서버가 참여(POST …/respond)에서 내는 코드와 초대장 상태. 그 밖은 같은 자리에서 다시 누른다. */
 const JOIN_FAILURE: Record<string, JoinState> = {
@@ -29,6 +30,7 @@ const JOIN_FAILURE: Record<string, JoinState> = {
   DUPLICATED_INVITEE: 'in',
   STUDY_ROOM_CAPACITY_EXCEEDED: 'full',
   STUDY_ROOM_CLOSED: 'closed',
+  ACCOUNT_REVOKED: 'revoked',
 };
 
 const isSessionLost = (error: unknown) =>

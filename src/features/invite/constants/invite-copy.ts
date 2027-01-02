@@ -36,6 +36,11 @@ export const INVITE_COPY = {
     description: '',
     image: '/invite/img_invite_fail.png',
   },
+  revoked: {
+    title: '이용이 정지된 계정이에요',
+    description: '다른 계정이 있으면 그 계정으로 로그인해 주세요.',
+    image: '/invite/img_invite_fail.png',
+  },
   in: {
     title: '이미 참여 중인 수업이에요',
     description: '',

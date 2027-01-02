@@ -60,15 +60,24 @@ const ready = () => screen.findByRole('button', { name: '참여하기' });
 const signIn = (role = 'ROLE_STUDENT') => {
   mocks.session = { status: 'authenticated', member: { ...STUDENT, role } };
 };
+let returnUrl = '/';
 /** 비회원이 초대장에서 창의 한 링크를 누르고 화면을 떠난다. */
 const leaveBy = async (linkName: string) => {
   const view = page();
   await ready();
   fireEvent.click(screen.getByRole('button', { name: '참여하기' }));
-  fireEvent.click(screen.getByRole('link', { name: linkName }));
+  const link = screen.getByRole('link', { name: linkName });
+  // 서버는 state 의 from 주소로 돌려보낸다. 이메일 로그인 링크는 redirect 주소다.
+  const url = new URL(link.getAttribute('href')!, window.location.origin);
+  const state = url.searchParams.get('state');
+  returnUrl = state
+    ? decodeURIComponent(state.slice('from:'.length))
+    : url.searchParams.get('redirect')!;
+  fireEvent.click(link);
   view.unmount();
 };
 const comeBack = async () => {
+  window.history.replaceState(null, '', returnUrl);
   const view = render(<InviteReturn />);
   await waitFor(() =>
     expect(mocks.open).toHaveBeenCalledWith('/invite?token=room-1')
@@ -83,6 +92,8 @@ const settle = async () => {
 
 beforeEach(() => {
   window.sessionStorage.clear();
+  window.history.replaceState(null, '', '/');
+  returnUrl = '/';
   vi.clearAllMocks();
   mocks.session = { status: 'unauthenticated', member: null };
   mocks.info.mockResolvedValue({

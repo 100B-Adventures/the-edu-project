@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactNode, useEffect, useRef, useState } from 'react';
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react';
 import { toast } from 'react-toastify';
 
 import Image from 'next/image';
@@ -62,22 +62,40 @@ const Head = ({
   image,
   title,
   lead,
+  announce = false,
 }: {
   image: ReactNode;
   title: string;
   lead: string;
-}) => (
-  <div className="flex flex-col items-center text-center text-balance">
-    {image}
-    <h1
-      className="font-auth-title text-text-main"
-      data-clarity-mask="true"
-    >
-      {title}
-    </h1>
-    <p className="font-auth-lead text-gray-11 mt-2">{lead}</p>
-  </div>
-);
+  /** 누른 결과로 바뀐 화면. 보던 단추가 사라지므로 초점을 제목으로 옮겨 낭독하게 한다. */
+  announce?: boolean;
+}) => {
+  const heading = useRef<HTMLHeadingElement>(null);
+  const leadId = useId();
+  useEffect(() => {
+    if (announce) heading.current?.focus();
+  }, [announce, title]);
+  return (
+    <div className="flex flex-col items-center text-center text-balance">
+      {image}
+      <h1
+        ref={heading}
+        tabIndex={-1}
+        aria-describedby={leadId}
+        className="font-auth-title text-text-main outline-none"
+        data-clarity-mask="true"
+      >
+        {title}
+      </h1>
+      <p
+        id={leadId}
+        className="font-auth-lead text-gray-11 mt-2"
+      >
+        {lead}
+      </p>
+    </div>
+  );
+};
 
 const picture = (src: string, size: 'size-45' | 'size-30' = 'size-45') => (
   <Image
@@ -167,6 +185,7 @@ export const PublicTeacherInvite = ({ token }: { token: string }) => {
       <InviteColumn>
         <div data-testid="teacher-invite-accepted">
           <Head
+            announce
             image={
               <span className="bg-gray-12 mb-5 grid size-18 place-items-center rounded-full text-white">
                 <Check
@@ -196,6 +215,7 @@ export const PublicTeacherInvite = ({ token }: { token: string }) => {
     return (
       <InviteColumn>
         <Head
+          announce
           image={picture('/invite/img_invite_fail.png')}
           title="이용이 정지된 계정이에요"
           lead="다른 계정이 있으면 그 계정으로 로그인해 주세요."
