@@ -189,6 +189,47 @@ describe('수업 링크 조회가 늦거나 끝난 가입', () => {
   });
 });
 
+describe('카카오를 거쳐 온 가입의 안내', () => {
+  const AUTO = '가입하면 김도윤 선생님 수업에 바로 연결돼요.';
+  const MANUAL = '가입한 뒤 초대장에서 참여하기를 누르면 연결돼요.';
+  const CLASS = '/invite-return?kind=class';
+
+  it('POL2-04 참여하기를 누르고 온 길(via=kakao)은 바로 연결된다고 하고 그 주소로 돌려보낸다', async () => {
+    savePendingInvite({ kind: 'study-room', token: 'room-1', join: true });
+    query = `from=${encodeURIComponent(`${CLASS}&via=kakao`)}`;
+    show();
+
+    expect(await screen.findByText(AUTO)).toBeVisible();
+    finish();
+    await waitFor(() =>
+      expect(mocks.push).toHaveBeenCalledWith(`${CLASS}&via=kakao`)
+    );
+    expect(readPendingInvite()).toMatchObject({ join: true });
+  });
+
+  it('POL2-04 거절: 로그인 화면에서 온 길은 참여하기를 눌러야 한다고 말한다', async () => {
+    savePendingInvite({ kind: 'study-room', token: 'room-1' });
+    query = `from=${encodeURIComponent(CLASS)}`;
+    show();
+
+    expect(await screen.findByText(MANUAL)).toBeVisible();
+    expect(screen.queryByText(AUTO)).toBeNull();
+  });
+
+  it('POL2-02 끝난 초대에서 선생님을 골라도 수업 참여 안내를 보이지 않는다', async () => {
+    mocks.roomInfo.mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 410, data: { code: 'INVITATION_EXPIRED' } },
+    });
+    query = 'token=room-1';
+    show();
+    await screen.findByText(/쓸 수 없는 링크예요/);
+    choose('선생님');
+
+    expect(screen.queryByText(/학생으로 가입해야/)).toBeNull();
+  });
+});
+
 describe('첫 저장 응답을 잃은 뒤 다시 누름', () => {
   it('회원 정보를 읽는 동안 버튼을 잠그고, 끝난 가입을 알리고 이어 간다', async () => {
     query = '';
@@ -235,6 +276,7 @@ describe('수업 초대를 카카오로 다녀온 가입', () => {
   it('KKO-MEMBER 학생이 골라져 있고, 여기서는 참여를 부르지 않고 초대 화면으로 돌려보낸다', async () => {
     savePendingInvite({ kind: 'study-room', token: 'room-1', join: true });
     mocks.put.mockResolvedValue({ data: null });
+    query = 'from=%2Finvite-return%3Fkind%3Dclass%26via%3Dkakao';
     show();
 
     expect(
@@ -244,7 +286,9 @@ describe('수업 초대를 카카오로 다녀온 가입', () => {
     finish();
 
     await waitFor(() =>
-      expect(mocks.push).toHaveBeenCalledWith('/invite-return?kind=class')
+      expect(mocks.push).toHaveBeenCalledWith(
+        '/invite-return?kind=class&via=kakao'
+      )
     );
     expect(mocks.acceptRoom).not.toHaveBeenCalled();
     // 돌아갈 화면이 한 번 참여하도록 적어 둔 초대는 그대로 둔다.

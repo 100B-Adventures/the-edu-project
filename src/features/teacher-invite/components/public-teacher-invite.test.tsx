@@ -229,6 +229,22 @@ describe('수락과 계정', () => {
     expect(mocks.tracked).toHaveBeenCalledExactlyOnceWith('EXISTING_ACCOUNT');
   });
 
+  it.each([
+    ['TEACHER_INVITE_EXPIRED', '초대 링크가 만료됐어요'],
+    ['TEACHER_INVITE_REVOKED', '학생이 이 링크를 취소했어요'],
+    ['TEACHER_INVITE_ALREADY_USED', '이미 사용한 초대 링크예요'],
+  ])(
+    'POL2-03 수락을 눌러 %s 로 바뀌면 제목으로 초점을 옮긴다',
+    async (code, name) => {
+      as('ROLE_TEACHER');
+      mocks.accept.mockRejectedValue(failure(409, code));
+      render(view());
+
+      await press();
+      expect(await screen.findByRole('heading', { name })).toHaveFocus();
+    }
+  );
+
   it('정지된 선생님에게는 되풀이 안내 대신 이유를 알린다', async () => {
     as('ROLE_TEACHER');
     mocks.accept.mockRejectedValue(failure(409, 'TEACHER_LOGIN_REQUIRED'));

@@ -63,17 +63,22 @@ export default function StudentSections() {
     refetch: refetchStudyRoom,
   } = useStudentStudyRooms();
 
-  // 초대장의 "내 수업 보기"로 온 경우. 위 칸들이 다 읽힌 뒤에 수업 목록 칸으로 내린다.
+  // 초대장의 "내 수업 보기"로 온 경우. 위 칸들이 다 읽힌 뒤에 수업 목록 칸으로 한 번 내린다.
+  // 주소의 표시는 남아 있어, 뒤에 검색하거나 쪽을 넘겨 다시 읽을 때는 내리지 않는다.
   const roomsRef = useRef<HTMLDivElement>(null);
+  const roomsTitleRef = useRef<HTMLHeadingElement>(null);
+  const arrived = useRef(false);
   const settled =
     !isReportLoading &&
     !isQnaLoading &&
     !isTeachingNoteLoading &&
     !isStudyRoomLoading;
   useEffect(() => {
-    if (settled && window.location.hash === '#my-rooms') {
-      roomsRef.current?.scrollIntoView?.({ block: 'start' });
-    }
+    if (!settled || arrived.current) return;
+    arrived.current = true;
+    if (window.location.hash !== '#my-rooms') return;
+    roomsRef.current?.scrollIntoView?.({ block: 'start' });
+    roomsTitleRef.current?.focus({ preventScroll: true });
   }, [settled]);
 
   return (
@@ -134,6 +139,7 @@ export default function StudentSections() {
       >
         <SectionContainer
           title="참여한 스터디룸"
+          titleRef={roomsTitleRef}
           isLoading={isStudyRoomLoading}
           isError={isStudyRoomError}
           onRetry={refetchStudyRoom}

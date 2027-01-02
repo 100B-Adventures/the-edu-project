@@ -11,6 +11,8 @@ type Props = {
   isLoading?: boolean;
   isError?: boolean;
   onRetry?: () => void;
+  /** 이 칸으로 옮겨 온 사람의 초점을 받을 제목. */
+  titleRef?: React.Ref<HTMLHeadingElement>;
 };
 
 export default function SectionContainer({
@@ -22,6 +24,7 @@ export default function SectionContainer({
   isLoading = false,
   isError = false,
   onRetry,
+  titleRef,
 }: Props) {
   const renderContent = () => {
     if (isLoading) return <MiniSpinner />;
@@ -52,7 +55,13 @@ export default function SectionContainer({
       )}
     >
       <div className="flex justify-between">
-        <h3 className="font-headline1-heading mb-2">{title}</h3>
+        <h3
+          ref={titleRef}
+          tabIndex={titleRef ? -1 : undefined}
+          className="font-headline1-heading mb-2"
+        >
+          {title}
+        </h3>
         {isOwner && action}
       </div>
 

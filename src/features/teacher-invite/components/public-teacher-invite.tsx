@@ -246,6 +246,8 @@ export const PublicTeacherInvite = ({ token }: { token: string }) => {
     return (
       <InviteColumn>
         <Head
+          // 수락을 눌러 바뀐 경우에만 초점을 옮긴다. 처음 열어 본 만료 화면은 그대로 읽힌다.
+          announce={blockedCode === acceptCode}
           image={picture('/invite/img_connection_error.png')}
           title={content.title}
           lead={content.lead}

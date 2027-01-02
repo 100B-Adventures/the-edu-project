@@ -224,7 +224,8 @@ export const SocialSelectRole = () => {
         form={form}
         roleNote={
           expectedRole &&
-          role !== expectedRole && (
+          role !== expectedRole &&
+          invite.mismatch && (
             <ErrorText className="text-system-warning-text mt-2 font-bold">
               <span data-clarity-mask="true">{invite.mismatch}</span>
             </ErrorText>
