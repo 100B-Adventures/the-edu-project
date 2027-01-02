@@ -18,6 +18,7 @@ import { cn } from '@/shared/lib';
 import { isAxiosError } from 'axios';
 
 import type { QuestionBankGrade } from '../lib/question-bank-grade';
+import { ExamRoomNotice } from './exam-room-notice';
 import { QuestionBankPicker } from './question-bank-picker';
 import { TreeNodePicker } from './tree-node-picker';
 
@@ -64,12 +65,14 @@ export const ExamCreate = ({
   );
 
   useEffect(() => {
-    if (!studyRoomId && rooms[0]) {
-      const requestedRoom = rooms.find(
-        (room) => room.id === initialStudyRoomId
-      );
-      setStudyRoomId(requestedRoom?.id ?? rooms[0].id);
-    }
+    // 주소로 받은 수업이 없으면 다른 수업을 대신 고르지 않는다(엉뚱한 학생에게 배정된다).
+    // 한 번 고른 뒤에는 목록에서 빠져도 다른 수업으로 바꾸지 않는다.
+    if (studyRoomId !== null) return;
+    const room =
+      initialStudyRoomId === undefined
+        ? rooms[0]
+        : rooms.find((item) => item.id === initialStudyRoomId);
+    if (room) setStudyRoomId(room.id);
   }, [initialStudyRoomId, rooms, studyRoomId]);
 
   // 문항 목록과 같은 조건이라 같은 조회를 함께 쓴다.
@@ -118,7 +121,7 @@ export const ExamCreate = ({
 
   const handlePublish = async () => {
     setMessage(null);
-    if (!studyRoomId || selected.length === 0) {
+    if (!selectedRoom || selected.length === 0) {
       setMessage('문항을 1개 이상 담아야 낼 수 있어요');
       return;
     }
@@ -144,7 +147,7 @@ export const ExamCreate = ({
       const assigned = await assignExam.mutateAsync({
         examId: createdExamRef.current.examId,
         input: {
-          studyRoomId,
+          studyRoomId: selectedRoom.id,
           excludedStudentIds: [],
           studentIds: [],
           periodStart: new Date().toISOString(),
@@ -472,8 +475,11 @@ export const ExamCreate = ({
                 어느 수업에 낼까요
               </p>
               <Select
-                value={studyRoomId ? String(studyRoomId) : ''}
-                onValueChange={(value) => setStudyRoomId(Number(value))}
+                value={selectedRoom ? String(selectedRoom.id) : ''}
+                // 고른 항목이 목록에서 빠지면 빈 값이 올 수 있어 거른다.
+                onValueChange={(value) =>
+                  value && setStudyRoomId(Number(value))
+                }
               >
                 <Select.Trigger
                   className="min-h-14 w-full bg-white text-left"
@@ -495,16 +501,22 @@ export const ExamCreate = ({
                   ))}
                 </Select.Content>
               </Select>
-              <p className="text-gray-8 text-ui-choice mt-2 leading-5">
-                이 수업에서 열어 미리 골라졌습니다
-              </p>
+              <ExamRoomNotice
+                allRooms={roomsQuery.data}
+                openCount={rooms.length}
+                wantedId={studyRoomId ?? initialStudyRoomId}
+                selectedId={selectedRoom?.id}
+                initialId={initialStudyRoomId}
+                isError={roomsQuery.isError}
+                onRetry={() => void roomsQuery.refetch()}
+              />
             </div>
             <UnstyledButton
               variant="unstyled"
               size="none"
               type="button"
               className="border-orange-10 bg-orange-7 disabled:border-gray-3 disabled:bg-gray-3 disabled:text-gray-8 mt-4 w-full cursor-pointer rounded-lg border px-4 py-3 text-sm font-extrabold text-white disabled:cursor-not-allowed"
-              disabled={isPending || !studyRoomId || selected.length === 0}
+              disabled={isPending || !selectedRoom || selected.length === 0}
               onClick={() => void handlePublish()}
               data-testid="teacher-exam-assign-button"
             >
