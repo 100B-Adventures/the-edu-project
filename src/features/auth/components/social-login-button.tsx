@@ -6,6 +6,7 @@ import { useSearchParams } from 'next/navigation';
 
 import { resolveOAuthFrom } from '@/features/auth/lib/redirect';
 import {
+  CLASS_INVITE_RETURN_PATH,
   INVITE_RETURN_PATH,
   type PendingInvite,
   readPendingInvite,
@@ -45,15 +46,20 @@ export default function SocialLoginButton({
   useEffect(() => {
     setResumed(failed && !urlToken ? readPendingInvite() : null);
   }, [failed, urlToken]);
-  const inviteToken =
-    urlToken ?? (resumed?.kind === 'study-room' ? resumed.token : null);
+  // 초대 토큰은 카카오로 가는 주소에 싣지 않는다. 이 탭에 적어 두고 INVITE_RETURN_PATH 로 돌아온다.
+  // 초대장에서 누른 것이 아니면(주소의 token, 실패 뒤 되살린 초대) 돌아와서 자동으로 참여하지 않는다.
+  const leaving: PendingInvite | null =
+    invite ??
+    (urlToken
+      ? { kind: 'study-room', token: urlToken }
+      : resumed && { kind: resumed.kind, token: resumed.token });
   // 도전장 등 이메일 로그인 경로가 쓰는 `redirect`도 함께 받아 `from`으로 승계한다
   // (redirect.ts#resolveOAuthFrom — 카카오 state에 redirect가 실리지 않아 유실되던
   // 버그의 수정. 백엔드는 이미 `from`을 select-role/홈 경로로 그대로 복원해준다).
-  const returnsToTeacherInvite =
-    invite?.kind === 'teacher' || resumed?.kind === 'teacher';
-  const from = returnsToTeacherInvite
-    ? INVITE_RETURN_PATH
+  const from = leaving
+    ? leaving.kind === 'teacher'
+      ? INVITE_RETURN_PATH
+      : CLASS_INVITE_RETURN_PATH
     : resolveOAuthFrom({
         from: searchParams.get('from'),
         redirect: searchParams.get('redirect'),
@@ -61,21 +67,15 @@ export default function SocialLoginButton({
 
   // 주소를 렌더 시점에 바로 만든다. 예전에는 화면 스크립트가 켜진 뒤(useEffect)에야 채워져,
   // 스크립트가 못 켜진 화면에서 누르면 빈 주소라 같은 화면만 새로고침됐다(설치형 앱 2026-10-02).
-  const stateParts: string[] = [];
-  if (inviteToken) stateParts.push(`inviteToken:${inviteToken}`);
-  if (from) stateParts.push(`from:${encodeURIComponent(from)}`);
-  const state = stateParts.length
-    ? `&state=${encodeURIComponent(stateParts.join('|'))}`
+  const state = from
+    ? `&state=${encodeURIComponent(`from:${encodeURIComponent(from)}`)}`
     : '';
   // 서버 렌더에서도 브라우저와 같은 공개 주소를 쓴다(서버 전용 내부 주소가 섞이면 안 된다).
   const kakaoRedirectBase = env.backendApiUrl ?? serverEnv.backendApiUrl;
   const kakaoAuthUrl = `https://kauth.kakao.com/oauth/authorize?client_id=${env.kakaoClientId}&redirect_uri=${kakaoRedirectBase}/auth/kakao/callback&response_type=code${state}`;
 
   const handleClick = () => {
-    if (invite) savePendingInvite(invite);
-    else if (urlToken) {
-      savePendingInvite({ kind: 'study-room', token: urlToken });
-    }
+    if (leaving) savePendingInvite(leaving);
     trackAuthKakaoLoginClick();
   };
 

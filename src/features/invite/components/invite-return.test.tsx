@@ -11,6 +11,10 @@ import { InviteReturn } from './invite-return';
 
 const router = vi.hoisted(() => ({ replace: vi.fn() }));
 vi.mock('next/navigation', () => ({ useRouter: () => router }));
+const openPage = vi.hoisted(() => vi.fn());
+vi.mock('@/features/invite/lib/open-token-page', () => ({
+  openTokenPage: openPage,
+}));
 
 const show = () =>
   render(
@@ -22,6 +26,7 @@ const show = () =>
 beforeEach(() => {
   window.sessionStorage.clear();
   router.replace.mockReset();
+  openPage.mockReset();
 });
 
 describe('초대로 돌아오는 길', () => {
@@ -32,8 +37,10 @@ describe('초대로 돌아오는 길', () => {
     savePendingInvite({ kind, token: 'tk-1' });
     show();
 
-    await waitFor(() => expect(router.replace).toHaveBeenCalledWith(path));
-    expect(router.replace).toHaveBeenCalledTimes(1);
+    // 토큰 주소는 새 문서로 연다.
+    await waitFor(() => expect(openPage).toHaveBeenCalledWith(path));
+    expect(openPage).toHaveBeenCalledTimes(1);
+    expect(router.replace).not.toHaveBeenCalled();
     expect(readPendingInvite()).toBeNull();
   });
 

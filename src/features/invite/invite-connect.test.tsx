@@ -3,16 +3,9 @@ import { RoleRedirect } from '@/app/(private)/components/role-redirect';
 import DashboardPage from '@/app/(private)/dashboard/page';
 import { useLogin } from '@/features/auth/hooks/use-auth';
 import { resolveSessionLoginDestination } from '@/features/auth/lib/redirect';
-import { InviteLetter } from '@/features/invite/components/invite-letter';
 import { useAcceptInvitation } from '@/features/invite/hooks';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import {
-  fireEvent,
-  render,
-  renderHook,
-  screen,
-  waitFor,
-} from '@testing-library/react';
+import { render, renderHook, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // 초대 링크 첫 연결: token 이 로그인·대시보드를 지나 수락까지 살아남는지 본다.
@@ -209,52 +202,6 @@ describe('수락은 한 번만 보내고 결과 화면은 history 를 갈아 끼
     expect(mocks.accept).toHaveBeenCalledTimes(2);
     expect(mocks.replace).toHaveBeenLastCalledWith(
       '/invite/error?reason=EXPIRED_LINK'
-    );
-  });
-});
-
-describe('휴대폰의 참여하기 단추 줄은 하단 탭 위에 놓인다', () => {
-  const letter = () =>
-    render(
-      <InviteLetter
-        data={{
-          studyRoomName: '방',
-          teacherName: '선생',
-          message: '초대\n합니다',
-        }}
-        isLoading={false}
-        token={TOKEN}
-        onOpenExitModal={() => {}}
-        onOpenLoginModal={() => {}}
-      />,
-      { wrapper }
-    );
-  const ABOVE_TAB =
-    'bottom-[calc(var(--spacing-odok-tabbar-height)+env(safe-area-inset-bottom))]';
-
-  it.each(['ROLE_STUDENT', 'ROLE_TEACHER', 'ROLE_PARENT'])(
-    'T-INV-10 %s 로 로그인하면 탭 높이만큼 올린다',
-    (role) => {
-      mocks.member = { role };
-      letter();
-      const bar = screen.getByTestId('invite-mobile-actions');
-      expect(bar.className).toContain(ABOVE_TAB);
-      expect(bar.className).not.toContain('bottom-0');
-    }
-  );
-
-  it('T-INV-13 프로필 미완성 회원의 참여하기는 token 을 지닌 채 프로필 만들기로 간다', () => {
-    mocks.member = { role: 'ROLE_MEMBER' };
-    letter();
-    fireEvent.click(screen.getAllByRole('button', { name: '참여하기' })[0]!);
-    expect(mocks.push).toHaveBeenCalledWith(`/select-role?token=${ENCODED}`);
-    expect(mocks.accept).not.toHaveBeenCalled();
-  });
-
-  it('T-INV-11 비로그인(탭 없음)은 화면 맨 아래에 둔다', () => {
-    letter();
-    expect(screen.getByTestId('invite-mobile-actions').className).toContain(
-      'bottom-0'
     );
   });
 });

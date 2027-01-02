@@ -90,7 +90,8 @@ describe('오독공 로그인 화면(D-192)', () => {
     expect(useAuth).toHaveBeenLastCalledWith('/level?testId=7', 'abc');
     fireEvent.click(toggle());
 
-    expect(before).toBe('inviteToken:abc|from:%2Flevel%3FtestId%3D7');
+    // 수업 초대 token 은 카카오 주소에 싣지 않고(이 탭에 적는다) 초대로 돌아오는 길만 싣는다.
+    expect(before).toBe('from:%2Finvite-return%3Fkind%3Dclass');
     expect(kakaoState()).toBe(before);
   });
 

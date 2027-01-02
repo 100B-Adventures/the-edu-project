@@ -10,6 +10,7 @@ import {
   isAuthedPublicFrameRoute,
   isGuestAppShellRoute,
   isPublicFrameRoute,
+  isSoloInviteRoute,
 } from '@/features/app-shell/model/public-frame';
 import { useMemberSwitchCount } from '@/providers/session/hooks/use-member-switch-count';
 import { useSession } from '@/providers/session/session-context';
@@ -39,6 +40,18 @@ export const GlobalRoleNavigationShell = ({
     isMvpHShellEnabled() && (role === 'ROLE_STUDENT' || role === 'ROLE_TEACHER')
       ? role
       : null;
+
+  if (isSoloInviteRoute(pathname)) {
+    return (
+      <div
+        key={bodyKey}
+        className="mt-header-height flex flex-col"
+        data-root-content
+      >
+        {routeSlot(children)}
+      </div>
+    );
+  }
 
   // D-154: 로그인한 학생·선생님이 공개 화면(홈·커뮤니티 등)을 볼 때는 공개 GNB 틀과 공개 아래 탭(로그인 칸만 내 학습/교무실)을 쓴다.
   if (shellRole && isAuthedPublicFrameRoute(pathname)) {

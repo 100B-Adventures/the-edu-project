@@ -13,6 +13,7 @@ import {
   teacherInviteRepository,
 } from '@/entities/teacher-invite';
 import SocialLoginButton from '@/features/auth/components/social-login-button';
+import { clearSessionLeftovers } from '@/features/auth/lib/clear-session-leftovers';
 import { authService } from '@/features/auth/services/api';
 import {
   INVITE_RETURN_PATH,
@@ -146,6 +147,7 @@ export const PublicTeacherInvite = ({ token }: { token: string }) => {
     setLeaving(true);
     try {
       await memberRepository.member.logout();
+      clearSessionLeftovers();
       window.location.reload();
     } catch {
       setLeaving(false);

@@ -189,3 +189,39 @@ describe('적어 둔 초대 없이 초대로 돌아가야 하는 가입', () => 
     expect(screen.getByRole('radio', { name: '선생님' })).toBeChecked();
   });
 });
+
+describe('수업 초대를 카카오로 다녀온 가입', () => {
+  beforeEach(() => {
+    query = 'from=%2Finvite-return%3Fkind%3Dclass';
+  });
+
+  it('KKO-MEMBER 학생이 골라져 있고, 여기서는 참여를 부르지 않고 초대 화면으로 돌려보낸다', async () => {
+    savePendingInvite({ kind: 'study-room', token: 'room-1', join: true });
+    mocks.put.mockResolvedValue({ data: null });
+    show();
+
+    expect(
+      await screen.findByText('가입하면 김도윤 선생님 수업에 바로 연결돼요.')
+    ).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: '학생' })).toBeChecked();
+    finish();
+
+    await waitFor(() =>
+      expect(mocks.push).toHaveBeenCalledWith('/invite-return?kind=class')
+    );
+    expect(mocks.acceptRoom).not.toHaveBeenCalled();
+    // 돌아갈 화면이 한 번 참여하도록 적어 둔 초대는 그대로 둔다.
+    expect(readPendingInvite()?.join).toBe(true);
+  });
+
+  it('KKO-MEMBER-LOST 적어 둔 초대를 잃어도 선생님으로 고르지 않는다', async () => {
+    show();
+
+    expect(
+      await screen.findByText(
+        '가입을 끝낸 뒤 받은 초대 링크를 다시 열어 주세요.'
+      )
+    ).toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: '학생' })).toBeChecked();
+  });
+});

@@ -4,8 +4,10 @@ import { useEffect } from 'react';
 
 import { useRouter } from 'next/navigation';
 
+import { openTokenPage } from '@/features/invite/lib/open-token-page';
 import {
   clearPendingInvite,
+  markJoinOnReturn,
   pendingInvitePath,
   readPendingInvite,
 } from '@/features/invite/lib/pending-invite';
@@ -27,7 +29,10 @@ export const InviteReturn = () => {
     }
     const timer = window.setTimeout(() => {
       clearPendingInvite();
-      router.replace(pendingInvitePath(invite));
+      if (invite.join && invite.kind === 'study-room') {
+        markJoinOnReturn(invite.token);
+      }
+      openTokenPage(pendingInvitePath(invite));
     }, 0);
     return () => window.clearTimeout(timer);
   }, [router]);

@@ -7,7 +7,10 @@ import {
   ShellFrame,
   type ShellFrameProps,
 } from '@/features/app-shell/components/shell-frame';
-import { isAuthedPublicFrameRoute } from '@/features/app-shell/model/public-frame';
+import {
+  isAuthedPublicFrameRoute,
+  isSoloInviteRoute,
+} from '@/features/app-shell/model/public-frame';
 import { isFocusRoute } from '@/features/app-shell/model/shell-surface';
 import { DashboardSidebar } from '@/features/dashboard/components/dashboard-sidebar';
 import { useSession } from '@/providers';
@@ -46,7 +49,12 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   let frame: ShellFrameProps;
 
   // mvp-h shell: 켜면 로그인한 학생·선생님은 새 앱 틀. 비로그인·학부모·관리자는 아래 기존 틀.
-  if (
+  if (isSoloInviteRoute(pathname)) {
+    frame = {
+      rootProps: { className: 'contents' },
+      bodyProps: { className: 'contents' },
+    };
+  } else if (
     isMvpHShellEnabled() &&
     isAuthenticated &&
     (role === 'ROLE_STUDENT' || role === 'ROLE_TEACHER')
