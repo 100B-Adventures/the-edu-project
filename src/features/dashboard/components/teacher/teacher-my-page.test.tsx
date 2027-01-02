@@ -125,26 +125,18 @@ describe('TeacherMyPage 시안 t.tmy', () => {
     );
   });
 
-  test('T-TMY-2 목록 카드는 로그인·내 수업·학생 초대·정산 순서이고 수업·학생 수는 목록에서 센다', () => {
+  test('T-TMY-2 목록 카드는 로그인·내 수업·학생 초대 순서이고 수업·학생 수는 목록에서 센다', () => {
     render(<TeacherMyPage memberName="김선생" />);
     const list = screen.getByTestId('teacher-info-list');
     const titles = within(list)
       .getAllByRole('listitem')
       .map((item) => item.querySelector('b')?.textContent);
-    expect(titles.slice(0, 4)).toEqual([
-      '로그인',
-      '내 수업',
-      '학생 초대',
-      '정산',
-    ]);
+    expect(titles).toEqual(['로그인', '내 수업', '학생 초대']);
     expect(screen.getByTestId('teacher-room-count')).toHaveTextContent(
       '3개 · 학생 2명'
     );
     expect(screen.getByTestId('teacher-invite-row')).toHaveTextContent(
       '링크나 이메일로 초대해요'
-    );
-    expect(screen.getByTestId('teacher-settlement-row')).toHaveTextContent(
-      '준비 중이에요'
     );
   });
 
@@ -184,13 +176,13 @@ describe('TeacherMyPage 시안 t.tmy', () => {
     notifyMocks.allOn = true;
   });
 
-  test('T-TMY-3b 공개 두 줄은 설정을 읽는 곳이 아직 없어 스위치 없이 "준비 중이에요"로 둔다', () => {
+  test('T-TMY-3b 갈 곳 없는 정산 줄과 공개 묶음은 그리지 않는다(시안 t.my)', () => {
     render(<TeacherMyPage memberName="김선생" />);
-    const pub = within(screen.getByTestId('teacher-public-card'));
-    expect(pub.queryAllByRole('switch')).toHaveLength(0);
-    expect(pub.getByText('내 노트')).toBeVisible();
-    expect(pub.getByText('레벨 표시')).toBeVisible();
-    expect(pub.getAllByText('준비 중이에요')).toHaveLength(2);
+    expect(screen.queryByText('정산')).toBeNull();
+    expect(screen.queryByText('내 노트')).toBeNull();
+    expect(screen.queryByText('레벨 표시')).toBeNull();
+    const login = screen.getByTestId('teacher-login-row');
+    expect(login.querySelector('.lucide-user')).not.toBeNull();
   });
 
   const openFromRow = () => {

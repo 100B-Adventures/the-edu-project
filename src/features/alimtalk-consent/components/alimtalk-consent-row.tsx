@@ -40,8 +40,8 @@ const HeadRow = ({
       className="text-gray-9 size-5 shrink-0"
     />
     <span className="grid min-w-0 flex-1 gap-0.5 break-keep">
-      <b className="text-gray-12 text-sm">카카오톡 알림</b>
-      <small className="text-gray-8 font-caption-normal">{detail}</small>
+      <b className="text-gray-12 text-base">카카오톡 알림</b>
+      <small className="text-gray-8 text-sm font-medium">{detail}</small>
     </span>
     {children}
   </div>

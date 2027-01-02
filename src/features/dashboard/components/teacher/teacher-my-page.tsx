@@ -37,19 +37,12 @@ import {
   getProfileImageSrc,
 } from '@/shared/constants';
 import { cn } from '@/shared/lib';
-import {
-  Building2,
-  ChevronRight,
-  CreditCard,
-  Link2,
-  Pencil,
-  Smartphone,
-} from 'lucide-react';
+import { Building2, ChevronRight, Link2, Pencil, User } from 'lucide-react';
 
 /**
- * 시안 t.tmy(legacy-v3.16.0.html 27311~27318): 프로필 카드 → 목록 카드(행마다 ›) → 알림 → 공개.
+ * 시안 t.my(v3.1.12): 프로필 카드 → 목록 카드 → 알림.
  * 서버 값이 있는 칸(수업 수·학생 수)만 채우고, 값이 없는 칸은 숫자를 만들지 않는다.
- * 알림은 서버 알림 설정에 저장하는 스위치다(A176). 공개 두 줄은 설정을 읽는 곳이 생길 때까지 스위치를 두지 않는다.
+ * 알림은 서버 알림 설정에 저장하는 스위치다(A176).
  */
 const CARD = 'border-line-line1 rounded-card border bg-white';
 const ROW =
@@ -253,10 +246,10 @@ const NotifyToggleRow = ({
   return (
     <li className={ROW}>
       <span className="grid min-w-0 flex-1 gap-0.5">
-        <b className="text-sm">{label}</b>
+        <b className="text-gray-12 text-base">{label}</b>
         <small
           id={detailId}
-          className="font-caption-normal text-gray-8"
+          className="text-gray-8 text-sm font-medium"
         >
           {detail}
         </small>
@@ -372,7 +365,7 @@ export const TeacherMyPage = ({ memberName }: { memberName: string }) => {
           <ul className="[&>li+li]:border-gray-3 [&>li+li]:border-t">
             <LinkRow
               icon={
-                <Smartphone
+                <User
                   aria-hidden
                   className="size-5"
                 />
@@ -389,43 +382,11 @@ export const TeacherMyPage = ({ memberName }: { memberName: string }) => {
               onRetry={() => void rooms.refetch()}
             />
             <InviteRow />
-            <li
-              className={ROW}
-              data-testid="teacher-settlement-row"
-            >
-              <span className="text-gray-9 shrink-0">
-                <CreditCard
-                  aria-hidden
-                  className="size-5"
-                />
-              </span>
-              <RowText
-                title="정산"
-                meta="준비 중이에요"
-              />
-            </li>
           </ul>
         </section>
 
         <NotifyCard />
 
-        {/* 저장한 공개 설정을 읽는 화면이 아직 없어 눌러도 달라지는 것이 없다. 정산 줄처럼 준비 중으로 둔다. */}
-        <SectionCard
-          title="공개"
-          testId="teacher-public-card"
-        >
-          {['내 노트', '레벨 표시'].map((title) => (
-            <li
-              key={title}
-              className={ROW}
-            >
-              <RowText
-                title={title}
-                meta="준비 중이에요"
-              />
-            </li>
-          ))}
-        </SectionCard>
         <StudentAccountExit />
       </PageLayout>
     </div>

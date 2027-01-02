@@ -276,7 +276,8 @@ const AccountInformation = () => {
 const ExtraRows = () => {
   return (
     <Card data-testid="student-extra-rows">
-      <Card.Content>
+      {/* 위에 줄이 없을 수 있어(상품·포인트 줄은 없으면 안 그린다) 첫 줄의 구분선을 지운다. */}
+      <Card.Content className="[&>*:first-child]:border-t-0">
         <StudentOwnedProducts />
         <StudentPointBalance />
         <TutorialRestartRow />
@@ -426,10 +427,10 @@ const SettingRow = ({
   return (
     <div className="border-gray-3 min-h-row-min gap-content-gap flex items-center border-t py-3 first:border-t-0">
       <span className="min-w-0 flex-1">
-        <b className="text-gray-12 block text-sm">{label}</b>
+        <b className="text-gray-12 block text-base">{label}</b>
         <small
           id={descriptionId}
-          className="text-gray-8 text-ui-choice block"
+          className="text-gray-8 block text-sm font-medium"
         >
           {description}
         </small>

@@ -55,6 +55,14 @@ beforeEach(() => {
 });
 
 describe('마이페이지 카카오톡 알림 줄(me, t.my)', () => {
+  it('D3 제목과 설명 글 크기는 마이페이지 다른 줄과 같다(16·14)', async () => {
+    show();
+    expect(screen.getByText('카카오톡 알림')).toHaveClass('text-base');
+    expect(
+      (await screen.findByText('받지 않아요')).closest('small')
+    ).toHaveClass('text-sm');
+  });
+
   it('불러오는 동안에는 "받지 않아요"를 먼저 보이지 않는다', () => {
     mocks.get.mockReturnValue(new Promise(() => {}));
     show();
