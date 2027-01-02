@@ -108,9 +108,11 @@ export const InviteLink = ({
     onIssued: () => trackTeacherInviteIssueSuccess(surface),
     onRevoked: (connected) =>
       showBottomToast(
-        connected
-          ? '선생님이 이미 연결됐어요'
-          : '링크를 취소했어요. 보낸 링크는 이제 열리지 않아요',
+        connected === null
+          ? '연결 상태를 확인하지 못했어요. 잠시 뒤 다시 확인해 주세요'
+          : connected
+            ? '선생님이 이미 연결됐어요'
+            : '링크를 취소했어요. 보낸 링크는 이제 열리지 않아요',
         { plain: true }
       ),
   });

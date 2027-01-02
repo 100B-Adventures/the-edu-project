@@ -1,6 +1,7 @@
 import LoginPage from '@/app/(login)/login/page';
 import { RoleRedirect } from '@/app/(private)/components/role-redirect';
 import DashboardPage from '@/app/(private)/dashboard/page';
+import { shellKeys } from '@/entities/shell';
 import { useLogin } from '@/features/auth/hooks/use-auth';
 import { resolveSessionLoginDestination } from '@/features/auth/lib/redirect';
 import { useAcceptInvitation } from '@/features/invite/hooks';
@@ -85,10 +86,9 @@ const dashboard = (query: Record<string, string>) =>
 const loginPage = (query: Record<string, string>) =>
   outcome(() => LoginPage({ searchParams: Promise.resolve(query) }));
 
+const client = new QueryClient();
 const wrapper = ({ children }: { children: React.ReactNode }) => (
-  <QueryClientProvider client={new QueryClient()}>
-    {children}
-  </QueryClientProvider>
+  <QueryClientProvider client={client}>{children}</QueryClientProvider>
 );
 
 beforeEach(() => {
@@ -170,10 +170,19 @@ describe('로그인 길이 token 을 지킨다', () => {
 });
 
 describe('수락은 한 번만 보내고 결과 화면은 history 를 갈아 끼운다', () => {
+  it('수락하면 학생 구분(혼자, 수업)을 다시 읽게 한다', async () => {
+    mocks.accept.mockResolvedValue({ studyRoomResponse: { id: 7 } });
+    const stale = vi.spyOn(client, 'invalidateQueries');
+    const { result } = renderHook(() => useAcceptInvitation(), { wrapper });
+    await result.current.acceptInvitation(TOKEN);
+    expect(stale).toHaveBeenCalledWith({ queryKey: shellKeys.track() });
+    stale.mockRestore();
+  });
+
   it('T-INV-8 같은 token 을 연달아 넘겨도 요청은 한 번이고 성공 화면만 뜬다', async () => {
     mocks.accept.mockResolvedValue({ studyRoomResponse: { id: 7 } });
-    const first = renderHook(() => useAcceptInvitation());
-    const second = renderHook(() => useAcceptInvitation());
+    const first = renderHook(() => useAcceptInvitation(), { wrapper });
+    const second = renderHook(() => useAcceptInvitation(), { wrapper });
     await Promise.all([
       first.result.current.acceptInvitation(TOKEN),
       second.result.current.acceptInvitation(TOKEN),
@@ -191,7 +200,7 @@ describe('수락은 한 번만 보내고 결과 화면은 history 를 갈아 끼
       isAxiosError: true,
       response: { data: { code: 'INVITATION_EXPIRED' } },
     });
-    const { result } = renderHook(() => useAcceptInvitation());
+    const { result } = renderHook(() => useAcceptInvitation(), { wrapper });
     await result.current.acceptInvitation(TOKEN);
     await result.current.acceptInvitation(TOKEN);
     expect(mocks.accept).toHaveBeenCalledTimes(2);

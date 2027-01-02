@@ -4,7 +4,10 @@ import { type FC, useState } from 'react';
 
 import Link from 'next/link';
 
-import { countRooms } from '@/features/dashboard/model/count-rooms';
+import {
+  countRooms,
+  countStudents,
+} from '@/features/dashboard/model/count-rooms';
 import { InviteParamOpener } from '@/features/study-rooms/components/student-invitation/invite-param-opener';
 import { useStudentInvite } from '@/features/study-rooms/components/student-invitation/use-student-invite';
 import { PageLayout } from '@/layout';
@@ -132,7 +135,13 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
       <PageLayout className="gap-block-gap flex flex-col">
         {!isMvpHShellEnabled() && (
           <div className="flex flex-wrap items-center gap-2">
-            <h2 className="text-gray-12 font-headline2-heading">내 수업</h2>
+            <h2
+              className="text-gray-12 font-headline2-heading"
+              tabIndex={-1}
+              data-room-list-title
+            >
+              내 수업
+            </h2>
             {/* 시안 v23 `.titlerow .mini`(HTML:442-443): 빈 상태에선 "0건" 문구를 숨긴다. */}
             {rooms.length > 0 && (
               <span
@@ -161,6 +170,9 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
             <div
               className="border-gray-3 flex flex-wrap items-center border-b"
               aria-label="학생 유형"
+              role="group"
+              tabIndex={-1}
+              data-room-list-title
             >
               {(
                 [
@@ -615,11 +627,7 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
                     </div>
                     <RoomCardMenu
                       room={room}
-                      studentCount={
-                        rooms.filter(
-                          (other) => other.id === room.id && other.studentName
-                        ).length
-                      }
+                      studentCount={countStudents(rooms, room.id)}
                       open={openMenuCard === cardKey(room)}
                       ending={statusMutation.isPending}
                       onClose={() => setOpenMenuCard(null)}

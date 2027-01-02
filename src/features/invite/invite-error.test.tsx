@@ -1,5 +1,6 @@
 import { InviteErrorContent } from '@/features/invite/components/invite-error-content';
 import { useAcceptInvitation } from '@/features/invite/hooks/use-accept-invitation';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, renderHook, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -15,6 +16,12 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/entities/study-room', () => ({
   studyRoomRepository: { student: { acceptInvitation: mocks.accept } },
 }));
+
+const wrapper = ({ children }: { children: React.ReactNode }) => (
+  <QueryClientProvider client={new QueryClient()}>
+    {children}
+  </QueryClientProvider>
+);
 
 const failure = (code?: string, status?: number) => ({
   isAxiosError: true,
@@ -48,7 +55,7 @@ describe('초대 수락 실패의 응답별 화면', () => {
     ['인터넷 끊김', failure(), 'INVALID_LINK&token=t%2F1'],
   ])('INV-ERR %s', async (_name, error, expected) => {
     mocks.accept.mockRejectedValue(error);
-    const { result } = renderHook(() => useAcceptInvitation());
+    const { result } = renderHook(() => useAcceptInvitation(), { wrapper });
 
     await result.current.acceptInvitation('t/1');
 

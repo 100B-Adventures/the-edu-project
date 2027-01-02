@@ -10,6 +10,7 @@ import { Button as UnstyledButton } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib';
 
 import type { NavItem } from '../model/nav-config';
+import type { RetryResult } from '../model/nav-config';
 import { useNavSelection } from '../model/nav-selection';
 import { NavIcon } from './nav-icon';
 
@@ -21,18 +22,24 @@ const RetryTab = ({
   children,
 }: {
   label: string;
-  retry: () => Promise<string | null>;
+  retry: () => Promise<RetryResult>;
   className: string;
   children: ReactNode;
 }) => {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const run = async () => {
+    if (busy) return;
     setBusy(true);
-    const href = await retry();
+    const { failed, href } = await retry();
     setBusy(false);
     if (href) router.push(href);
-    else showBottomToast('수업을 불러오지 못했어요. 다시 눌러 주세요.');
+    else
+      showBottomToast(
+        failed
+          ? '수업을 불러오지 못했어요. 다시 눌러 주세요.'
+          : '아직 수업이 없어요'
+      );
   };
   return (
     <UnstyledButton
@@ -40,7 +47,7 @@ const RetryTab = ({
       size="none"
       aria-label={`${label}, 수업을 불러오지 못했어요. 눌러서 다시 불러오기`}
       aria-busy={busy || undefined}
-      disabled={busy}
+      aria-disabled={busy || undefined}
       onClick={() => void run()}
       className={cn(className, 'active:opacity-90', busy && 'opacity-40')}
     >

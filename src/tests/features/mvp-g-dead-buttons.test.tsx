@@ -528,6 +528,33 @@ describe('MVP-G 죽은 버튼 회귀', () => {
     expect(screen.getByRole('dialog')).not.toHaveTextContent('모두에게');
   });
 
+  it('학생 수는 이름이 아니라 학생 번호로 센다', async () => {
+    const user = userEvent.setup();
+    mocks.teacherRooms.mockReturnValue({
+      data: twoStudents(['김서준', '']),
+      isPending: false,
+    });
+    renderRooms();
+    await openMenu(user, '김서준');
+    await user.click(screen.getByRole('button', { name: '이 수업 종료하기' }));
+
+    expect(screen.getByRole('dialog')).toHaveTextContent(
+      '이 수업의 학생 2명 모두에게 종료돼요.'
+    );
+  });
+
+  it('종료하기를 누르면 초점이 사라질 카드가 아니라 목록 머리로 간다', async () => {
+    const user = userEvent.setup();
+    renderRooms();
+    await openMenu(user, '김서준');
+    await user.click(screen.getByRole('button', { name: '이 수업 종료하기' }));
+    await user.click(screen.getByRole('button', { name: '종료하기' }));
+
+    await waitFor(() =>
+      expect(document.activeElement).toHaveAttribute('data-room-list-title')
+    );
+  });
+
   it.each([
     ['이 수업 종료하기', '{Escape}'],
     ['이 수업 종료하기', '취소'],

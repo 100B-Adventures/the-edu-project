@@ -13,6 +13,7 @@ import { ExamWizardLayout } from '@/layout';
 import { Select } from '@/shared/components/ui';
 import { Button as UnstyledButton } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib';
+import { isAxiosError } from 'axios';
 
 import type { QuestionBankGrade } from '../lib/question-bank-grade';
 import { QuestionBankPicker } from './question-bank-picker';
@@ -48,6 +49,8 @@ export const ExamCreate = ({
   const [message, setMessage] = useState<string | null>(null);
   const [draftMessage, setDraftMessage] = useState<string | null>(null);
   const pdfMethodRef = useRef<HTMLDivElement>(null);
+  // 배정에 실패해 다시 낼 때 같은 내용이면 이미 만든 시험을 쓴다(누를 때마다 시험이 쌓이지 않게).
+  const createdExamRef = useRef<{ key: string; examId: number } | null>(null);
 
   useEffect(() => {
     if (!studyRoomId && roomsQuery.data?.[0]) {
@@ -98,18 +101,23 @@ export const ExamCreate = ({
       const titleUnit =
         selected[0]?.treeNodePath.split(' > ').at(-1) ??
         SUBJECT_TO_KOREAN[subject];
-      const created = await createExam.mutateAsync({
+      const payload = {
         title: `${titleUnit} 집중 시험`,
         subject,
-        examType: 'NATIONAL',
+        examType: 'NATIONAL' as const,
         examTreeNodeIds: treeNodeIds,
         questions: selected.map((question, index) => ({
           questionNo: index + 1,
           challengeId: question.challengeId,
         })),
-      });
+      };
+      const key = JSON.stringify(payload);
+      if (createdExamRef.current?.key !== key) {
+        const { examId } = await createExam.mutateAsync(payload);
+        createdExamRef.current = { key, examId };
+      }
       const assigned = await assignExam.mutateAsync({
-        examId: created.examId,
+        examId: createdExamRef.current.examId,
         input: {
           studyRoomId,
           excludedStudentIds: [],
@@ -120,7 +128,17 @@ export const ExamCreate = ({
       });
       setMessage(`${assigned.assignedStudentCount}명에게 시험을 배정했습니다.`);
       setSelected([]);
-    } catch {
+      createdExamRef.current = null;
+    } catch (error) {
+      if (
+        isAxiosError(error) &&
+        error.response?.data?.code === 'EXAM_EMPTY_STUDY_ROOM'
+      ) {
+        setMessage(
+          '수업 중인 학생이 없어요. 학생이 있는 수업을 골라 다시 내 주세요.'
+        );
+        return;
+      }
       setMessage(
         '시험이 저장되지 않았어요. 담은 문항은 그대로 있습니다. 다시 내기를 누르면 같은 문항 그대로 올라갑니다.'
       );

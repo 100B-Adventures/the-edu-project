@@ -24,6 +24,7 @@ const rooms = vi.hoisted(() => ({
   isPending: true,
   data: undefined as { id: number }[] | undefined,
   isError: false,
+  errorUpdateCount: 0,
   refetch: vi.fn(),
 }));
 vi.mock('@/features/dashboard/hooks/use-teacher-dashboard-query', () => ({
@@ -86,6 +87,7 @@ describe('선생님 휴대폰 하단 메뉴', () => {
     rooms.isPending = false;
     rooms.data = undefined;
     rooms.isError = true;
+    rooms.errorUpdateCount = 1;
     rooms.refetch.mockReset();
     push.mockReset();
     toast.mockReset();
@@ -106,6 +108,7 @@ describe('선생님 휴대폰 하단 메뉴', () => {
     );
     expect(rooms.refetch).toHaveBeenCalledTimes(1);
     rooms.isError = false;
+    rooms.errorUpdateCount = 0;
   });
 
   test('T-TAB-6 다시 불러오기도 실패하면 옮기지 않고 알린다', async () => {
@@ -121,6 +124,7 @@ describe('선생님 휴대폰 하단 메뉴', () => {
     );
     expect(push).not.toHaveBeenCalled();
     rooms.isError = false;
+    rooms.errorUpdateCount = 0;
   });
 
   test('T-TAB-3 수업이 없는 선생님에게는 방 칸을 남기지 않는다', () => {

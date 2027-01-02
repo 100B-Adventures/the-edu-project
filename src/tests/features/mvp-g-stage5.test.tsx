@@ -119,6 +119,66 @@ describe('MVP-G 5단계 회장 결정 보정', () => {
     );
   }, 15_000);
 
+  const pickOneAndPublish = async () => {
+    mocks.questionBank.mockReturnValue({
+      data: {
+        content: [
+          {
+            challengeId: 1,
+            title: '문항 1',
+            questionText: '시험 문항 1',
+            treeNodeId: 100,
+            treeNodePath: '수학 > 수열',
+            sourceText: '6월 학력평가',
+            difficulty: 'MID',
+            wrongAnswerRate: 30,
+            hasCorrectAnswer: true,
+            questionImageUrl: null,
+          },
+        ],
+        totalElements: 1,
+        page: 0,
+        size: 20,
+      },
+      isPending: false,
+      isError: false,
+    });
+    render(<ExamCreate />);
+    act(() => screen.getByRole('button', { name: '담기' }).click());
+    fireEvent.click(screen.getByTestId('teacher-exam-assign-button'));
+    await waitFor(() => expect(mocks.assignExam).toHaveBeenCalledTimes(1));
+  };
+
+  it('학생이 없는 수업은 저장 실패가 아니라 수업 중인 학생이 없다고 알리고, 다시 내면 만든 시험을 쓴다', async () => {
+    mocks.createExam.mockResolvedValue({ examId: 501 });
+    mocks.assignExam.mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 409, data: { code: 'EXAM_EMPTY_STUDY_ROOM' } },
+    });
+    await pickOneAndPublish();
+
+    expect(
+      await screen.findByText(/수업 중인 학생이 없어요/)
+    ).toBeInTheDocument();
+    expect(screen.queryByTestId('exam-create-error')).toBeNull();
+
+    fireEvent.click(screen.getByTestId('teacher-exam-assign-button'));
+    await waitFor(() => expect(mocks.assignExam).toHaveBeenCalledTimes(2));
+    expect(mocks.createExam).toHaveBeenCalledTimes(1);
+  });
+
+  it('배정에 실패해 다시 내기를 눌러도 시험은 한 번만 만든다', async () => {
+    mocks.createExam.mockResolvedValue({ examId: 501 });
+    mocks.assignExam.mockRejectedValue(new Error('배정 API 실패'));
+    await pickOneAndPublish();
+
+    const warning = await screen.findByTestId('exam-create-error');
+    fireEvent.click(within(warning).getByRole('button', { name: '다시 내기' }));
+    await waitFor(() => expect(mocks.assignExam).toHaveBeenCalledTimes(2));
+    expect(mocks.createExam).toHaveBeenCalledTimes(1);
+    expect(mocks.assignExam.mock.calls[1]?.[0].examId).toBe(501);
+  });
+
   it('시험이 없고 채점 풀이가 충분하면 시험 아님 참고 등급과 근거 세 줄을 표시한다', () => {
     mocks.assignedExams.mockReturnValue({ data: [], isPending: false });
     mocks.examAnalysis.mockReturnValue({ data: undefined, isPending: false });

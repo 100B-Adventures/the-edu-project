@@ -2,11 +2,13 @@ import { useCallback } from 'react';
 
 import { useRouter } from 'next/navigation';
 
+import { shellKeys } from '@/entities/shell';
 import { studyRoomRepository } from '@/entities/study-room';
 import { lessonPathOf } from '@/features/invite/lib/lesson-path';
 import { rememberJustConnected } from '@/features/study-room-join/model/just-connected';
 import { PUBLIC } from '@/shared/constants';
 import { toPublicTeacherName } from '@/shared/constants/teacher-brand';
+import { useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 
 /**
@@ -35,6 +37,7 @@ export const requestAcceptInvitation = (
 
 export const useAcceptInvitation = () => {
   const router = useRouter();
+  const queryClient = useQueryClient();
   const acceptInvitation = useCallback(
     async (token: string, memberId?: number) => {
       try {
@@ -47,6 +50,8 @@ export const useAcceptInvitation = () => {
             teacherName: toPublicTeacherName(teacherName),
           });
         }
+        // 수업이 생기면 학생 구분(혼자, 수업)이 바뀐다.
+        void queryClient.invalidateQueries({ queryKey: shellKeys.track() });
         router.replace(lessonPathOf(id));
       } catch (error) {
         const code = isAxiosError(error)
@@ -75,7 +80,7 @@ export const useAcceptInvitation = () => {
         }
       }
     },
-    [router]
+    [router, queryClient]
   );
 
   return { acceptInvitation };

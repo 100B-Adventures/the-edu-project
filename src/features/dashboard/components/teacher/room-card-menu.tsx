@@ -156,7 +156,15 @@ export const RoomCardMenu = ({
         confirmText="종료하기"
         emphasis="none"
         onConfirm={() => {
-          closeDialog();
+          // 카드는 곧 사라진다. 초점은 남는 목록 머리로 옮긴다.
+          setDialog(null);
+          window.setTimeout(
+            () =>
+              document
+                .querySelector<HTMLElement>('[data-room-list-title]')
+                ?.focus(),
+            0
+          );
           onEnd();
         }}
       />

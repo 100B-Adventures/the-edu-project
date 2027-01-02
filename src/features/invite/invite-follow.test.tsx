@@ -104,6 +104,11 @@ const open = () => {
   const view = render(tree());
   return { ...view, again: () => view.rerender(tree()) };
 };
+const wrapper = ({ children }: { children: React.ReactNode }) => (
+  <QueryClientProvider client={new QueryClient()}>
+    {children}
+  </QueryClientProvider>
+);
 const joinButton = () => screen.findByRole('button', { name: '참여하기' });
 const pressJoin = async () => {
   const button = await joinButton();
@@ -235,7 +240,7 @@ describe('3 카카오 실패 뒤 이메일 로그인', () => {
 
 describe('4·8 프로필을 만들며 참여하는 길', () => {
   it('FUP-08 성공하면 연결 안내를 적고 수업 화면으로 간다', async () => {
-    const { result } = renderHook(() => useAcceptInvitation());
+    const { result } = renderHook(() => useAcceptInvitation(), { wrapper });
     await act(() => result.current.acceptInvitation('room-1', 11));
 
     expect(mocks.replace).toHaveBeenCalledWith('/study-rooms/7/lesson');
@@ -248,7 +253,7 @@ describe('4·8 프로필을 만들며 참여하는 길', () => {
 
   it('FUP-04 거절: 끝난 수업이면 끝난 수업 글을 보인다', async () => {
     mocks.accept.mockRejectedValue(coded('STUDY_ROOM_CLOSED', 400));
-    const { result } = renderHook(() => useAcceptInvitation());
+    const { result } = renderHook(() => useAcceptInvitation(), { wrapper });
     await act(() => result.current.acceptInvitation('room-1', 11));
 
     expect(mocks.replace).toHaveBeenCalledWith('/invite/error?reason=CLOSED');

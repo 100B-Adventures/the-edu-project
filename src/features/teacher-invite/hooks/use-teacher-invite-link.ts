@@ -1,3 +1,4 @@
+import { shellKeys } from '@/entities/shell';
 import {
   type TeacherInviteIssue,
   teacherInviteRepository,
@@ -19,7 +20,12 @@ const LINK_KEY = 'teacher-invite-link';
 const stateQuery = (queryClient: QueryClient) => ({
   queryKey: STATE_KEY,
   queryFn: async () => {
+    const before = queryClient.getQueryData<{ mode: string }>(STATE_KEY);
     const state = await teacherInviteRepository.state();
+    // 연결된 것을 처음 알았으면 학생 구분(혼자, 수업)도 다시 읽는다.
+    if (state.mode === 'CONNECTED' && before?.mode !== 'CONNECTED') {
+      void queryClient.invalidateQueries({ queryKey: shellKeys.track() });
+    }
     // 수락됐으면 만든 링크는 더 쓸 수 없다.
     if (state.mode === 'CONNECTED') {
       queryClient.setQueriesData({ queryKey: [LINK_KEY] }, null);
@@ -60,7 +66,8 @@ export const useTeacherInviteLink = ({
   onRevoked,
 }: {
   onIssued?: () => void;
-  onRevoked?: (connected: boolean) => void;
+  /** null = 취소 뒤 연결 상태를 못 읽었다. */
+  onRevoked?: (connected: boolean | null) => void;
 } = {}) => {
   const queryClient = useQueryClient();
   const memberId = useMemberStore((state) => state.member?.id);
@@ -99,7 +106,7 @@ export const useTeacherInviteLink = ({
       const state = await queryClient
         .fetchQuery({ ...stateQuery(queryClient), staleTime: 0 })
         .catch(() => null);
-      onRevoked?.(state?.mode === 'CONNECTED');
+      onRevoked?.(state ? state.mode === 'CONNECTED' : null);
     },
   });
   const expired =

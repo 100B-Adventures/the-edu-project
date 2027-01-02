@@ -41,7 +41,9 @@ export const useShellNav = (role: ShellRole) => {
   const track = trackQuery.data?.track;
   const sliceOneEnabled = isMvpHSliceEnabled();
 
-  const roomFailed = roomPending && hydrated && teacherRooms.isError;
+  // 다시 부르는 동안에는 isError 가 꺼지므로 실패한 적이 있는지로 본다(단추가 사라지면 초점을 잃는다).
+  const roomFailed =
+    roomPending && hydrated && teacherRooms.errorUpdateCount > 0;
   const refetchRooms = teacherRooms.refetch;
 
   return useMemo(() => {
@@ -55,9 +57,14 @@ export const useShellNav = (role: ShellRole) => {
       });
     const nav = build(roomId, roomPending);
     const retry = (key: string) => async () => {
-      const id = (await refetchRooms()).data?.[0]?.id;
-      if (id === undefined) return null;
-      return build(id, false).tabs.find((tab) => tab.key === key)?.href ?? null;
+      const { data } = await refetchRooms();
+      const id = data?.[0]?.id;
+      const href =
+        id === undefined
+          ? null
+          : (build(id, false).tabs.find((tab) => tab.key === key)?.href ??
+            null);
+      return { failed: !data, href };
     };
     return {
       ...nav,
