@@ -23,6 +23,24 @@ type Props = {
   isTerminated: boolean;
 };
 
+/** 수업 재개(resuming)와 종료가 거절된 까닭. 다시 눌러도 같은 답이면 다시 누르라고 하지 않는다. */
+const failureMessage = (code: string | undefined, resuming: boolean) => {
+  switch (code) {
+    case 'STUDY_ROOM_CAPACITY_EXCEEDED':
+      return '정원이 꽉 차서 수업을 재개할 수 없어요';
+    case 'NOT_TERMINATED_STUDENT':
+      return '이미 수업을 재개한 학생이에요';
+    case 'ALREADY_TERMINATED_STUDENT':
+      return '이미 수업을 종료한 학생이에요';
+    case 'STUDY_ROOM_CLOSED':
+      return '종료된 스터디룸이에요. 스터디룸을 다시 시작한 뒤 바꿀 수 있어요';
+    default:
+      return resuming
+        ? '수업을 재개하지 못했어요. 잠시 뒤 다시 눌러 주세요'
+        : '수업을 종료하지 못했어요. 잠시 뒤 다시 눌러 주세요';
+  }
+};
+
 export default function MembersDropdown({
   studyRoomId,
   memberId,
@@ -52,20 +70,15 @@ export default function MembersDropdown({
         <DropdownMenu.Content align="end">
           <DropdownMenu.Item
             onSelect={() =>
-              isTerminated
-                ? resumeMember(
-                    { studyRoomId, studentId: Number(memberId) },
-                    {
-                      onError: (error) =>
-                        showBottomToast(
-                          getApiError(error)?.code ===
-                            'STUDY_ROOM_CAPACITY_EXCEEDED'
-                            ? '정원이 꽉 차서 수업을 재개할 수 없어요'
-                            : '수업을 재개하지 못했어요. 잠시 뒤 다시 눌러 주세요'
-                        ),
-                    }
-                  )
-                : terminateMember({ studyRoomId, studentId: Number(memberId) })
+              (isTerminated ? resumeMember : terminateMember)(
+                { studyRoomId, studentId: Number(memberId) },
+                {
+                  onError: (error) =>
+                    showBottomToast(
+                      failureMessage(getApiError(error)?.code, isTerminated)
+                    ),
+                }
+              )
             }
           >
             {isTerminated ? '수업 재개하기' : '수업 종료하기'}
