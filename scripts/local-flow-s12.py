@@ -14,7 +14,7 @@ def login(email, start=1):
         {"n": start, "goto": "/login?email=1"},
         {"n": start + 1, "fill": {"testid": "login-email-input", "value": email}},
         {"n": start + 2, "fill": {"testid": "login-password-input", "value": "${MVPH_PASSWORD}"}},
-        {"n": start + 3, "click": {"role": "button", "name": "계속"}, "expect": {"url": "/dashboard"}},
+        {"n": start + 3, "click": {"testid": "login-submit-button"}, "expect": {"url": "/dashboard"}},
     ]
 
 
