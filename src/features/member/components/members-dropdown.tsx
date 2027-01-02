@@ -14,6 +14,8 @@ import {
   StudyroomConfirmDialog,
 } from '@/shared/components/dialog';
 import { DropdownMenu } from '@/shared/components/ui';
+import { showBottomToast } from '@/shared/components/ui/bottom-toast';
+import { getApiError } from '@/shared/lib/get-api-error';
 
 type Props = {
   studyRoomId: number;
@@ -51,7 +53,18 @@ export default function MembersDropdown({
           <DropdownMenu.Item
             onSelect={() =>
               isTerminated
-                ? resumeMember({ studyRoomId, studentId: Number(memberId) })
+                ? resumeMember(
+                    { studyRoomId, studentId: Number(memberId) },
+                    {
+                      onError: (error) =>
+                        showBottomToast(
+                          getApiError(error)?.code ===
+                            'STUDY_ROOM_CAPACITY_EXCEEDED'
+                            ? '정원이 꽉 차서 수업을 재개할 수 없어요'
+                            : '수업을 재개하지 못했어요. 잠시 뒤 다시 눌러 주세요'
+                        ),
+                    }
+                  )
                 : terminateMember({ studyRoomId, studentId: Number(memberId) })
             }
           >

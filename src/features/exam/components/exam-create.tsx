@@ -126,7 +126,12 @@ export const ExamCreate = ({
           periodEnd: null,
         },
       });
-      setMessage(`${assigned.assignedStudentCount}명에게 시험을 배정했습니다.`);
+      // 배정은 됐는데 응답을 못 받아 다시 낸 경우, 서버는 이미 배정된 학생을 건너뛴다.
+      setMessage(
+        assigned.assignedStudentCount === 0 && assigned.skippedStudentCount > 0
+          ? '이미 배정된 시험이에요'
+          : `${assigned.assignedStudentCount}명에게 시험을 배정했습니다.`
+      );
       setSelected([]);
       createdExamRef.current = null;
     } catch (error) {

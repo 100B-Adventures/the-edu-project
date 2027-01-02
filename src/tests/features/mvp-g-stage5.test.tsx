@@ -179,6 +179,20 @@ describe('MVP-G 5단계 회장 결정 보정', () => {
     expect(mocks.assignExam.mock.calls[1]?.[0].examId).toBe(501);
   });
 
+  it('새로 배정한 학생이 없고 이미 배정된 학생만 있으면 0명이라고 하지 않는다', async () => {
+    mocks.createExam.mockResolvedValue({ examId: 501 });
+    mocks.assignExam.mockResolvedValue({
+      examId: 501,
+      assignedStudentCount: 0,
+      skippedStudentCount: 3,
+    });
+    await pickOneAndPublish();
+
+    expect(
+      await screen.findByText('이미 배정된 시험이에요')
+    ).toBeInTheDocument();
+  });
+
   it('시험이 없고 채점 풀이가 충분하면 시험 아님 참고 등급과 근거 세 줄을 표시한다', () => {
     mocks.assignedExams.mockReturnValue({ data: [], isPending: false });
     mocks.examAnalysis.mockReturnValue({ data: undefined, isPending: false });
