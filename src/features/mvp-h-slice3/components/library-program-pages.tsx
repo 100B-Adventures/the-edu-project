@@ -43,7 +43,7 @@ const EmptyShelfAction = () => {
       size="cta"
     >
       <Link href={state === 'one' ? '/ebook' : '/level'}>
-        {state === 'one' ? '전자책 보기' : '58일 레벨 테스트 받기'}
+        {state === 'one' ? '전자책 보기' : '무료 레벨 테스트 받기'}
       </Link>
     </Button>
   );

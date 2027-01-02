@@ -46,5 +46,7 @@ describe('바깥 틀 안의 서재 틀', () => {
     expect(screen.queryByTestId('level-guest-sidebar')).toBeNull();
     expect(screen.queryByTestId('level-guest-topbar')).toBeNull();
     expect(screen.getAllByRole('link', { name: '뒤로' })).toHaveLength(1);
+    // 보호자의 내 서재에도 제목 줄이 있다.
+    expect(screen.getByText('내 서재')).toBeInTheDocument();
   });
 });

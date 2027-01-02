@@ -41,7 +41,8 @@ export const FindPassword = () => {
           email={flow.email}
           lockedUntil={flow.lockedUntil}
           failure={failure?.kind === 'message' ? failure : null}
-          pending={flow.pending === 'confirm'}
+          // 앞 화면에서 보낸 요청이 남아 있으면 눌러도 보내지 않으므로 단추에 보인다.
+          pending={flow.pending !== null}
           resending={flow.pending === 'resend'}
           onResend={flow.resend}
           onConfirm={flow.confirm}
@@ -63,6 +64,7 @@ export const FindPassword = () => {
       ref={root}
       className="text-heading-wrap shell:py-12 mx-auto grid w-full max-w-110 grid-cols-1 content-start gap-6 py-6"
       data-testid="find-password"
+      data-white-page
       aria-busy={availability === 'checking' || undefined}
     >
       {availability === 'checking' ? null : view()}

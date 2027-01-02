@@ -1,6 +1,13 @@
 'use client';
 
-import { type ReactNode, type Ref, useEffect, useMemo, useRef } from 'react';
+import {
+  type ReactNode,
+  type Ref,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+} from 'react';
 
 import Image from 'next/image';
 import Link from 'next/link';
@@ -16,6 +23,7 @@ import {
 } from '@/features/settings/hooks/use-notification';
 import { useStudentInvite } from '@/features/study-rooms/components/student-invitation/use-student-invite';
 import { PageLayout } from '@/layout';
+import { SessionProviderContext } from '@/providers/session/session-context';
 import { Button } from '@/shared/components/ui/button';
 import { Toggle } from '@/shared/components/ui/toggle';
 import {
@@ -40,12 +48,26 @@ import {
  */
 const CARD = 'border-line-line1 rounded-card border bg-white';
 const ROW =
-  'border-gray-3 min-h-row-min gap-content-gap px-card-pad flex items-center border-t py-3 first:border-t-0';
+  'border-gray-3 min-h-17 gap-3.5 px-5 flex items-center border-t py-3 first:border-t-0';
 
-const RowText = ({ title, meta }: { title: string; meta: string }) => (
+/** 시안 `.li .tx`: 제목 16px, 아래 글 14px. */
+const RowText = ({
+  title,
+  meta,
+  mask,
+}: {
+  title: string;
+  meta: string;
+  mask?: boolean;
+}) => (
   <span className="grid min-w-0 flex-1 gap-0.5 text-left">
-    <b className="text-gray-12 text-sm">{title}</b>
-    <small className="text-gray-8 font-caption-normal truncate">{meta}</small>
+    <b className="text-gray-12 text-base">{title}</b>
+    <small
+      className="text-gray-8 truncate text-sm font-medium"
+      data-clarity-mask={mask || undefined}
+    >
+      {meta}
+    </small>
   </span>
 );
 
@@ -56,6 +78,7 @@ const LinkRow = ({
   href,
   testId,
   rowRef,
+  mask,
 }: {
   icon: ReactNode;
   title: string;
@@ -63,6 +86,7 @@ const LinkRow = ({
   href: string;
   testId?: string;
   rowRef?: Ref<HTMLLIElement>;
+  mask?: boolean;
 }) => (
   <li ref={rowRef}>
     <Link
@@ -74,6 +98,7 @@ const LinkRow = ({
       <RowText
         title={title}
         meta={meta}
+        mask={mask}
       />
       <ChevronRight
         aria-hidden
@@ -273,6 +298,7 @@ const NotifyCard = () => {
 
 export const TeacherMyPage = ({ memberName }: { memberName: string }) => {
   const rooms = useTeacherDashboardStudyRoomListQuery();
+  const email = useContext(SessionProviderContext)?.member?.email;
   const profileImage = useProfileImage({ enabled: true });
   const roomList = useMemo(() => rooms.data ?? [], [rooms.data]);
   const studentCount = useMemo(
@@ -344,7 +370,8 @@ export const TeacherMyPage = ({ memberName }: { memberName: string }) => {
                 />
               }
               title="로그인"
-              meta="환경설정에서 확인해요"
+              meta={email ?? '환경설정에서 확인해요'}
+              mask={Boolean(email)}
               href={PRIVATE.SETTINGS}
               testId="teacher-login-row"
             />

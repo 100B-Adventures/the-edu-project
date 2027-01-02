@@ -13,7 +13,7 @@ export const FindPasswordLink = () => {
   return (
     <Link
       href={PUBLIC.CORE.FIND_PASSWORD}
-      className="focus-ring font-label-heading text-text-main min-h-touch-min mx-auto -mt-6 flex w-fit items-center underline underline-offset-4"
+      className="focus-ring font-label-heading text-text-main min-h-touch-min mx-auto flex w-fit items-center underline underline-offset-4"
     >
       비밀번호 찾기
     </Link>

@@ -574,7 +574,7 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
                               href={PRIVATE.DASHBOARD.TEACHER_STUDENT(
                                 room.studentId
                               )}
-                              className="hover:text-orange-11 min-h-touch-min inline-flex items-center"
+                              className="hover:text-orange-11 min-h-touch-min inline-flex max-w-full items-center [overflow-wrap:anywhere]"
                               data-testid={`teacher-room-student-link-${room.id}`}
                             >
                               {room.studentName ?? room.name}

@@ -420,7 +420,7 @@ test.describe('web-mobile-v12 phase2 실제 계정 반응형 셸', () => {
       background_color?: string;
     };
     expect(manifest.display).toBe('standalone');
-    expect(manifest.theme_color).toBe('#FF4805');
+    expect(manifest.theme_color).toBe('#FF5500');
     expect(manifest.background_color).toBe('#F9F9F9');
     results.push({
       captureLabel: CAPTURE_LABEL,

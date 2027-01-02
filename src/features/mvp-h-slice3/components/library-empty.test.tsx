@@ -54,7 +54,7 @@ describe('서재 빈 상태(시안 library.html 빈 칸)', () => {
       'text-odok-section-sm'
     );
     expect(
-      screen.getByRole('link', { name: '58일 레벨 테스트 받기' })
+      screen.getByRole('link', { name: '무료 레벨 테스트 받기' })
     ).toHaveAttribute('href', '/level');
   });
 
@@ -64,7 +64,7 @@ describe('서재 빈 상태(시안 library.html 빈 칸)', () => {
     const empty = await screen.findByTestId('library-empty');
     expect(empty).toHaveTextContent('미리 볼 책을 준비하고 있어요');
     expect(
-      screen.queryByRole('link', { name: '58일 레벨 테스트 받기' })
+      screen.queryByRole('link', { name: '무료 레벨 테스트 받기' })
     ).toBeNull();
   });
 
@@ -77,7 +77,7 @@ describe('서재 빈 상태(시안 library.html 빈 칸)', () => {
       '/ebook'
     );
     expect(
-      screen.queryByRole('link', { name: '58일 레벨 테스트 받기' })
+      screen.queryByRole('link', { name: '무료 레벨 테스트 받기' })
     ).toBeNull();
   });
 

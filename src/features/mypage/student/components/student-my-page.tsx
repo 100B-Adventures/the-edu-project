@@ -322,7 +322,7 @@ const NotificationSettings = () => {
           <AlimtalkConsentRow role="ROLE_STUDENT" />
         </div>
         {notificationSettings.isError ? (
-          <div className="border-system-warning bg-system-warning-alt rounded-row p-card-pad border">
+          <div className="border-system-warning bg-system-warning-alt rounded-row p-card-pad my-2 border">
             <p className="text-system-warning-text text-sm font-bold">
               알림 설정을 불러오지 못했어요.
             </p>

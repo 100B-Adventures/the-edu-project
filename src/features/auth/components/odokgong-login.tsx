@@ -32,13 +32,11 @@ export const OdokgongLogin = () => {
 
   return (
     <div
-      className="shell:pt-6 mx-auto flex w-full max-w-sm flex-col items-center pt-2 pb-16"
+      className="shell:pt-6 mx-auto flex w-full max-w-110 flex-col items-center pt-2 pb-16"
       data-testid="odokgong-login"
     >
-      <h1 className="font-headline2-heading text-text-main text-center text-balance">
-        깔끔한 공부 오독공,
-        <br />
-        시작해 볼까요?
+      <h1 className="font-auth-title text-text-main text-center text-balance">
+        깔끔한 공부 오독공, 시작해 볼까요?
       </h1>
       <Image
         alt=""
@@ -48,7 +46,8 @@ export const OdokgongLogin = () => {
         priority
         className="my-4 h-auto w-45"
       />
-      <div className="w-full">
+      {/* 시안 .btn.kakao: 높이 52. */}
+      <div className="w-full [&_a]:h-13">
         <SocialLoginButton variant="text" />
       </div>
       <UnstyledButton

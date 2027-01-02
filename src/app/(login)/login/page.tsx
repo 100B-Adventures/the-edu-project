@@ -59,7 +59,10 @@ export default async function LoginPage({
   return (
     <>
       {shell ? null : <AuthBanner />}
-      <main className="max-w-dialog-wide mx-auto w-full px-4">
+      <main
+        className="max-w-dialog-wide mx-auto w-full px-4"
+        data-white-page={shell || undefined}
+      >
         <PageViewTracker pageName="auth_login" />
         {shell ? <OdokgongLogin /> : <LoginForm />}
       </main>
