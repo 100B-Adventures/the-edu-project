@@ -1,10 +1,12 @@
 'use client';
 
+import { useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 
 import { useRouter } from 'next/navigation';
 
 import type { NotificationItem } from '@/entities/notification';
+import { notificationKeys } from '@/entities/notification';
 import { useShellActionSlot } from '@/features/app-shell/model/shell-action';
 import {
   useMarkAsRead,
@@ -15,7 +17,11 @@ import { PageSkeleton } from '@/shared/components/loading';
 import { Button, EmptyState } from '@/shared/components/ui';
 import { showBottomToast } from '@/shared/components/ui/bottom-toast';
 import { PageTitle } from '@/shared/components/ui/page-title';
+import { isSessionExpiredError } from '@/shared/lib/errors/session-expired';
+import { isGloballyNotified } from '@/shared/lib/is-globally-notified';
 import { extractText } from '@/shared/lib/utils';
+import { useQueryClient } from '@tanstack/react-query';
+import { isAxiosError } from 'axios';
 
 import { NotificationKindIcon } from './notification-kind-icon';
 
@@ -30,18 +36,48 @@ export const NotificationListPage = () => {
   });
   const markAsRead = useMarkAsRead();
   const items = data ?? [];
-  const unreadIds = items.filter((item) => !item.isRead).map((item) => item.id);
+  const queryClient = useQueryClient();
+  // 연타는 한 번만 보낸다. 상태가 다시 그려지기 전의 두 번째 누름은 ref 가 막는다.
+  const busy = useRef(false);
+  const [reading, setReading] = useState(false);
 
   const open = (item: NotificationItem) => {
     if (!item.isRead) markAsRead.mutate([item.id]);
     if (item.targetUrl) router.push(item.targetUrl);
   };
 
-  const readAll = () => {
-    if (unreadIds.length === 0) return showBottomToast('모두 읽었어요');
-    markAsRead.mutate(unreadIds, {
-      onSuccess: () => showBottomToast('모두 읽었어요'),
-    });
+  const readAll = async () => {
+    if (busy.current) return;
+    busy.current = true;
+    setReading(true);
+    try {
+      // 종은 따로 조회한다. 지금 목록이 오래됐을 수 있어 다시 읽고 나서 판단한다.
+      const fresh = await refetch();
+      if (fresh.isError || !fresh.data) {
+        if (!isGloballyNotified(fresh.error))
+          showBottomToast('알림을 불러오지 못했어요. 잠시 뒤 다시 해 주세요.');
+        return;
+      }
+      const unreadIds = fresh.data
+        .filter((item) => !item.isRead)
+        .map((item) => item.id);
+      if (unreadIds.length > 0) await markAsRead.mutateAsync(unreadIds);
+      else
+        await queryClient.invalidateQueries({
+          queryKey: notificationKeys.unread(),
+        });
+      showBottomToast('모두 읽었어요');
+    } catch (failure) {
+      // 끊김·5xx 는 공통 안내가, 로그인 만료(401)는 로그인 흐름이 알린다.
+      const expired =
+        isSessionExpiredError(failure) ||
+        (isAxiosError(failure) && failure.response?.status === 401);
+      if (!expired && !isGloballyNotified(failure))
+        showBottomToast('읽음으로 바꾸지 못했어요. 잠시 뒤 다시 해 주세요.');
+    } finally {
+      busy.current = false;
+      setReading(false);
+    }
   };
   // 시안 noti: 상단 바 오른쪽. 상단 바가 없는 옛 틀에서는 목록 위에 둔다(목록이 길어도 첫 화면에서 눌린다).
   const slot = useShellActionSlot();
@@ -50,7 +86,8 @@ export const NotificationListPage = () => {
       variant="outlined"
       size="compact"
       className="min-h-touch-min self-end text-base! font-bold"
-      onClick={readAll}
+      disabled={isLoading || Boolean(error) || reading}
+      onClick={() => void readAll()}
     >
       모두 읽음
     </Button>

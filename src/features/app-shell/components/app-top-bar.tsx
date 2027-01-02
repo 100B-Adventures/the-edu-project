@@ -48,11 +48,16 @@ export const AppTopBar = ({ role, back = false }: AppTopBarProps) => {
   const avatarHref =
     role === 'ROLE_TEACHER' ? PRIVATE.DASHBOARD.TEACHER_MY : PRIVATE.MYPAGE;
   const heading = useShellHeadingValue();
-  const title = heading?.title ?? shellTitleForPath(pathname, role);
+  // 화면이 이름을 받는 중이면 경로 제목을 비추지 않고 자리를 잡아 둔다.
+  const title = heading
+    ? (heading.title ?? ' ')
+    : shellTitleForPath(pathname, role);
+  const titlePending = Boolean(heading) && !heading?.title;
   // 시안 note-view: 노트 보기 머리는 뒤로 화살표 + "내 노트"(DD-07).
   const showBack = back || showBackFor(pathname);
   const shellSub = useShellSubValue();
-  const sub = heading?.sub ?? shellSub;
+  const sub = heading ? heading.sub : shellSub;
+  const subPending = Boolean(heading?.subPending) && !sub;
 
   const handleLogout = () => {
     logout();
@@ -103,13 +108,30 @@ export const AppTopBar = ({ role, back = false }: AppTopBarProps) => {
               className="text-odok-bar-title shell:text-odok-bar-title-lg text-gray-12 max-w-full truncate font-extrabold tracking-[-0.01em]"
               data-clarity-mask={heading ? 'true' : undefined}
             >
-              {title}
+              {titlePending ? (
+                <span
+                  data-testid="shell-title-pending"
+                  aria-label="불러오는 중"
+                  className="bg-surface-skeleton-alt rounded-row inline-block h-4 w-40 max-w-full animate-pulse align-middle"
+                />
+              ) : (
+                title
+              )}
             </h1>
+            {subPending && (
+              <span
+                aria-hidden
+                data-testid="shell-sub-pending"
+                className="text-[0.8125rem] leading-normal"
+              >
+                <span className="bg-surface-skeleton-alt rounded-row inline-block h-3 w-24 animate-pulse" />
+              </span>
+            )}
             {sub && (
               <small
                 data-testid="shell-sub"
                 data-clarity-mask={heading ? 'true' : undefined}
-                className="text-gray-9 shell:text-[0.78125rem] truncate text-[0.8125rem] leading-normal font-semibold"
+                className="text-gray-9 shell:text-[0.78125rem] max-w-full truncate text-[0.8125rem] leading-normal font-semibold"
               >
                 {sub}
               </small>

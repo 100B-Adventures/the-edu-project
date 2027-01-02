@@ -25,9 +25,16 @@ vi.mock('@/features/notifications/hooks/use-notifications', () => ({
     data: mocks.items,
     isLoading: mocks.isLoading,
     error: null,
-    refetch: vi.fn(),
+    refetch: () => Promise.resolve({ data: mocks.items, isError: false }),
   }),
-  useMarkAsRead: () => ({ mutate: mocks.markAsRead }),
+  useMarkAsRead: () => ({
+    mutate: mocks.markAsRead,
+    mutateAsync: mocks.markAsRead,
+  }),
+}));
+vi.mock('@tanstack/react-query', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@tanstack/react-query')>()),
+  useQueryClient: () => ({ invalidateQueries: vi.fn() }),
 }));
 
 describe('알림 목록 화면 (6회차 QA D6-06)', () => {
@@ -83,7 +90,7 @@ describe('알림 목록 화면 (6회차 QA D6-06)', () => {
     const button = screen.getByRole('button', { name: '모두 읽음' });
     expect(slot).toContainElement(button);
     await userEvent.click(button);
-    expect(mocks.markAsRead).toHaveBeenCalledWith([1], expect.anything());
+    expect(mocks.markAsRead).toHaveBeenCalledWith([1]);
     view.unmount();
     setShellActionSlot(null);
     slot.remove();
@@ -117,6 +124,17 @@ describe('알림 목록 화면 (6회차 QA D6-06)', () => {
     ['STUDY_ROOM', '', '자리가 없어 연결하지 못한 요청이 있어요', 'lock'],
     ['HOMEWORK', '과제', '과제가 올라왔어요', 'file-text'],
     ['SYSTEM', '서비스 알림', '점검 안내', 'bell'],
+    ['HOMEWORK', '과제', '[초대 특강반] 수락 과제가 올라왔어요', 'file-text'],
+    ['TEACHING_NOTE', '수업노트', '초대 대비반 새 수업노트', 'file-text'],
+    [
+      'STUDY_ROOM',
+      '스터디룸 초대',
+      '[자리가 없는 학생] 스터디룸 초대가 승인되었습니다.',
+      'users',
+    ],
+    ['STUDY_ROOM', '선생님 메시지', '수락했어요?', 'pencil'],
+    ['SYSTEM', '응원', '응원이 왔어요', 'heart'],
+    ['QNA', '해결', '질문이 해결됐어요', 'circle-check'],
   ])('D2 %s %s "%s" 의 아이콘', (category, categoryKorean, message, icon) => {
     mocks.items = [note(3, { category, categoryKorean, message })];
     render(<NotificationListPage />);

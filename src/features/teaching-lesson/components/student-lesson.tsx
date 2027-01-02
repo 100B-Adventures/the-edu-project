@@ -301,15 +301,20 @@ const ClosedThumb = ({ noteId }: { noteId: number }) => {
  */
 export const StudentLesson = ({ studyRoomId }: StudentLessonProps) => {
   const studentName = useSession().member?.name ?? null;
-  const teacherName = useOfficeSummaryQuery(studyRoomId).data?.teacherName;
-  const roomName = useStudentStudyRoomDetailQuery(studyRoomId).data?.name;
+  const office = useOfficeSummaryQuery(studyRoomId);
+  const teacherName = office.data?.teacherName;
+  const room = useStudentStudyRoomDetailQuery(studyRoomId);
+  const roomName = room.data?.name;
   // 시안 t-lesson: 상단 바에 수업 이름과 선생님 이름. 앱 틀이 없으면 본문 머리가 계속 말한다.
   const shell = isMvpHShellEnabled();
-  useShellHeading(
-    shell ? roomName : undefined,
-    teacherName ? withTeacherTitle(teacherName) : undefined
-  );
-  const headingInBar = shell && Boolean(roomName);
+  useShellHeading({
+    title: shell ? roomName : undefined,
+    sub: teacherName ? withTeacherTitle(teacherName) : undefined,
+    pending: shell && room.isPending,
+    subPending: office.isPending,
+  });
+  // 받는 중에도 상단 바가 자리를 잡는다. 읽지 못했을 때만 본문 머리가 '스터디룸' 으로 말한다.
+  const headingInBar = shell && (room.isPending || Boolean(roomName));
   const info = useLessonInfoQuery(studyRoomId);
   const notes = useGetStudentNotesList({
     studyRoomId,
@@ -447,6 +452,13 @@ export const StudentLesson = ({ studyRoomId }: StudentLessonProps) => {
         >
           {notes.isPending ? (
             <Skeleton.Block className="h-40 w-full" />
+          ) : notes.isError && noteRows.length === 0 ? (
+            <EmptyState
+              title="수업노트를 불러오지 못했어요"
+              action={
+                <Button onClick={() => void notes.refetch()}>다시 시도</Button>
+              }
+            />
           ) : noteRows.length === 0 ? (
             <EmptyState
               icon={<Camera aria-hidden />}

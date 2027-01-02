@@ -1,6 +1,7 @@
 import { useShellHeadingValue } from '@/features/app-shell/model/shell-heading';
 import { LessonPage } from '@/features/teaching-lesson/components/lesson-page';
-import { screen, waitFor } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
@@ -12,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   post: vi.fn(),
   push: vi.fn(),
   role: { role: 'ROLE_STUDENT' as string, isLoading: false },
+  notesFail: { on: false, refetch: vi.fn() },
   studentNotes: [
     { id: 7, title: '등차수열', taughtAt: '2026-11-20T10:00:00' },
   ] as object[],
@@ -69,7 +71,9 @@ vi.mock('@/features/study-notes/hooks', () => ({
   }),
   useGetStudentNotesList: () => ({
     isPending: false,
-    data: { content: mocks.studentNotes },
+    isError: mocks.notesFail.on,
+    refetch: mocks.notesFail.refetch,
+    data: mocks.notesFail.on ? undefined : { content: mocks.studentNotes },
   }),
   useGetTeacherNotesList: () => ({
     isPending: false,
@@ -157,6 +161,63 @@ describe('시험 항목 S22 1:1 수업 화면', () => {
       '/study-rooms/4/qna/new'
     );
     mocks.studentNotes = before;
+  });
+
+  it('항목7 노트 조회가 실패하면 없다고 하지 않고 다시 시도를 준다', async () => {
+    mocks.notesFail.on = true;
+    renderWithQuery(<LessonPage studyRoomId={4} />);
+    expect(
+      await screen.findByText('수업노트를 불러오지 못했어요')
+    ).toBeInTheDocument();
+    expect(screen.queryByText('아직 올라온 수업노트가 없어요')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: '다시 시도' }));
+    expect(mocks.notesFail.refetch).toHaveBeenCalled();
+    mocks.notesFail.on = false;
+  });
+
+  it('항목6 다른 수업으로 옮기면 상단 바 이름을 받는 동안 자리를 잡고 새 이름만 보인다', async () => {
+    vi.stubEnv('NEXT_PUBLIC_MVPH_SHELL', 'on');
+    const before = mocks.get.getMockImplementation()!;
+    let answer: (value: unknown) => void = () => {};
+    mocks.get.mockImplementation((url: string) =>
+      url.endsWith('/student/study-rooms/4')
+        ? Promise.resolve({ data: { id: 4, name: '고2 대수 화목반' } })
+        : url.endsWith('/student/study-rooms/5')
+          ? new Promise((resolve) => {
+              answer = resolve;
+            })
+          : before(url)
+    );
+    const Bar = () => {
+      const heading = useShellHeadingValue();
+      return <p data-testid="bar">{heading?.title ?? '받는 중'}</p>;
+    };
+    const Both = ({ id }: { id: number }) => (
+      <>
+        <Bar />
+        <LessonPage studyRoomId={id} />
+      </>
+    );
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const view = render(<Both id={4} />, {
+      wrapper: ({ children }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    });
+    await waitFor(() =>
+      expect(screen.getByTestId('bar')).toHaveTextContent('고2 대수 화목반')
+    );
+    view.rerender(<Both id={5} />);
+    expect(screen.getByTestId('bar')).toHaveTextContent('받는 중');
+    // 받는 중에는 본문에 '스터디룸' 머리를 그렸다 지우지 않는다.
+    expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
+    answer({ data: { id: 5, name: '고1 공통수학' } });
+    await waitFor(() =>
+      expect(screen.getByTestId('bar')).toHaveTextContent('고1 공통수학')
+    );
+    vi.unstubAllEnvs();
   });
 
   it('D5 앱 틀에서는 수업 이름과 선생님을 상단 바에 올리고 본문에는 겹치지 않는다', async () => {

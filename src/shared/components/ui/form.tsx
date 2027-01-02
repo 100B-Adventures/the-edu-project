@@ -123,6 +123,8 @@ const FormErrorMessage = ({
     <ErrorText
       ref={refCallback}
       id={errorMessageId}
+      // 치는 도중에 검사하는 폼이 많아 소리로 알리지 않는다. 알려야 하면 부르는 쪽이 role 을 준다.
+      announce={false}
       className={cn('mt-2', className)}
       {...props}
     >

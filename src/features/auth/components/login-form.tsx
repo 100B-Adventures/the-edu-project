@@ -86,10 +86,11 @@ export default function LoginForm({
         const rejected = status === 400 || status === 401 || status === 404;
         if (rejected) setValue('password', '');
         setError('password', {
-          type: 'server',
+          type: rejected ? 'server' : 'unreachable',
           message,
         });
-        if (rejected) setFocus('password');
+        // 틀렸을 때는 초점이 옮겨 가며 글을 읽는다(알림은 끈다, 두 번 읽힘). 글이 칸에 이어진 뒤에 옮긴다.
+        if (rejected) setTimeout(() => setFocus('password'), 0);
       },
     });
   };
@@ -99,7 +100,7 @@ export default function LoginForm({
   const labelClass = embedded ? 'font-label-heading' : undefined;
   // 서버가 돌려준 실패는 안내만 보이고 막지 않는다. 같은 값으로 바로 다시 누를 수 있다.
   const isInValid = Object.values(errors).some(
-    (error) => error?.type !== 'server'
+    (error) => error?.type !== 'server' && error?.type !== 'unreachable'
   );
 
   const getSignupHref = () => {
@@ -156,7 +157,11 @@ export default function LoginForm({
               {...register('password')}
             />
           </Form.Control>
-          <Form.ErrorMessage>{errors.password?.message}</Form.ErrorMessage>
+          <Form.ErrorMessage
+            role={errors.password?.type === 'unreachable' ? 'alert' : undefined}
+          >
+            {errors.password?.message}
+          </Form.ErrorMessage>
         </Form.Item>
 
         <Button

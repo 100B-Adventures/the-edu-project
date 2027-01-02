@@ -38,11 +38,18 @@ describe('로그인 오류(시안 pub.login)', () => {
     answer.error = failure(401);
     await submit();
 
-    const alert = await screen.findByRole('alert');
-    expect(alert.querySelector('svg')).not.toBeNull();
+    const text = await screen.findByText(
+      '아이디 또는 비밀번호가 일치하지 않습니다.'
+    );
+    expect(text.closest('p')?.querySelector('svg')).not.toBeNull();
     const password = screen.getByTestId('login-password-input');
     expect(password).toHaveValue('');
     await waitFor(() => expect(password).toHaveFocus());
+    // 초점이 글을 읽어 주므로 알림(role=alert)으로 한 번 더 읽지 않는다.
+    expect(password).toHaveAccessibleDescription(
+      '아이디 또는 비밀번호가 일치하지 않습니다.'
+    );
+    expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.getByTestId('login-email-input')).toHaveValue('a@b.co');
   });
 
@@ -54,5 +61,16 @@ describe('로그인 오류(시안 pub.login)', () => {
     expect(screen.getByTestId('login-password-input')).toHaveValue(
       'Abcd1234!@'
     );
+  });
+
+  it('D9 429 는 넣은 비밀번호를 남기고 알린다', async () => {
+    answer.error = failure(429);
+    await submit();
+
+    await screen.findByRole('alert');
+    expect(screen.getByTestId('login-password-input')).toHaveValue(
+      'Abcd1234!@'
+    );
+    expect(screen.getByTestId('login-submit-button')).toBeEnabled();
   });
 });
