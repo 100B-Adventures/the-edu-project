@@ -372,7 +372,7 @@ describe('비밀번호 찾기 화면', () => {
 describe('뒤로 갔다 돌아온 화면', () => {
   afterEach(() => vi.restoreAllMocks());
 
-  it('보내는 중인 요청이 남아 있으면 번호 화면의 바꾸기 단추가 도는 것으로 보인다', async () => {
+  it('보내는 중인 요청이 남아 있으면 번호 화면의 바꾸기 단추는 눌리지 않고 돌지 않는다', async () => {
     await openCodeStep();
     goTo('email');
     const release = held(SEND);
@@ -381,9 +381,35 @@ describe('뒤로 갔다 돌아온 화면', () => {
 
     const change = screen.getByRole('button', { name: /비밀번호 바꾸기/ });
     expect(change).toBeDisabled();
-    expect(change).toHaveAttribute('aria-busy', 'true');
+    expect(change).not.toHaveAttribute('aria-busy');
     release();
     await waitFor(() => expect(change).toBeEnabled());
+  });
+
+  it('번호를 다시 받는 동안 바꾸기 단추는 눌리지 않고 돌지 않는다', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    await openCodeStep();
+    await act(() => vi.advanceTimersByTimeAsync(61_000));
+    const release = held(SEND);
+    press('번호 다시 받기');
+
+    const change = screen.getByRole('button', { name: /비밀번호 바꾸기/ });
+    expect(change).toBeDisabled();
+    expect(change).not.toHaveAttribute('aria-busy');
+    release();
+    await waitFor(() => expect(change).toBeEnabled());
+    vi.useRealTimers();
+  });
+
+  it('번호 확인과 바꾸기를 보내는 동안에는 돈다', async () => {
+    await openCodeStep();
+    const release = held(CONFIRM);
+    submit();
+
+    const change = screen.getByRole('button', { name: /비밀번호 바꾸기/ });
+    expect(change).toHaveAttribute('aria-busy', 'true');
+    release();
+    await screen.findByRole('heading', { name: /바꿨어요|비밀번호/ });
   });
 
   it('같은 이메일로 다시 보내면 다시 보냈다고 알린다', async () => {

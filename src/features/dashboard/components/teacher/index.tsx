@@ -614,6 +614,11 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
                     </div>
                     <RoomCardMenu
                       room={room}
+                      studentCount={
+                        rooms.filter(
+                          (other) => other.id === room.id && other.studentName
+                        ).length
+                      }
                       open={openMenuCard === cardKey(room)}
                       ending={statusMutation.isPending}
                       onClose={() => setOpenMenuCard(null)}

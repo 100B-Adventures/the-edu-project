@@ -42,7 +42,8 @@ export const FindPassword = () => {
           lockedUntil={flow.lockedUntil}
           failure={failure?.kind === 'message' ? failure : null}
           // 앞 화면에서 보낸 요청이 남아 있으면 눌러도 보내지 않으므로 단추에 보인다.
-          pending={flow.pending !== null}
+          busy={flow.pending !== null}
+          confirming={flow.pending === 'confirm'}
           resending={flow.pending === 'resend'}
           onResend={flow.resend}
           onConfirm={flow.confirm}

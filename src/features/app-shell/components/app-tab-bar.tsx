@@ -1,13 +1,53 @@
 'use client';
 
-import Link from 'next/link';
-import { usePathname } from 'next/navigation';
+import { type ReactNode, useState } from 'react';
 
+import Link from 'next/link';
+import { usePathname, useRouter } from 'next/navigation';
+
+import { showBottomToast } from '@/shared/components/ui/bottom-toast';
+import { Button as UnstyledButton } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib';
 
 import type { NavItem } from '../model/nav-config';
 import { useNavSelection } from '../model/nav-selection';
 import { NavIcon } from './nav-icon';
+
+/** 수업 목록을 못 받은 칸. 누르면 다시 불러오고 원래 주소로 간다. */
+const RetryTab = ({
+  label,
+  retry,
+  className,
+  children,
+}: {
+  label: string;
+  retry: () => Promise<string | null>;
+  className: string;
+  children: ReactNode;
+}) => {
+  const router = useRouter();
+  const [busy, setBusy] = useState(false);
+  const run = async () => {
+    setBusy(true);
+    const href = await retry();
+    setBusy(false);
+    if (href) router.push(href);
+    else showBottomToast('수업을 불러오지 못했어요. 다시 눌러 주세요.');
+  };
+  return (
+    <UnstyledButton
+      variant="unstyled"
+      size="none"
+      aria-label={`${label}, 수업을 불러오지 못했어요. 눌러서 다시 불러오기`}
+      aria-busy={busy || undefined}
+      disabled={busy}
+      onClick={() => void run()}
+      className={cn(className, 'active:opacity-90', busy && 'opacity-40')}
+    >
+      {children}
+    </UnstyledButton>
+  );
+};
 
 /** 1024 미만(태블릿 포함)의 하단 탭. 높이 64. 탭 수만큼 같은 폭으로 나눈다. */
 export const AppTabBar = ({
@@ -49,6 +89,18 @@ export const AppTabBar = ({
             </span>
           </>
         );
+        if (item.retry) {
+          return (
+            <RetryTab
+              key={item.key}
+              label={item.label}
+              retry={item.retry}
+              className={className}
+            >
+              {content}
+            </RetryTab>
+          );
+        }
         if (item.pending) {
           return (
             <span

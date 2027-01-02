@@ -1,3 +1,4 @@
+import { SessionProviderContext } from '@/providers/session/session-context';
 import {
   fireEvent,
   render,
@@ -304,5 +305,22 @@ describe('TeacherMyPage 시안 t.tmy', () => {
     ]) {
       expect(text).not.toContain(banned);
     }
+  });
+});
+
+describe('TeacherMyPage 로그인 줄', () => {
+  test('계정 이메일을 보이고 가림 속성을 단다', () => {
+    render(
+      <SessionProviderContext.Provider
+        value={{ member: { email: 'teacher@example.com' } } as never}
+      >
+        <TeacherMyPage memberName="김선생" />
+      </SessionProviderContext.Provider>
+    );
+
+    const email = within(screen.getByTestId('teacher-login-row')).getByText(
+      'teacher@example.com'
+    );
+    expect(email).toHaveAttribute('data-clarity-mask', 'true');
   });
 });

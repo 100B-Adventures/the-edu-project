@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { ConfirmDialog } from '@/shared/components/dialog';
 import { Button } from '@/shared/components/ui/button';
 
+import { readLevelOwner } from '../model/level-device';
 import { LevelFrame } from './level-step-rail';
 import { Slice3Status } from './slice3-layout';
 
@@ -22,8 +23,11 @@ const copyOf = ({ state, saved }: Gate) => {
   if (state === 'foreign') {
     return {
       title: '이 기기에 남은 레벨 테스트가 있어요',
+      // 주인 모를 옛 저장본은 로그아웃하고 비회원으로 열면 지워진다(enforceLevelOwner).
       description:
-        '로그아웃하거나 학생 계정으로 로그인하면 이어서 볼 수 있어요.',
+        readLevelOwner() === undefined
+          ? '학생 계정으로 로그인하면 이어서 볼 수 있어요.'
+          : '로그아웃하거나 학생 계정으로 로그인하면 이어서 볼 수 있어요.',
     };
   }
   if (state === 'failed') {

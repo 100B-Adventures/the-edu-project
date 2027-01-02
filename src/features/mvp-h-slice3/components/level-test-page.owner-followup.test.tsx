@@ -398,6 +398,17 @@ describe('이 기기의 저장본 정리', () => {
     ).toBeVisible();
   });
 
+  it('주인 모를 옛 저장본에는 로그아웃하라고 하지 않는다(로그아웃하면 지워진다)', async () => {
+    left(null);
+    window.localStorage.removeItem(OWNER);
+    open(as(2, 'ROLE_PARENT'));
+
+    expect(
+      await screen.findByText('학생 계정으로 로그인하면 이어서 볼 수 있어요.')
+    ).toBeVisible();
+    expect(screen.queryByText(/로그아웃하거나/)).toBeNull();
+  });
+
   it('만료 화면의 새 레벨 테스트 시작은 새로 시작 표시를 남긴다', async () => {
     left(null);
     mocks.levelProblems.mockRejectedValue(httpError(404));
