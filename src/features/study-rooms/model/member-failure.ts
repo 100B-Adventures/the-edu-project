@@ -1,5 +1,10 @@
 import { showBottomToast } from '@/shared/components/ui/bottom-toast';
-import { isSessionExpiredError } from '@/shared/lib/errors/session-expired';
+import { ShowErrorToast } from '@/shared/lib';
+import {
+  SESSION_EXPIRED,
+  SESSION_EXPIRED_MESSAGE,
+  isSessionExpiredError,
+} from '@/shared/lib/errors/session-expired';
 import { getApiError } from '@/shared/lib/get-api-error';
 import { isGloballyNotified } from '@/shared/lib/is-globally-notified';
 
@@ -25,7 +30,12 @@ export const isFinalMemberFailure = (error: unknown) =>
 
 /** 구성원 요청 실패 알림. 5xx·연결 끊김·로그인 만료는 공통 알림이 이미 떠서 하나 더 띄우지 않는다. */
 export const notifyMemberFailure = (error: unknown, action: MemberAction) => {
-  if (isGloballyNotified(error) || isSessionExpiredError(error)) return;
+  if (isGloballyNotified(error)) return;
+  if (isSessionExpiredError(error)) {
+    // 쿠키 없는 만료는 아무도 알리지 않는다. 쿠키가 남은 만료는 공통 알림이 같은 열쇠로 이미 떠 겹치지 않는다.
+    ShowErrorToast(SESSION_EXPIRED, SESSION_EXPIRED_MESSAGE);
+    return;
+  }
   const code = getApiError(error)?.code;
   showBottomToast(
     code === 'STUDY_ROOM_CAPACITY_EXCEEDED'
