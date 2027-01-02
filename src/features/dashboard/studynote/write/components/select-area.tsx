@@ -174,6 +174,7 @@ const SelectArea = () => {
                             <Select.Option
                               key={group.id}
                               value={String(group.id)}
+                              wrap
                             >
                               {group.title}
                             </Select.Option>

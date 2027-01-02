@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { QuestionBankItem, QuestionBankParams } from '@/entities/exam';
 import { SUBJECT_TO_KOREAN } from '@/entities/study-room-preview';
 import { useTeacherDashboardStudyRoomListQuery } from '@/features/dashboard/hooks/use-teacher-dashboard-query';
+import { uniqueRooms } from '@/features/dashboard/model/count-rooms';
 import {
   useAssignExam,
   useCreateExam,
@@ -320,7 +321,7 @@ export const ExamCreate = ({
               </h3>
               <span className="text-gray-8 text-xs">문제은행 276문항</span>
             </div>
-            <div className="mb-3 flex flex-wrap gap-2">
+            <div className="relative mb-3 flex flex-wrap gap-2">
               <Select
                 value={subject}
                 onValueChange={(value) => {
@@ -459,14 +460,16 @@ export const ExamCreate = ({
                   className="min-h-14 w-full bg-white text-left"
                   data-testid="teacher-exam-room"
                   aria-label="시험을 배정할 수업"
+                  placeholder="수업 고르기"
                 >
                   {selectedRoom?.name ?? '수업 고르기'}
                 </Select.Trigger>
                 <Select.Content>
-                  {(roomsQuery.data ?? []).map((room) => (
+                  {uniqueRooms(roomsQuery.data ?? []).map((room) => (
                     <Select.Option
                       key={room.id}
                       value={String(room.id)}
+                      wrap
                     >
                       {room.name}
                     </Select.Option>

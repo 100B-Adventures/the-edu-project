@@ -119,11 +119,11 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
       value={searchQuery}
       onChange={(event) => setSearchQuery(event.target.value)}
       placeholder="학생·수업 검색"
-      aria-label="학생 이름, 스터디룸 이름으로 검색"
+      aria-label="학생·수업 검색"
       className={cn(
         'border-gray-3 min-h-control-sm rounded-button border px-3 text-xs',
         isMvpHShellEnabled()
-          ? 'shell:w-44 shell:flex-none min-w-0 flex-1'
+          ? 'shell:w-44 shell:flex-none min-w-32 flex-1'
           : 'min-w-45 flex-1'
       )}
       data-testid="teacher-rooms-search"
@@ -696,8 +696,8 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
                 <div className="flex flex-wrap items-center gap-2">
                   <span>
                     종료된 스터디룸 <b>{closedRooms.length}개</b>를 접어
-                    두었습니다. 방학에 쉬는 학생은 여기서 <b>재개하기</b>로 다시
-                    시작합니다.
+                    두었습니다. 방학에 쉬는 학생의 수업은 여기서{' '}
+                    <b>다시 시작</b>합니다.
                   </span>
                   <UnstyledButton
                     variant="unstyled"
@@ -730,7 +730,7 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
                           onClick={() => changeRoomStatus(room.id, 'OPERATING')}
                           className="border-gray-3 text-gray-12 min-h-control-sm rounded-button px-button-compact-x cursor-pointer border bg-white text-xs font-bold disabled:opacity-50"
                         >
-                          재개하기
+                          다시 시작
                         </UnstyledButton>
                       </li>
                     ))}

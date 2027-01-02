@@ -73,6 +73,7 @@ describe('실패한 탭을 다시 눌렀을 때', () => {
   test('불러오는 데 성공했는데 수업이 없으면 실패라고 하지 않는다', async () => {
     const office = await openFailed();
     fetchRooms.mockResolvedValueOnce([]);
+    office.focus();
     fireEvent.click(office);
 
     await waitFor(() =>
@@ -82,5 +83,8 @@ describe('실패한 탭을 다시 눌렀을 때', () => {
       '수업을 불러오지 못했어요. 다시 눌러 주세요.'
     );
     expect(push).not.toHaveBeenCalled();
+    // 누른 칸은 사라진다. 초점이 문서 처음으로 돌아가지 않고 남은 첫 칸에 있다.
+    await waitFor(() => expect(office).not.toBeInTheDocument());
+    expect(document.activeElement).toBe(screen.getAllByRole('link')[0]);
   });
 });

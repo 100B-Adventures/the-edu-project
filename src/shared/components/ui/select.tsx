@@ -122,13 +122,24 @@ const SelectContent = ({
 
 type SelectOptionProps = React.ComponentPropsWithRef<
   typeof SelectPrimitives.Item
->;
+> & {
+  /** 사람이 지은 이름처럼 길 수 있는 글. 옵션이 글 높이만큼 늘어난다. */
+  wrap?: boolean;
+};
 
-const SelectOption = ({ className, children, ...props }: SelectOptionProps) => {
+const SelectOption = ({
+  className,
+  children,
+  wrap = false,
+  ...props
+}: SelectOptionProps) => {
   return (
     <SelectPrimitives.Item
       className={cn(
-        'h-control-md relative flex w-full cursor-pointer items-center px-6 outline-hidden select-none',
+        'relative flex w-full cursor-pointer items-center px-6 outline-hidden select-none',
+        wrap
+          ? 'min-h-control-md py-2 [overflow-wrap:anywhere]'
+          : 'h-control-md',
         'focus:bg-gray-scale-gray-1',
         'mock-[state=checked]:text-key-color-primary',
         'mock-disabled:pointer-events-none',

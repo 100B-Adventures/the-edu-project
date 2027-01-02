@@ -23,23 +23,27 @@ type Props = {
   isTerminated: boolean;
 };
 
-/** 수업 재개(resuming)와 종료가 거절된 까닭. 다시 눌러도 같은 답이면 다시 누르라고 하지 않는다. */
-const failureMessage = (code: string | undefined, resuming: boolean) => {
-  switch (code) {
-    case 'STUDY_ROOM_CAPACITY_EXCEEDED':
-      return '정원이 꽉 차서 수업을 재개할 수 없어요';
-    case 'NOT_TERMINATED_STUDENT':
-      return '이미 수업을 재개한 학생이에요';
-    case 'ALREADY_TERMINATED_STUDENT':
-      return '이미 수업을 종료한 학생이에요';
-    case 'STUDY_ROOM_CLOSED':
-      return '종료된 스터디룸이에요. 스터디룸을 다시 시작한 뒤 바꿀 수 있어요';
-    default:
-      return resuming
-        ? '수업을 재개하지 못했어요. 잠시 뒤 다시 눌러 주세요'
-        : '수업을 종료하지 못했어요. 잠시 뒤 다시 눌러 주세요';
-  }
+type Action = 'resume' | 'terminate' | 'remove';
+
+const DEFAULT_FAILURE: Record<Action, string> = {
+  resume: '수업을 다시 시작하지 못했어요. 잠시 뒤 다시 눌러 주세요',
+  terminate: '수업을 종료하지 못했어요. 잠시 뒤 다시 눌러 주세요',
+  remove: '학생을 내보내지 못했어요. 잠시 뒤 다시 눌러 주세요',
 };
+
+/** 다시 눌러도 같은 답이 오는 까닭. */
+const FINAL_FAILURE: Record<string, string> = {
+  STUDENT_NOT_FOUND_IN_STUDYROOM: '이미 내보낸 학생이에요',
+  NOT_TERMINATED_STUDENT: '이미 수업을 다시 시작한 학생이에요',
+  ALREADY_TERMINATED_STUDENT: '이미 수업을 종료한 학생이에요',
+  STUDY_ROOM_CLOSED:
+    '종료된 스터디룸이에요. 스터디룸을 다시 시작한 뒤 바꿀 수 있어요',
+};
+
+const failureMessage = (code: string | undefined, action: Action) =>
+  code === 'STUDY_ROOM_CAPACITY_EXCEEDED'
+    ? '정원이 꽉 차서 수업을 다시 시작할 수 없어요'
+    : (FINAL_FAILURE[code ?? ''] ?? DEFAULT_FAILURE[action]);
 
 export default function MembersDropdown({
   studyRoomId,
@@ -75,13 +79,16 @@ export default function MembersDropdown({
                 {
                   onError: (error) =>
                     showBottomToast(
-                      failureMessage(getApiError(error)?.code, isTerminated)
+                      failureMessage(
+                        getApiError(error)?.code,
+                        isTerminated ? 'resume' : 'terminate'
+                      )
                     ),
                 }
               )
             }
           >
-            {isTerminated ? '수업 재개하기' : '수업 종료하기'}
+            {isTerminated ? '수업 다시 시작하기' : '수업 종료하기'}
           </DropdownMenu.Item>
           <DropdownMenu.Item
             variant="danger"
@@ -103,7 +110,14 @@ export default function MembersDropdown({
         onDelete={() =>
           removeMember(
             { studyRoomId, studentId: Number(memberId) },
-            { onSuccess: () => setConfirmOpen(false) }
+            {
+              onSuccess: () => setConfirmOpen(false),
+              onError: (error) => {
+                const code = getApiError(error)?.code;
+                if (code && code in FINAL_FAILURE) setConfirmOpen(false);
+                showBottomToast(failureMessage(code, 'remove'));
+              },
+            }
           )
         }
       />

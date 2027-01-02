@@ -7,7 +7,10 @@ import { useStudentGrowthQuery } from '@/features/dashboard/hooks/use-growth-que
 import { useParentDashboardReportQuery } from '@/features/dashboard/hooks/use-parent-dashboard-query';
 import { useTeacherDashboardStudyRoomListQuery } from '@/features/dashboard/hooks/use-teacher-dashboard-query';
 import { useWrongAnswersQuery } from '@/features/dashboard/hooks/use-wrong-answer-query';
-import { countRooms } from '@/features/dashboard/model/count-rooms';
+import {
+  countAllStudents,
+  countRooms,
+} from '@/features/dashboard/model/count-rooms';
 import { isD034HiddenForRole } from '@/features/dashboard/model/d034-visibility';
 import { useMyPointWalletQuery } from '@/features/point/hooks/use-point';
 import { cn } from '@/shared/lib';
@@ -139,7 +142,7 @@ const TeacherHeaderContent = ({
   const teacherName = memberName.endsWith('선생님')
     ? memberName
     : `${memberName} 선생님`;
-  const studentCount = rooms.filter((room) => room.studentName).length;
+  const studentCount = countAllStudents(rooms);
   const todoCount = rooms.reduce((sum, room) => sum + room.todoCount, 0);
   const subtitle = /^\/study-rooms\/\d+(?:\/|$)/.test(pathname)
     ? '수업 상세 · 학생 화면 관리'

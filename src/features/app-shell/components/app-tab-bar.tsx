@@ -28,18 +28,23 @@ const RetryTab = ({
 }) => {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
-  const run = async () => {
+  const run = async (tab: HTMLElement) => {
     if (busy) return;
+    const nav = tab.closest('nav');
     setBusy(true);
     const { failed, href } = await retry();
     setBusy(false);
     if (href) router.push(href);
-    else
+    else {
+      // 수업이 없다고 확인되면 이 칸이 사라진다. 초점을 남는 첫 칸으로 옮긴다.
+      if (!failed && document.activeElement === tab)
+        nav?.querySelector<HTMLElement>('a[href]')?.focus();
       showBottomToast(
         failed
           ? '수업을 불러오지 못했어요. 다시 눌러 주세요.'
           : '아직 수업이 없어요'
       );
+    }
   };
   return (
     <UnstyledButton
@@ -48,7 +53,7 @@ const RetryTab = ({
       aria-label={`${label}, 수업을 불러오지 못했어요. 눌러서 다시 불러오기`}
       aria-busy={busy || undefined}
       aria-disabled={busy || undefined}
-      onClick={() => void run()}
+      onClick={(event) => void run(event.currentTarget)}
       className={cn(className, 'active:opacity-90', busy && 'opacity-40')}
     >
       {children}

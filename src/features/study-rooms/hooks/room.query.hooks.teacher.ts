@@ -53,6 +53,15 @@ export const createTeacherStudyRoomHooks = (
     const qc = useQueryClient();
     return useMutation({
       mutationFn: api.removeMember,
+      // 거절되는 까닭은 대개 화면의 목록이 낡아서다.
+      onError: (_, variables) => {
+        qc.invalidateQueries({
+          queryKey: StudyNoteQueryKey.membersPrefix(
+            'teacher',
+            variables.studyRoomId
+          ),
+        });
+      },
       onSuccess: (_, variables) => {
         qc.invalidateQueries({
           queryKey: StudyNoteQueryKey.membersPrefix(
@@ -89,7 +98,7 @@ export const createTeacherStudyRoomHooks = (
     });
   };
 
-  // 특정 학생 수업 재개하기
+  // 특정 학생 수업 다시 시작하기
   const useResumeMember = () => {
     const qc = useQueryClient();
     return useMutation({

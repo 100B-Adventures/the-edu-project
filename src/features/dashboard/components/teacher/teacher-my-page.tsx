@@ -16,7 +16,10 @@ import Link from 'next/link';
 import { isNotificationOn } from '@/entities/notification';
 import { AlimtalkConsentRow } from '@/features/alimtalk-consent/components/alimtalk-consent-row';
 import { useTeacherDashboardStudyRoomListQuery } from '@/features/dashboard/hooks/use-teacher-dashboard-query';
-import { countRooms } from '@/features/dashboard/model/count-rooms';
+import {
+  countAllStudents,
+  countRooms,
+} from '@/features/dashboard/model/count-rooms';
 import { StudentAccountExit } from '@/features/mypage/student/components/student-account-exit';
 import { useProfileImage } from '@/features/profile-image/hooks/use-profile-image';
 import {
@@ -314,15 +317,7 @@ export const TeacherMyPage = ({ memberName }: { memberName: string }) => {
   const email = useContext(SessionProviderContext)?.member?.email;
   const profileImage = useProfileImage({ enabled: true });
   const roomList = useMemo(() => rooms.data ?? [], [rooms.data]);
-  const studentCount = useMemo(
-    () =>
-      new Set(
-        roomList
-          .map((room) => room.studentId)
-          .filter((id): id is number => id !== null)
-      ).size,
-    [roomList]
-  );
+  const studentCount = countAllStudents(roomList);
   const roomsFailed = !rooms.data && rooms.isError;
   const roomMeta = !rooms.data
     ? '불러오는 중이에요'
