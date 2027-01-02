@@ -453,7 +453,10 @@ export const StudentLesson = ({ studyRoomId }: StudentLessonProps) => {
               title="아직 올라온 수업노트가 없어요"
               description="선생님이 올리면 여기서 풀어요. 먼저 막힌 문제를 물어볼 수 있어요."
               action={
-                <Button asChild>
+                <Button
+                  asChild
+                  variant="key"
+                >
                   <Link href={PRIVATE.QUESTIONS.CREATE(studyRoomId)}>
                     질문 남기기
                   </Link>

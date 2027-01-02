@@ -124,7 +124,7 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
       className={cn(
         'border-gray-3 min-h-control-sm rounded-button border px-3 text-xs',
         isMvpHShellEnabled()
-          ? 'shell:w-44 shell:flex-initial shell:min-w-0 min-w-32 flex-1'
+          ? 'shell:w-44 shell:flex-initial shell:min-w-0 shell:px-2 min-w-32 flex-1'
           : 'min-w-45 flex-1'
       )}
       data-testid="teacher-rooms-search"
@@ -213,12 +213,12 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
                 </UnstyledButton>
               ))}
             </div>
-            <div className="gap-content-gap shell:order-2 shell:ml-auto shell:flex-1 shell:basis-0 shell:flex-nowrap shell:justify-end max-shell:min-w-0 order-3 flex basis-full flex-wrap items-center pb-1">
+            <div className="gap-content-gap shell:order-2 shell:ml-auto shell:flex-1 shell:basis-0 shell:flex-nowrap shell:justify-end order-3 flex min-w-0 basis-full flex-wrap items-center pb-1">
               {searchInput}
               <Link
                 href="/study-rooms/new"
                 data-testid="teacher-rooms-create-shell"
-                className="border-gray-3 text-gray-12 min-h-control-sm rounded-button px-button-compact-x inline-flex items-center border bg-white text-xs font-bold"
+                className="border-gray-3 text-gray-12 min-h-control-sm rounded-button px-button-compact-x inline-flex shrink-0 items-center border bg-white text-xs font-bold whitespace-nowrap"
               >
                 스터디룸 만들기
               </Link>
@@ -342,7 +342,7 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
               </UnstyledButton>
               <Link
                 href="/dashboard/teacher/my"
-                className="text-system-warning-text border-system-warning min-h-control-sm rounded-button px-button-compact-x inline-flex items-center border bg-white text-xs font-bold"
+                className="text-system-warning-text border-system-warning min-h-control-sm rounded-button px-button-compact-x inline-flex shrink-0 items-center border bg-white text-xs font-bold whitespace-nowrap"
               >
                 마이페이지로 가기
               </Link>

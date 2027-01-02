@@ -277,7 +277,7 @@ const ExtraRows = () => {
   return (
     <Card data-testid="student-extra-rows">
       {/* 위에 줄이 없을 수 있어(상품·포인트 줄은 없으면 안 그린다) 첫 줄의 구분선을 지운다. */}
-      <Card.Content className="[&>*:first-child]:border-t-0">
+      <Card.Content className="[&>*:first-child]:border-t-0 [&>*:first-child>*:first-child]:border-t-0">
         <StudentOwnedProducts />
         <StudentPointBalance />
         <TutorialRestartRow />
@@ -310,7 +310,7 @@ const NotificationSettings = () => {
   return (
     <Card data-testid="student-notification-settings">
       <Card.Header>
-        <Card.Title>알림</Card.Title>
+        <Card.Title className="text-lg font-extrabold">알림</Card.Title>
       </Card.Header>
       <Card.Content>
         <AlimtalkConsentRow role="ROLE_STUDENT" />

@@ -113,7 +113,7 @@ describe('알림 목록 화면 (6회차 QA D6-06)', () => {
   it.each([
     ['PIN_ADDED', '노트 핀', '핀이 도착했어요', 'pencil'],
     ['STUDY_ROOM', '', '선생님이 수업에 초대했어요', 'school'],
-    ['STUDY_ROOM', '', '학생이 수락했어요', 'users'],
+    ['STUDY_ROOM', '스터디룸 초대', '학생이 수락했어요', 'users'],
     ['STUDY_ROOM', '', '자리가 없어 연결하지 못한 요청이 있어요', 'lock'],
     ['HOMEWORK', '과제', '과제가 올라왔어요', 'file-text'],
     ['SYSTEM', '서비스 알림', '점검 안내', 'bell'],

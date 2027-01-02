@@ -6,10 +6,11 @@ import { Bell, FileText, Lock, Pencil, School, Users } from 'lucide-react';
  * 앱의 알림 종류는 그중 가장 가까운 것으로 묶고, 어디에도 가깝지 않은 서비스 알림만 종으로 둔다.
  */
 const iconFor = ({ category, categoryKorean, message }: NotificationItem) => {
-  const text = `${categoryKorean ?? ''} ${typeof message === 'string' ? message : ''}`;
+  // 무슨 일이 있었는지는 글이 말한다. 종류 이름('스터디룸 초대')은 수락·자리 없음에도 같이 붙는다.
+  const text = typeof message === 'string' ? message : '';
   if (/자리가 (없|꽉)|연결하지 못/.test(text)) return Lock;
-  if (/초대/.test(text)) return School;
   if (/수락/.test(text)) return Users;
+  if (/초대/.test(text)) return School;
   switch (category) {
     case 'PIN_ADDED':
     case 'SOLUTION_COMMENT':

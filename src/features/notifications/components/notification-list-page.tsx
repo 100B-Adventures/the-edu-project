@@ -49,7 +49,7 @@ export const NotificationListPage = () => {
     <Button
       variant="outlined"
       size="compact"
-      className="min-h-touch-min self-end"
+      className="min-h-touch-min self-end text-base! font-bold"
       onClick={readAll}
     >
       모두 읽음
