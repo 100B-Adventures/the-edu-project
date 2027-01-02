@@ -4,7 +4,6 @@ import { type FC, useState } from 'react';
 
 import Link from 'next/link';
 
-import { focusCardMenu } from '@/features/study-rooms/components/student-invitation/focus-card-menu';
 import { InviteParamOpener } from '@/features/study-rooms/components/student-invitation/invite-param-opener';
 import { useStudentInvite } from '@/features/study-rooms/components/student-invitation/use-student-invite';
 import { PageLayout } from '@/layout';
@@ -31,7 +30,7 @@ import {
   studentRowMeta,
   studentRowStatus,
 } from '../../model/student-row-meta';
-import { RoomRenameDialog } from './room-rename-dialog';
+import { RoomCardMenu } from './room-card-menu';
 import { TeacherRoomsEmpty } from './teacher-rooms-empty';
 
 // 시안 v23 `.filters`(HTML:427-433): 정렬 칩 2개(손볼것순/최근접속순) + 검색.
@@ -48,6 +47,9 @@ const KOREAN_ROOM_COUNT: Record<number, string> = {
 
 const formatRoomCount = (count: number) =>
   KOREAN_ROOM_COUNT[count] ?? `${count}개`;
+
+const cardKey = (room: { id: number; studentId: number | null }) =>
+  `${room.id}:${room.studentId ?? ''}`;
 
 const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
   const {
@@ -92,10 +94,9 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
   // 문구의 "위 N 수업"은 바로 아래 보이는 카드 분모다. todoCount가 0인
   // 정상 수업도 카드로 보이므로 손볼 것 유무로 세면 카드 1개를 0개라 말한다.
   const visibleRoomCount = activeRooms.length;
-  const [openMenuCard, setOpenMenuCard] = useState<number | null>(null);
+  // 순번이 아니라 수업과 학생으로 기억한다. 검색이나 다시 불러오기로 순서가 바뀌어도 다른 카드로 옮지 않는다.
+  const [openMenuCard, setOpenMenuCard] = useState<string | null>(null);
   const [showClosedRooms, setShowClosedRooms] = useState(false);
-  // 승인 디자인 v22 `roomCard` 3324 `스터디룸 이름 수정`
-  const [renamingRoomId, setRenamingRoomId] = useState<number | null>(null);
   const statusMutation = useChangeStudyRoomStatus();
   const { openInvite, inviteDialog } = useStudentInvite();
 
@@ -558,9 +559,9 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
                 className="gap-grid-gap grid md:grid-cols-2"
                 data-testid="teacher-rooms-list"
               >
-                {activeRooms.map((room, index) => (
+                {activeRooms.map((room) => (
                   <article
-                    key={`${room.id}-${room.studentId ?? 'empty'}-${index}`}
+                    key={cardKey(room)}
                     className="border-gray-3 p-card-pad rounded-card relative flex min-w-0 flex-col border bg-white"
                     data-testid={`teacher-room-card-${room.id}`}
                   >
@@ -599,11 +600,11 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
                         size="none"
                         type="button"
                         aria-label={`${room.studentName ?? room.name} 스터디룸 더 보기`}
-                        aria-expanded={openMenuCard === index}
+                        aria-expanded={openMenuCard === cardKey(room)}
                         data-room-menu
                         onClick={() =>
                           setOpenMenuCard((current) =>
-                            current === index ? null : index
+                            current === cardKey(room) ? null : cardKey(room)
                           )
                         }
                         className="border-gray-3 text-gray-9 hover:bg-gray-1 min-h-touch-min min-w-touch-min rounded-button cursor-pointer border text-sm font-bold"
@@ -611,70 +612,14 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
                         ···
                       </UnstyledButton>
                     </div>
-                    {openMenuCard === index && (
-                      <div className="border-gray-3 shadow-popover top-control-lg right-card-pad rounded-row absolute z-10 w-47 border bg-white p-1">
-                        {/* 승인 디자인 v22 `roomCard` 3323~3325: 메뉴 4개 */}
-                        <UnstyledButton
-                          variant="unstyled"
-                          size="none"
-                          type="button"
-                          onClick={() => {
-                            setRenamingRoomId(room.id);
-                            setOpenMenuCard(null);
-                          }}
-                          className="hover:bg-gray-1 min-h-touch-min rounded-button block w-full px-3 text-left text-xs font-bold"
-                        >
-                          스터디룸 이름 수정
-                        </UnstyledButton>
-                        {isMvpHShellEnabled() ? (
-                          <UnstyledButton
-                            variant="unstyled"
-                            size="none"
-                            type="button"
-                            onClick={(event) => {
-                              focusCardMenu(event.currentTarget);
-                              setOpenMenuCard(null);
-                              openInvite(room.id);
-                            }}
-                            className="hover:bg-gray-1 min-h-touch-min rounded-button block w-full px-3 text-left text-xs font-bold"
-                          >
-                            학생 초대
-                          </UnstyledButton>
-                        ) : (
-                          <Link
-                            href={PRIVATE.ROOM.MEMBERS(room.id)}
-                            onClick={() => setOpenMenuCard(null)}
-                            className="hover:bg-gray-1 min-h-touch-min rounded-button flex w-full items-center px-3 text-left text-xs font-bold"
-                          >
-                            학생 초대
-                          </Link>
-                        )}
-                        <Link
-                          href={PRIVATE.NOTE.CREATE(room.id)}
-                          onClick={() => setOpenMenuCard(null)}
-                          className="hover:bg-gray-1 min-h-touch-min rounded-button flex w-full items-center px-3 text-left text-xs font-bold"
-                        >
-                          기록 일지 쓰기
-                        </Link>
-                        <UnstyledButton
-                          variant="unstyled"
-                          size="none"
-                          type="button"
-                          disabled={statusMutation.isPending}
-                          onClick={() => changeRoomStatus(room.id, 'CLOSED')}
-                          className="text-system-warning-text hover:bg-system-warning-alt min-h-touch-min rounded-button block w-full px-3 text-left text-xs font-bold disabled:opacity-50"
-                        >
-                          이 수업 종료하기
-                        </UnstyledButton>
-                      </div>
-                    )}
-                    {renamingRoomId === room.id && (
-                      <RoomRenameDialog
-                        studyRoomId={room.id}
-                        currentName={room.name}
-                        onClose={() => setRenamingRoomId(null)}
-                      />
-                    )}
+                    <RoomCardMenu
+                      room={room}
+                      open={openMenuCard === cardKey(room)}
+                      ending={statusMutation.isPending}
+                      onClose={() => setOpenMenuCard(null)}
+                      onEnd={() => changeRoomStatus(room.id, 'CLOSED')}
+                      onInvite={openInvite}
+                    />
                     <div
                       className={cn(
                         'p-card-pad rounded-row mt-3 min-w-0 border',
