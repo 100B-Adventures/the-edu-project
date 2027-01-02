@@ -4,6 +4,7 @@ import { notFound } from 'next/navigation';
 import { SITE_CONFIG } from '@/config/site';
 import { repository } from '@/entities/consultation-lead';
 import { ConsultCaseArticle } from '@/features/consult/components/consult-case-article';
+import { Footer } from '@/layout/footer';
 
 type PageProps = {
   params: Promise<{ id: string }>;
@@ -45,10 +46,13 @@ export default async function ConsultCaseDetailPage({ params }: PageProps) {
       )
       .catch(() => []);
     return (
-      <ConsultCaseArticle
-        detail={detail}
-        others={others}
-      />
+      <>
+        <ConsultCaseArticle
+          detail={detail}
+          others={others}
+        />
+        <Footer />
+      </>
     );
   } catch {
     notFound();

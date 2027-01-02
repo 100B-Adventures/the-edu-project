@@ -8,7 +8,7 @@ import { cn } from '@/shared/lib';
 
 export const Footer = () => {
   return (
-    <footer className="bg-gray-11 w-full space-y-4 px-5 py-12 text-sm text-white">
+    <footer className="bg-gray-11 w-full space-y-4 px-5 py-12 text-sm break-keep text-white">
       <div className="mx-auto max-w-7xl space-y-4">
         <div className="flex items-center gap-6">
           <Link
@@ -68,9 +68,18 @@ export const Footer = () => {
           href={link.terms}
           aria-label="이용약관 전문 보기"
           target="_blank"
+          rel="noopener noreferrer"
           className="max-shell:min-h-touch-min max-shell:inline-flex max-shell:items-center hover:underline"
         >
           서비스 이용약관 바로 가기
+        </Link>
+        <Link
+          href={link.privacy}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="max-shell:min-h-touch-min max-shell:inline-flex max-shell:items-center ml-4 hover:underline"
+        >
+          개인정보 처리방침
         </Link>
         <Link
           href="/privacy/tracking"

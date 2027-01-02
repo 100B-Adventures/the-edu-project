@@ -118,7 +118,7 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
     <input
       value={searchQuery}
       onChange={(event) => setSearchQuery(event.target.value)}
-      placeholder="학생 이름, 스터디룸 이름으로 검색"
+      placeholder="학생·수업 검색"
       aria-label="학생 이름, 스터디룸 이름으로 검색"
       className={cn(
         'border-gray-3 min-h-control-sm rounded-button border px-3 text-xs',
