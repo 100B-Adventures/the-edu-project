@@ -1,5 +1,7 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
+
 import Link from 'next/link';
 
 import { useOfficeSummaryQuery } from '@/features/app-shell/hooks/use-shell-queries';
@@ -73,7 +75,7 @@ export const ConnectedRooms = () => {
   const rooms = useStudentStudyRoomsQuery();
   if (rooms.isPending) return <Waiting />;
   if (rooms.isError) return <Retry onRetry={() => void rooms.refetch()} />;
-  // 연결 기록은 있는데 지금 다니는 수업이 없는 경우(종료, 승인 대기).
+  // 수업 목록에는 승인된 수업만 온다. 연결 상태와 어긋나 빈 목록이 온 경우다.
   if (!rooms.data?.length) {
     return (
       <p className="text-gray-11 text-sm">지금 참여 중인 수업이 없어요.</p>
@@ -98,16 +100,52 @@ export const InviteLink = ({
 }: {
   surface: 'student_home' | 'connections' | 'my_page';
 }) => {
-  const { invite, expired, issue, revoke } = useTeacherInviteLink(() =>
-    trackTeacherInviteIssueSuccess(surface)
+  const linkRef = useRef<HTMLParagraphElement>(null);
+  const makeRef = useRef<HTMLButtonElement>(null);
+  // 이 칸에서 누른 만들기·취소만 초점을 옮긴다. 같은 링크를 보는 다른 칸은 그대로다.
+  const focusNext = useRef<'link' | 'make' | null>(null);
+  const { invite, expired, issue, revoke } = useTeacherInviteLink({
+    onIssued: () => trackTeacherInviteIssueSuccess(surface),
+    onRevoked: (connected) =>
+      showBottomToast(
+        connected
+          ? '선생님이 이미 연결됐어요'
+          : '링크를 취소했어요. 보낸 링크는 이제 열리지 않아요',
+        { plain: true }
+      ),
+  });
+
+  useEffect(() => {
+    const target =
+      focusNext.current === 'link' ? linkRef.current : makeRef.current;
+    if (!focusNext.current || (focusNext.current === 'link') !== !!invite)
+      return;
+    if (!target) return;
+    target.focus();
+    focusNext.current = null;
+  }, [invite]);
+
+  const announce = (
+    <p
+      className="sr-only"
+      role="status"
+    >
+      {issue.isSuccess && invite ? '초대 링크를 만들었어요' : ''}
+    </p>
   );
 
   if (invite) {
     return (
       <div className="gap-card-pad-mobile grid">
+        {announce}
         <div className="gap-content-gap flex flex-wrap">
-          <p className="bg-gray-2 rounded-card px-card-pad flex h-13 min-w-0 basis-full items-center text-sm font-semibold sm:flex-1 sm:basis-0">
+          <p
+            ref={linkRef}
+            tabIndex={-1}
+            className="focus-ring bg-gray-2 rounded-card px-card-pad flex h-13 min-w-0 basis-full items-center text-sm font-semibold sm:flex-1 sm:basis-0"
+          >
             <span
+              data-testid="teacher-invite-url"
               className="truncate select-all"
               data-clarity-mask="true"
             >
@@ -139,15 +177,10 @@ export const InviteLink = ({
           size="none"
           className="min-h-touch-min text-gray-11 justify-self-start text-sm font-bold underline underline-offset-4"
           disabled={revoke.isPending}
-          onClick={() =>
-            revoke.mutate(undefined, {
-              onSuccess: () =>
-                showBottomToast(
-                  '링크를 취소했어요. 보낸 링크는 이제 열리지 않아요',
-                  { plain: true }
-                ),
-            })
-          }
+          onClick={() => {
+            focusNext.current = 'make';
+            revoke.mutate();
+          }}
         >
           링크 취소하기
         </Button>
@@ -165,16 +198,21 @@ export const InviteLink = ({
 
   return (
     <div className="gap-card-pad-mobile grid justify-items-start">
+      {announce}
       <p className="text-gray-11 text-sm break-keep">
         {expired
           ? '만든 링크의 14일이 지났어요.'
           : '배우고 있는 선생님에게 링크를 보내면 오독공에서 같이 공부할 수 있어요.'}
       </p>
       <Button
+        ref={makeRef}
         size="cta"
         isLoading={issue.isPending}
         loadingText="링크 만드는 중"
-        onClick={() => issue.mutate()}
+        onClick={() => {
+          focusNext.current = 'link';
+          issue.mutate();
+        }}
       >
         초대 링크 만들기
       </Button>

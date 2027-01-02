@@ -1,5 +1,6 @@
 import { StrictMode } from 'react';
 
+import { lessonPathOf } from '@/features/invite/lib/lesson-path';
 import { PublicTeacherInvite } from '@/features/teacher-invite/components/public-teacher-invite';
 import { StudentTeacherInviteCard } from '@/features/teacher-invite/components/student-teacher-invite-card';
 import { renderWithProviders } from '@/tests/utils';
@@ -28,8 +29,11 @@ vi.mock('@/shared/lib/analytics', () => ({
   trackTeacherInviteSnooze: mocks.snoozeEvent,
 }));
 
-vi.mock('@/features/dashboard/hooks/use-student-dashboard-query', () => ({
-  useStudentDashboardStudyRoomListQuery: mocks.rooms,
+vi.mock('@/features/study-rooms/hooks', () => ({
+  useStudentStudyRoomsQuery: mocks.rooms,
+}));
+vi.mock('@/features/app-shell/hooks/use-shell-queries', () => ({
+  useOfficeSummaryQuery: () => ({ data: { teacherName: '박선생' } }),
 }));
 
 describe('MVP-G 선생님 초대 상호작용 계약', () => {
@@ -53,7 +57,7 @@ describe('MVP-G 선생님 초대 상호작용 계약', () => {
   test('TC-INV-001 학생이 초대 링크를 만들고 폐기한다', async () => {
     mocks.issue.mockResolvedValue({
       inviteUrl: 'https://d-edu.example/invite/token-82',
-      expiresAt: '2026-09-12T00:00:00Z',
+      expiresAt: new Date(Date.now() + 14 * 86_400_000).toISOString(),
     });
     mocks.revoke.mockResolvedValue(undefined);
 
@@ -152,9 +156,12 @@ describe('MVP-G 선생님 초대 상호작용 계약', () => {
     expect(
       screen.queryByRole('button', { name: '초대 링크 만들기' })
     ).toBeNull();
-    expect(
-      screen.getByRole('link', { name: '김학생 학습방 열기' })
-    ).toHaveAttribute('href', '/study-rooms/701/note');
+    expect(screen.getByText('박선생 선생님')).toBeVisible();
+    expect(screen.getByText('김학생 학습방')).toBeVisible();
+    expect(screen.getByRole('link', { name: '수업 열기' })).toHaveAttribute(
+      'href',
+      lessonPathOf(701)
+    );
   });
 
   test('TC-INV-020 연결 상태 조회 중에는 직접 경로에서도 발행 CTA를 노출하지 않는다', () => {

@@ -6,17 +6,18 @@ import { teacherInviteRepository } from '@/entities/teacher-invite';
 import {
   ConnectedRooms,
   InviteLink,
+  Retry,
 } from '@/features/teacher-invite/components/teacher-link-parts';
 import {
-  TEACHER_INVITE_STATE_KEY,
   useTeacherInviteLink,
+  useTeacherInviteState,
 } from '@/features/teacher-invite/hooks/use-teacher-invite-link';
 import { Button, Card } from '@/shared/components/ui';
 import {
   trackTeacherInviteBannerImpression,
   trackTeacherInviteSnooze,
 } from '@/shared/lib/analytics';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 export const StudentTeacherInviteCard = ({
   compact = false,
@@ -26,10 +27,7 @@ export const StudentTeacherInviteCard = ({
   const queryClient = useQueryClient();
   const [hidden, setHidden] = useState(false);
   const impressionTracked = useRef(false);
-  const state = useQuery({
-    queryKey: TEACHER_INVITE_STATE_KEY,
-    queryFn: teacherInviteRepository.state,
-  });
+  const state = useTeacherInviteState();
   const { invite } = useTeacherInviteLink();
   const snooze = useMutation({
     mutationFn: teacherInviteRepository.snooze,
@@ -37,7 +35,7 @@ export const StudentTeacherInviteCard = ({
       setHidden(true);
       trackTeacherInviteSnooze(mode);
       await queryClient.invalidateQueries({
-        queryKey: TEACHER_INVITE_STATE_KEY,
+        queryKey: ['teacher-invite-state'],
       });
     },
   });
@@ -45,8 +43,8 @@ export const StudentTeacherInviteCard = ({
   const isCompactVisible =
     compact &&
     state.isSuccess &&
-    !state.isFetching &&
-    state.data.mode === 'VISIBLE';
+    !state.checking &&
+    state.data?.mode === 'VISIBLE';
 
   useEffect(() => {
     if (!isCompactVisible || impressionTracked.current) return;
@@ -54,9 +52,20 @@ export const StudentTeacherInviteCard = ({
     trackTeacherInviteBannerImpression();
   }, [isCompactVisible]);
 
-  if (compact && (hidden || !isCompactVisible)) return null;
+  if (compact && (hidden || (!isCompactVisible && !state.failed))) return null;
 
-  if (!compact && (state.isPending || state.isFetching)) {
+  if (state.failed) {
+    return (
+      <Card data-testid="student-teacher-invite-error">
+        <h2 className="text-gray-12 mb-content-gap text-base font-extrabold">
+          선생님 연결
+        </h2>
+        <Retry onRetry={() => void state.refetch()} />
+      </Card>
+    );
+  }
+
+  if (!compact && state.checking) {
     return (
       <Card data-testid="student-teacher-invite-loading">
         <p className="text-gray-8 text-xs">

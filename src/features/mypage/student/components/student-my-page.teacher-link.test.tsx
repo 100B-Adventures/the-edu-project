@@ -1,7 +1,12 @@
 import { lessonPathOf } from '@/features/invite/lib/lesson-path';
+import { StudyRoomsQueryKey } from '@/features/study-rooms/api/room.query.keys';
 import { StudentTeacherInviteCard } from '@/features/teacher-invite/components/student-teacher-invite-card';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import {
+  QueryClient,
+  QueryClientProvider,
+  focusManager,
+} from '@tanstack/react-query';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { StudentMyPage } from './student-my-page';
@@ -350,4 +355,128 @@ describe('알림 칸', () => {
         .querySelector('.border-b')
     ).toBeNull();
   });
+});
+
+// 앱 기본값처럼 창 복귀 자동 조회를 끈 클라이언트.
+const appClient = () =>
+  new QueryClient({
+    defaultOptions: {
+      queries: { retry: false, refetchOnWindowFocus: false },
+      mutations: { retry: false },
+    },
+  });
+const openWith = (queryClient: QueryClient) =>
+  render(
+    <QueryClientProvider client={queryClient}>
+      <StudentMyPage />
+    </QueryClientProvider>
+  );
+const comeBack = () =>
+  act(() => {
+    focusManager.setFocused(false);
+    focusManager.setFocused(true);
+  });
+const connect = () => {
+  mocks.rooms = [{ id: 7, name: '고2 대수 화목반' }];
+  mocks.state.mockResolvedValue({ mode: 'CONNECTED' });
+};
+const cancel = () =>
+  fireEvent.click(section().getByRole('button', { name: '링크 취소하기' }));
+
+describe('링크와 서버 상태 맞추기', () => {
+  it('ME-11 거절: 취소하는 사이 연결됐으면 취소 알림 대신 연결된 모습을 보인다', async () => {
+    mocks.revoke.mockImplementation(async () => connect());
+    const queryClient = appClient();
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
+    openWith(queryClient);
+    await make();
+    await section().findByText(LINK);
+    cancel();
+
+    expect(
+      await section().findByRole('link', { name: '수업 열기' })
+    ).toBeVisible();
+    expect(mocks.toast).toHaveBeenCalledWith('선생님이 이미 연결됐어요', {
+      plain: true,
+    });
+    expect(mocks.toast).not.toHaveBeenCalledWith(
+      '링크를 취소했어요. 보낸 링크는 이제 열리지 않아요',
+      { plain: true }
+    );
+    expect(invalidate).toHaveBeenCalledWith({
+      queryKey: StudyRoomsQueryKey.studentList,
+    });
+  });
+
+  it('ME-12 만들기가 이미 연결됨으로 거절되면 수업 목록도 다시 읽는다', async () => {
+    mocks.issue.mockRejectedValue({
+      isAxiosError: true,
+      response: { data: { code: 'STUDENT_ALREADY_CONNECTED' } },
+    });
+    const queryClient = appClient();
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
+    openWith(queryClient);
+    await make();
+
+    await vi.waitFor(() =>
+      expect(invalidate).toHaveBeenCalledWith({
+        queryKey: StudyRoomsQueryKey.studentList,
+      })
+    );
+  });
+
+  it('ME-13 창으로 돌아왔을 때 수락됐으면 옛 링크를 버린다', async () => {
+    openWith(appClient());
+    await make();
+    await section().findByText(LINK);
+    connect();
+    comeBack();
+
+    expect(
+      await section().findByRole('link', { name: '수업 열기' })
+    ).toBeVisible();
+    mocks.state.mockResolvedValue({ mode: 'VISIBLE' });
+    comeBack();
+    expect(
+      await section().findByRole('button', { name: '초대 링크 만들기' })
+    ).toBeVisible();
+    expect(section().queryByText(LINK)).toBeNull();
+  });
+
+  it('ME-14 만들면 링크 칸에, 취소하면 만들기 단추에 초점이 가고 결과를 읽어 준다', async () => {
+    openWith(appClient());
+    await make();
+
+    const url = await section().findByTestId('teacher-invite-url');
+    await vi.waitFor(() => expect(url.parentElement).toHaveFocus());
+    expect(section().getByText('초대 링크를 만들었어요')).toHaveAttribute(
+      'role',
+      'status'
+    );
+    cancel();
+    await vi.waitFor(() =>
+      expect(
+        section().getByRole('button', { name: '초대 링크 만들기' })
+      ).toHaveFocus()
+    );
+  });
+
+  it.each([true, false])(
+    'ME-15 카드(compact=%s)도 상태 조회에 실패하면 다시 불러온다',
+    async (compact) => {
+      mocks.state.mockRejectedValueOnce(new Error('down'));
+      render(
+        <QueryClientProvider client={appClient()}>
+          <StudentTeacherInviteCard compact={compact} />
+        </QueryClientProvider>
+      );
+
+      fireEvent.click(
+        await screen.findByRole('button', { name: '다시 불러오기' })
+      );
+      expect(
+        await screen.findByRole('button', { name: '초대 링크 만들기' })
+      ).toBeVisible();
+    }
+  );
 });

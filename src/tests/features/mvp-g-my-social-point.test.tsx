@@ -26,6 +26,11 @@ const mocks = vi.hoisted(() => ({
 vi.mock('@/features/alimtalk-consent/components/alimtalk-consent-row', () => ({
   AlimtalkConsentRow: () => null,
 }));
+// 선생님 연결 칸도 자기 시험(student-my-page.teacher-link.test.tsx)이 본다.
+vi.mock(
+  '@/features/mypage/student/components/student-teacher-link-section',
+  () => ({ StudentTeacherLinkSection: () => null })
+);
 vi.mock('next/navigation', () => ({
   usePathname: () => mocks.pathname,
   useRouter: () => ({ push: vi.fn() }),
@@ -228,19 +233,18 @@ describe('MVP-G 학생 마이와 포인트 계약', () => {
     );
     expect(screen.getByText('김서준')).toBeVisible();
     expect(screen.getByText('이번 주 오답 5개 다시 풀기')).toBeVisible();
-    // 시안 v3.1.13 day.me: 계정 묶음은 제목 없이 로그인·학교·결제·보호자 네 줄로 시작한다.
+    // 시안 3.1.12 me.html: 이메일은 사람 칸에 한 번, 계정 묶음은 학교·결제·보호자 줄이다.
     expect(screen.queryByRole('heading', { name: '계정 정보' })).toBeNull();
     expect(screen.getByRole('heading', { name: '알림' })).toBeVisible();
     expect(screen.getByRole('heading', { name: '공개' })).toBeVisible();
     expect(
-      within(screen.getByTestId('student-account-information')).getByText(
+      within(screen.getByTestId('student-profile-summary')).getByText(
         'student@example.com'
       )
     ).toBeVisible();
+    expect(screen.getAllByText('student@example.com')).toHaveLength(1);
     expect(screen.queryByText('서비스 알림 전체')).not.toBeInTheDocument();
-    expect(
-      screen.getByText('선생님이 내 노트에 핀을 남기면 알려드려요.')
-    ).toBeVisible();
+    expect(screen.getByText('핀이 달리면 바로')).toBeVisible();
     expect(screen.queryByText('누적 활동')).not.toBeInTheDocument();
     expect(screen.queryByText('최근 수업노트')).not.toBeInTheDocument();
     expect(screen.queryByText('참여 스터디룸')).not.toBeInTheDocument();
@@ -279,23 +283,27 @@ describe('MVP-G 학생 마이와 포인트 계약', () => {
     });
   });
 
-  it('오늘 할 일과 커뮤니티 댓글은 각각 확정 카테고리로 변경한다', async () => {
+  it('커뮤니티 댓글은 확정 카테고리로 변경한다', async () => {
     const user = userEvent.setup();
     render(<StudentMyPage />);
 
-    await user.click(screen.getByRole('switch', { name: '오늘 할 일 꺼짐' }));
     await user.click(
       screen.getByRole('switch', { name: '커뮤니티 댓글 켜짐' })
     );
 
-    expect(mocks.updateNotification).toHaveBeenNthCalledWith(1, {
-      category: 'TODAY_TASK',
-      enabled: true,
-    });
-    expect(mocks.updateNotification).toHaveBeenNthCalledWith(2, {
+    expect(mocks.updateNotification).toHaveBeenCalledExactlyOnceWith({
       category: 'COMMUNITY_COMMENT',
       enabled: false,
     });
+  });
+
+  it('아직 보내지 않는 오늘 할 일은 눌러도 저장을 요청하지 않는다', async () => {
+    const user = userEvent.setup();
+    render(<StudentMyPage />);
+
+    await user.click(screen.getByRole('switch', { name: '오늘 할 일 꺼짐' }));
+
+    expect(mocks.updateNotification).not.toHaveBeenCalled();
   });
 
   it('프로필 공개 토글은 기존 계정 값을 보존해 실제 변경 함수를 호출한다', async () => {
