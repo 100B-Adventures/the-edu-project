@@ -30,6 +30,12 @@ const expectOperatorFooter = () => {
   expect(
     screen.getByRole('link', { name: '이용약관 전문 보기' })
   ).toHaveAttribute('href', link.terms);
+  ['개인정보 처리방침', '이용약관 전문 보기'].forEach((name) =>
+    expect(screen.getByRole('link', { name })).toHaveAttribute(
+      'rel',
+      'noopener noreferrer'
+    )
+  );
 };
 
 describe('상담 화면의 운영자 정보 꼬리말', () => {

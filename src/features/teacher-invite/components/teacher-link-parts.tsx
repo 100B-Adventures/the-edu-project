@@ -135,8 +135,9 @@ export const InviteLink = ({
   );
 
   if (invite) {
+    // grid-cols-1: 한 줄짜리 긴 주소가 칸의 최소 폭이 되어 카드를 밀지 않게 한다.
     return (
-      <div className="gap-card-pad-mobile grid">
+      <div className="gap-card-pad-mobile grid grid-cols-1">
         {announce}
         <div className="gap-content-gap flex flex-wrap">
           <p

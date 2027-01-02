@@ -68,6 +68,7 @@ export const Footer = () => {
           href={link.terms}
           aria-label="이용약관 전문 보기"
           target="_blank"
+          rel="noopener noreferrer"
           className="max-shell:min-h-touch-min max-shell:inline-flex max-shell:items-center hover:underline"
         >
           서비스 이용약관 바로 가기
@@ -75,6 +76,7 @@ export const Footer = () => {
         <Link
           href={link.privacy}
           target="_blank"
+          rel="noopener noreferrer"
           className="max-shell:min-h-touch-min max-shell:inline-flex max-shell:items-center ml-4 hover:underline"
         >
           개인정보 처리방침
