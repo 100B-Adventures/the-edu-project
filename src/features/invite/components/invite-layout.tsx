@@ -1,4 +1,6 @@
-import type { ReactNode } from 'react';
+'use client';
+
+import { type ReactNode, useEffect, useId, useRef } from 'react';
 
 import Image from 'next/image';
 
@@ -11,13 +13,17 @@ export const InviteColumn = ({ children }: { children: ReactNode }) => (
   </main>
 );
 
+const TITLE_CLASS =
+  'font-headline1-heading shell:font-title-heading text-text-main min-w-0 text-balance [overflow-wrap:anywhere]';
+
 export const InviteTitle = ({ children }: { children: ReactNode }) => (
-  <h1 className="font-headline1-heading shell:font-title-heading text-text-main min-w-0 text-balance [overflow-wrap:anywhere]">
-    {children}
-  </h1>
+  <h1 className={TITLE_CLASS}>{children}</h1>
 );
 
-/** 그림, 제목, 까닭 한 줄. 아래 단추는 부른 쪽이 붙인다. */
+/**
+ * 그림, 제목, 까닭 한 줄. 아래 단추는 부른 쪽이 붙인다.
+ * 누른 결과로 화면이 바뀌면 보던 단추가 사라지므로, 초점을 제목으로 옮겨 낭독기가 읽게 한다.
+ */
 export const InviteNotice = ({
   image,
   title,
@@ -26,24 +32,42 @@ export const InviteNotice = ({
   image: string;
   title: string;
   description: ReactNode;
-}) => (
-  <div className="flex min-w-0 flex-col items-center text-center">
-    <Image
-      src={image}
-      alt=""
-      width={180}
-      height={180}
-      priority
-      className="mb-4 size-45 object-contain"
-    />
-    <InviteTitle>{title}</InviteTitle>
-    {description ? (
-      <p className="font-body2-normal text-gray-11 mt-2 text-balance">
-        {description}
-      </p>
-    ) : null}
-  </div>
-);
+}) => {
+  const heading = useRef<HTMLHeadingElement>(null);
+  const descriptionId = useId();
+  useEffect(() => {
+    heading.current?.focus();
+  }, [title]);
+
+  return (
+    <div className="flex min-w-0 flex-col items-center text-center">
+      <Image
+        src={image}
+        alt=""
+        width={180}
+        height={180}
+        priority
+        className="mb-4 size-45 object-contain"
+      />
+      <h1
+        ref={heading}
+        tabIndex={-1}
+        aria-describedby={description ? descriptionId : undefined}
+        className={`${TITLE_CLASS} outline-none`}
+      >
+        {title}
+      </h1>
+      {description ? (
+        <p
+          id={descriptionId}
+          className="font-body2-normal text-gray-11 mt-2 text-balance"
+        >
+          {description}
+        </p>
+      ) : null}
+    </div>
+  );
+};
 
 /** 초대장의 큰 단추(시안 .btn.wide, 높이 52). */
 export const INVITE_BUTTON_CLASS =

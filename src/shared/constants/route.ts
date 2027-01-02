@@ -21,8 +21,6 @@ const CORE = {
         ? `/invite/error?reason=${reason}&token=${encodeURIComponent(token)}`
         : `/invite/error?reason=${reason}`,
     OPEN: (token: string) => `/invite?token=${encodeURIComponent(token)}`,
-    SUCCESS: (studyRoomId: number) =>
-      `/invite/success?studyRoomId=${studyRoomId}`,
     CHALLENGE: (token: string) => `/invite/challenge/${token}`,
     TEACHER: (token: string) => `/invite/teacher/${token}`,
     COHORT: (token: string) => `/invite/cohort/${token}`,

@@ -25,7 +25,7 @@ vi.mock('next/navigation', () => ({
 }));
 vi.mock('react-toastify', () => ({ toast: { info: mocks.info } }));
 vi.mock('@/providers/session/session-context', () => ({
-  useSession: () => ({ refresh: vi.fn() }),
+  useSession: () => ({ refresh: vi.fn(async () => ({ id: 11 })) }),
 }));
 vi.mock('@/shared/api', () => ({
   api: {
@@ -135,7 +135,7 @@ describe('수업 링크를 타고 온 가입(C12)', () => {
     ).toBeVisible();
     finish();
     await waitFor(() =>
-      expect(mocks.acceptRoom).toHaveBeenCalledWith('room-1')
+      expect(mocks.acceptRoom).toHaveBeenCalledWith('room-1', 11)
     );
   });
 
@@ -183,7 +183,7 @@ describe('적어 둔 초대 없이 초대로 돌아가야 하는 가입', () => 
 
     expect(
       await screen.findByText(
-        '가입을 끝낸 뒤 받은 초대 링크를 다시 열어 주세요.'
+        '가입을 끝내고, 받았던 초대 링크를 다시 열어 주세요.'
       )
     ).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: '선생님' })).toBeChecked();
@@ -219,7 +219,7 @@ describe('수업 초대를 카카오로 다녀온 가입', () => {
 
     expect(
       await screen.findByText(
-        '가입을 끝낸 뒤 받은 초대 링크를 다시 열어 주세요.'
+        '가입을 끝내고, 받았던 초대 링크를 다시 열어 주세요.'
       )
     ).toBeInTheDocument();
     expect(screen.getByRole('radio', { name: '학생' })).toBeChecked();

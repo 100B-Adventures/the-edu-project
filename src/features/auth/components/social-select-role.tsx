@@ -93,7 +93,7 @@ export const SocialSelectRole = () => {
 
   /** 가입이 끝난 회원을 원래 가려던 곳으로 보낸다. */
   const leave = async (memberRole: string) => {
-    await session.refresh();
+    const joined = await session.refresh();
     const teacherInvitePath = invite.takeTeacherInvitePath();
     if (teacherInvitePath) {
       // 유형과 상관없이 보던 초대 화면으로 돌아간다. 선생님이 아니면 그 화면이 알린다.
@@ -101,7 +101,7 @@ export const SocialSelectRole = () => {
     } else if (inviteToken) {
       clearPendingInvite();
       if (memberRole === 'ROLE_STUDENT') {
-        acceptInvitation(inviteToken);
+        acceptInvitation(inviteToken, joined?.id);
       } else {
         router.push(PUBLIC.CORE.INVITE.ERROR('ROLE_NOT_MATCH'));
       }

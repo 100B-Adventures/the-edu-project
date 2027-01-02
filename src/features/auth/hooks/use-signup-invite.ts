@@ -63,7 +63,7 @@ export const useSignupInvite = (
     lead: studyRoomToken
       ? teacherName && `가입하면 ${teacherName} 수업에 바로 연결돼요.`
       : lost
-        ? '가입을 끝낸 뒤 받은 초대 링크를 다시 열어 주세요.'
+        ? '가입을 끝내고, 받았던 초대 링크를 다시 열어 주세요.'
         : studentName && `가입하면 ${studentName} 학생의 초대로 돌아가요.`,
     mismatch: studyRoomToken
       ? `학생으로 가입해야 ${teacherName ?? '선생님'} 수업에 참여할 수 있어요`

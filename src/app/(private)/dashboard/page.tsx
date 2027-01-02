@@ -2,8 +2,8 @@ import { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 
 import {
+  buildInviteAcceptPath,
   resolveDashboardFromRedirect,
-  resolveInviteEntry,
 } from '@/features/auth/lib/redirect';
 import { PRIVATE } from '@/shared/constants';
 import { fetchMemberRole } from '@/shared/lib/server';
@@ -61,14 +61,12 @@ export default async function HomePage({
   if (!inviteToken && safeFrom && !/^\/login(?:[/?#]|$)/.test(safeFrom))
     redirect(safeFrom);
 
+  // 초대장이 비회원·선생님·학생을 모두 안내한다.
+  if (inviteToken) redirect(buildInviteAcceptPath(inviteToken));
+
   const session = await fetchMemberRole();
 
   if (session.status !== 'authenticated') return null;
-
-  if (inviteToken) {
-    const entry = resolveInviteEntry(session.role, inviteToken);
-    if (entry) redirect(entry);
-  }
 
   switch (session.role) {
     case 'ROLE_TEACHER':

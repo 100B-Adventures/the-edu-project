@@ -1,8 +1,10 @@
 import { useEffect } from 'react';
 
 import {
+  CLASS_INVITE_RETURN_PATH,
   INVITE_RETURN_PATH,
   readPendingInvite,
+  savePendingInvite,
 } from '@/features/invite/lib/pending-invite';
 import { PUBLIC } from '@/shared/constants/route';
 
@@ -23,8 +25,12 @@ export const useResumePendingInvite = (searchParams: {
     const pending = resumable ? readPendingInvite() : null;
     if (!pending) return;
     const next = new URLSearchParams(query);
-    if (pending.kind === 'teacher') next.set('redirect', INVITE_RETURN_PATH);
-    else next.set('token', pending.token);
+    // 돌아온 초대장에서 참여하기를 직접 누른다. "돌아오면 참여"는 지운다.
+    savePendingInvite({ kind: pending.kind, token: pending.token });
+    next.set(
+      'redirect',
+      pending.kind === 'teacher' ? INVITE_RETURN_PATH : CLASS_INVITE_RETURN_PATH
+    );
     window.history.replaceState(null, '', `${PUBLIC.CORE.LOGIN}?${next}`);
   }, [resumable, query]);
 };

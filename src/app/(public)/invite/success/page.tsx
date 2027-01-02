@@ -1,29 +1,8 @@
-'use client';
+import { redirect } from 'next/navigation';
 
-import { useEffect } from 'react';
+import { PRIVATE } from '@/shared/constants';
 
-import { useRouter, useSearchParams } from 'next/navigation';
-
-import { InviteSuccessContent } from '@/features/invite/components/invite-success-content';
-
+/** 옛 수락 성공 주소. 지금은 수업 화면에서 연결을 알리므로 내 수업으로 돌린다. */
 export default function SuccessPage() {
-  const router = useRouter();
-  const searchParams = useSearchParams();
-  const studyRoomId = searchParams.get('studyRoomId');
-
-  useEffect(() => {
-    if (!studyRoomId || Number.isNaN(Number(studyRoomId))) {
-      router.replace('/');
-    }
-  }, [studyRoomId, router]);
-
-  if (!studyRoomId || Number.isNaN(Number(studyRoomId))) {
-    return null;
-  }
-
-  return (
-    <main className="bg-gray-white mx-auto flex h-[calc(100vh-var(--spacing-header-height))] w-full items-center justify-center">
-      <InviteSuccessContent studyRoomId={Number(studyRoomId)} />
-    </main>
-  );
+  redirect(`${PRIVATE.MYPAGE}?tab=profile`);
 }

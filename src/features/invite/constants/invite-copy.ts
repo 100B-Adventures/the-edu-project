@@ -26,6 +26,16 @@ export const INVITE_COPY = {
     description: '인터넷 연결을 확인해 주세요.',
     image: '/invite/img_connection_error.png',
   },
+  session: {
+    title: '로그인 상태를 확인하지 못했어요',
+    description: '인터넷 연결을 확인해 주세요.',
+    image: '/invite/img_connection_error.png',
+  },
+  lost: {
+    title: '받았던 초대 링크를 다시 열어 주세요',
+    description: '',
+    image: '/invite/img_invite_fail.png',
+  },
   in: {
     title: '이미 참여 중인 수업이에요',
     description: '',

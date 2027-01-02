@@ -32,7 +32,7 @@ beforeEach(() => {
 describe('카카오를 눌렀다가 이메일 칸으로 온 회원', () => {
   it.each([
     ['teacher' as const, 'redirect', '/invite-return'],
-    ['study-room' as const, 'token', 'tk-1'],
+    ['study-room' as const, 'redirect', '/invite-return?kind=class'],
   ])('%s 초대를 로그인 뒤 돌아갈 곳으로 싣는다', async (kind, key, value) => {
     savePendingInvite({ kind, token: 'tk-1' });
     query = emailError;
