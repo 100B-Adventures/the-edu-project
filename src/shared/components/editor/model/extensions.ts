@@ -124,7 +124,7 @@ export const createNotionExtensions = (options?: {
     }),
     Typography,
     Dropcursor.configure({
-      color: '#FF6B35',
+      color: 'var(--odok-key)',
       width: 2,
     }),
     Gapcursor,

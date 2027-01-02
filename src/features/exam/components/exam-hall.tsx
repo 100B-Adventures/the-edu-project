@@ -118,7 +118,7 @@ export const ExamHall = () => {
                 {exam.title}
                 <small className="text-gray-9 text-ui-choice mt-1 block font-normal">
                   {exam.questionCount}문항 ·{' '}
-                  {exam.hasCutoff ? '전국 통계 있음' : 'AI 예측'}
+                  {exam.hasCutoff ? '전국 통계 있음' : '예상 등급'}
                 </small>
                 {failedExamId === exam.examId && (
                   <small

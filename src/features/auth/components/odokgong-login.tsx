@@ -32,7 +32,7 @@ export const OdokgongLogin = () => {
 
   return (
     <div
-      className="mx-auto flex w-full max-w-sm flex-col items-center py-16"
+      className="shell:pt-6 mx-auto flex w-full max-w-sm flex-col items-center pt-2 pb-16"
       data-testid="odokgong-login"
     >
       <h1 className="font-headline2-heading text-text-main text-center text-balance">
@@ -46,7 +46,7 @@ export const OdokgongLogin = () => {
         width={200}
         height={222}
         priority
-        className="my-4"
+        className="my-4 h-auto w-45"
       />
       <div className="w-full">
         <SocialLoginButton variant="text" />
@@ -59,7 +59,7 @@ export const OdokgongLogin = () => {
         aria-controls={EMAIL_PANEL_ID}
         disabled={!hydrated}
         onClick={() => setEmailOpen((open) => !open)}
-        className="text-gray-9 font-label-normal min-h-touch-min mt-6 inline-flex items-center underline"
+        className="text-odok-auth-hint min-h-touch-min mt-2 inline-flex items-center text-sm font-semibold underline underline-offset-3"
       >
         기존 이메일 회원 로그인
       </UnstyledButton>

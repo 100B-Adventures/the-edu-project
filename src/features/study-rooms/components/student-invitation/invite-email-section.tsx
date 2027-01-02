@@ -7,9 +7,9 @@ import Link from 'next/link';
 import { useUpdateTeacherOnboarding } from '@/features/dashboard/hooks/use-update-onboarding';
 import { useCreateJoinRequest } from '@/features/study-rooms/hooks/use-join-requests';
 import { Button } from '@/shared/components/ui/button';
+import { ErrorText } from '@/shared/components/ui/error-text';
 import { Input } from '@/shared/components/ui/input';
 import { PRIVATE } from '@/shared/constants';
-import { CircleAlert } from 'lucide-react';
 
 import {
   EMAIL_PATTERN,
@@ -99,19 +99,7 @@ export const InviteEmailSection = ({
           요청 보내기
         </Button>
       </form>
-      {error && (
-        <p
-          id="invite-email-error"
-          role="alert"
-          className="text-gray-11 text-invite-error flex items-start gap-1.5 font-bold"
-        >
-          <CircleAlert
-            aria-hidden
-            className="fill-system-warning-text mt-px size-4.5 shrink-0 text-white"
-          />
-          {error.message}
-        </p>
-      )}
+      {error && <ErrorText id="invite-email-error">{error.message}</ErrorText>}
       {error?.kind === 'endedStudent' && (
         // 앱에서 '수업 재개하기'가 있는 곳은 수업의 구성원 화면이다.
         <Link

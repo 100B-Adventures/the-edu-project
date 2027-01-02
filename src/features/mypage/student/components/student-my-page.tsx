@@ -383,6 +383,7 @@ const PublicSettings = () => {
           />
         ) : (
           <SettingRow
+            look="ink"
             label="내 프로필 공개"
             description="친구가 내 프로필을 볼 수 있어요."
             checked={basicInfo.data.isProfilePublic}

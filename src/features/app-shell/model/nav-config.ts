@@ -30,6 +30,8 @@ export type NavItem = {
   match: RegExp;
   /** 하단 탭에서만 쓰는 짧은 이름(없으면 label). */
   tabLabel?: string;
+  /** 갈 곳을 아직 불러오는 중인 칸. 자리만 잡고 누르지 않는다(하단 탭). */
+  pending?: boolean;
   /** 'more' 이면 사이드바에서 '더 보기' 소제목 아래에 모인다(시안 _shell.js NAV 의 '더 보기' 줄). */
   group?: 'more';
 };
@@ -46,6 +48,8 @@ type NavContext = {
   track?: StudentTrack;
   /** 학생 대표 방, 선생님 첫 방. 없으면 방 항목을 그리지 않는다(N-1 규칙). */
   roomId?: number | null;
+  /** 선생님 수업 목록을 아직 불러오는 중. 하단 탭은 방 칸 자리를 미리 잡는다. */
+  roomPending?: boolean;
   /** 조각 1 스위치. 끄면 N회독이 틀에서 빠진다. */
   sliceOneEnabled: boolean;
   capabilities?: Record<ShellCapability, boolean>;
@@ -134,6 +138,7 @@ export const buildShellNav = ({
   role,
   track = 'FREE',
   roomId,
+  roomPending = false,
   sliceOneEnabled,
   capabilities = SHELL_CAPABILITIES,
 }: NavContext): ShellNav => {
@@ -207,7 +212,19 @@ export const buildShellNav = ({
     // 시안 3.1.9 _shell.js NAV.teacher.tabs 5칸(D-155, R12 F05): 홈(1:1 신청)·학생·교무실·수업노트·프로필.
     // 베스트·마이는 사이드바(footer 포함)에서만 간다. 7칸이면 390 폭에서 글자가 붙는다.
     const homeTab: NavItem = { ...requests, tabLabel: '홈' };
-    const tabs = [homeTab, students, office, lesson, profile].filter(
+    // 불러오는 동안에도 칸 수가 같게 방 칸 두 자리를 잡는다. 수업이 없으면 불러온 뒤 빠진다.
+    const waiting = (key: string, label: string, icon: NavIconName) => ({
+      ...item(key, label, PRIVATE.DASHBOARD.TEACHER, icon, /(?!)/),
+      pending: true,
+    });
+    const officeTab =
+      office ?? (roomPending ? waiting('room', '교무실', 'room') : null);
+    const lessonTab =
+      lesson ??
+      (roomPending && sliceOneEnabled
+        ? waiting('lesson', '수업노트', 'lesson')
+        : null);
+    const tabs = [homeTab, students, officeTab, lessonTab, profile].filter(
       (value): value is NavItem => value !== null
     );
     // D-154: 커뮤니티는 대시보드 사이드바에서 뺐다. 공개 GNB 로 간다.

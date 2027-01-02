@@ -65,7 +65,7 @@ describe('MVP-G 선생님 초대 상호작용 계약', () => {
     expect(await screen.findByTestId('teacher-invite-url')).toHaveTextContent(
       'https://d-edu.example/invite/token-82'
     );
-    fireEvent.click(screen.getByRole('button', { name: '링크 폐기' }));
+    fireEvent.click(screen.getByRole('button', { name: '링크 취소하기' }));
     await waitFor(() => expect(mocks.revoke).toHaveBeenCalledOnce());
     expect(
       await screen.findByRole('button', { name: '초대 링크 만들기' })

@@ -119,7 +119,7 @@ type DialogTitleProps = React.ComponentPropsWithRef<
 const DialogTitle = ({ className, children, ...props }: DialogTitleProps) => {
   return (
     <DialogPrimitives.Title
-      className={cn('font-headline1-heading', className)}
+      className={cn('font-headline1-heading text-balance', className)}
       {...props}
     >
       {children}
@@ -138,7 +138,7 @@ const DialogDescription = ({
 }: DialogDescriptionProps) => {
   return (
     <DialogPrimitives.Description
-      className={cn('', className)}
+      className={cn('text-pretty', className)}
       {...props}
     >
       {children}

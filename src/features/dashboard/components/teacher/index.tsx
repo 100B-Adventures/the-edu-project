@@ -92,7 +92,7 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
   // 문구의 "위 N 수업"은 바로 아래 보이는 카드 분모다. todoCount가 0인
   // 정상 수업도 카드로 보이므로 손볼 것 유무로 세면 카드 1개를 0개라 말한다.
   const visibleRoomCount = activeRooms.length;
-  const [openMenuRoomId, setOpenMenuRoomId] = useState<number | null>(null);
+  const [openMenuCard, setOpenMenuCard] = useState<number | null>(null);
   const [showClosedRooms, setShowClosedRooms] = useState(false);
   // 승인 디자인 v22 `roomCard` 3324 `스터디룸 이름 수정`
   const [renamingRoomId, setRenamingRoomId] = useState<number | null>(null);
@@ -105,7 +105,7 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
   ) => {
     statusMutation.mutate(
       { studyRoomId, status },
-      { onSuccess: () => setOpenMenuRoomId(null) }
+      { onSuccess: () => setOpenMenuCard(null) }
     );
   };
 
@@ -599,11 +599,11 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
                         size="none"
                         type="button"
                         aria-label={`${room.studentName ?? room.name} 스터디룸 더 보기`}
-                        aria-expanded={openMenuRoomId === room.id}
+                        aria-expanded={openMenuCard === index}
                         data-room-menu
                         onClick={() =>
-                          setOpenMenuRoomId((current) =>
-                            current === room.id ? null : room.id
+                          setOpenMenuCard((current) =>
+                            current === index ? null : index
                           )
                         }
                         className="border-gray-3 text-gray-9 hover:bg-gray-1 min-h-touch-min min-w-touch-min rounded-button cursor-pointer border text-sm font-bold"
@@ -611,7 +611,7 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
                         ···
                       </UnstyledButton>
                     </div>
-                    {openMenuRoomId === room.id && (
+                    {openMenuCard === index && (
                       <div className="border-gray-3 shadow-popover top-control-lg right-card-pad rounded-row absolute z-10 w-47 border bg-white p-1">
                         {/* 승인 디자인 v22 `roomCard` 3323~3325: 메뉴 4개 */}
                         <UnstyledButton
@@ -620,7 +620,7 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
                           type="button"
                           onClick={() => {
                             setRenamingRoomId(room.id);
-                            setOpenMenuRoomId(null);
+                            setOpenMenuCard(null);
                           }}
                           className="hover:bg-gray-1 min-h-touch-min rounded-button block w-full px-3 text-left text-xs font-bold"
                         >
@@ -633,7 +633,7 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
                             type="button"
                             onClick={(event) => {
                               focusCardMenu(event.currentTarget);
-                              setOpenMenuRoomId(null);
+                              setOpenMenuCard(null);
                               openInvite(room.id);
                             }}
                             className="hover:bg-gray-1 min-h-touch-min rounded-button block w-full px-3 text-left text-xs font-bold"
@@ -643,7 +643,7 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
                         ) : (
                           <Link
                             href={PRIVATE.ROOM.MEMBERS(room.id)}
-                            onClick={() => setOpenMenuRoomId(null)}
+                            onClick={() => setOpenMenuCard(null)}
                             className="hover:bg-gray-1 min-h-touch-min rounded-button flex w-full items-center px-3 text-left text-xs font-bold"
                           >
                             학생 초대
@@ -651,7 +651,7 @@ const DashboardTeacher: FC<{ initialMemberName?: string }> = () => {
                         )}
                         <Link
                           href={PRIVATE.NOTE.CREATE(room.id)}
-                          onClick={() => setOpenMenuRoomId(null)}
+                          onClick={() => setOpenMenuCard(null)}
                           className="hover:bg-gray-1 min-h-touch-min rounded-button flex w-full items-center px-3 text-left text-xs font-bold"
                         >
                           기록 일지 쓰기

@@ -134,9 +134,22 @@ describe('서재 화면의 뒤로', () => {
     }
   );
 
-  test('학생 화면에는 이 화살표를 더하지 않는다', async () => {
-    state.role = 'ROLE_STUDENT';
-    render(await screens[2]![1]());
-    expect(screen.queryByRole('link', { name: '뒤로' })).toBeNull();
+  test.each(['ROLE_STUDENT', 'ROLE_TEACHER'])(
+    '%s 화면에는 이 화살표를 더하지 않는다',
+    async (role) => {
+      state.role = role;
+      render(await screens[2]![1]());
+      expect(screen.queryByRole('link', { name: '뒤로' })).toBeNull();
+    }
+  );
+
+  test.each([
+    ['내 서재', 1, '/ebook'],
+    ['장 읽기', 2, '/library'],
+  ])('%s: 비회원은 위 막대에 하나 있다', async (_name, index, href) => {
+    render(await screens[index]![1]());
+    const back = screen.getByRole('link', { name: '뒤로' });
+    expect(back).toHaveAttribute('href', href);
+    expect(screen.getByTestId('level-guest-topbar')).toContainElement(back);
   });
 });

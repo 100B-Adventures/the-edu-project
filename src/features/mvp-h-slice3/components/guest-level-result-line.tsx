@@ -9,13 +9,14 @@ import { ChartColumn } from 'lucide-react';
 import type { LevelTestRow } from '../api/backend-extras';
 import { useClaimGuestLevelTest } from '../hooks/use-claim-guest-level-test';
 
+/** 점수와 요약은 한 줄씩 둔다. 가운데 점으로 이으면 좁은 폭에서 점만 줄 끝에 남는다. */
 const describe = (row: LevelTestRow) => {
   const score =
     row.totalCount && row.correctCount !== null
       ? `${row.totalCount}문제 중 ${row.correctCount}문제 맞음`
       : null;
-  const text = [score, row.summary].filter(Boolean).join(' · ');
-  return text || (row.ready ? null : '선생님 확인 중');
+  const lines = [score, row.summary].filter(Boolean) as string[];
+  return lines.length > 0 || row.ready ? lines : ['선생님 확인 중'];
 };
 
 const GuestLevelResult = ({ memberId }: { memberId: number }) => {
@@ -34,7 +35,14 @@ const GuestLevelResult = ({ memberId }: { memberId: number }) => {
       />
       <p className="font-body2-normal text-text-main min-w-0 flex-1">
         <b className="font-body2-heading">레벨 테스트 결과를 가져왔어요</b>
-        {detail && <span className="block">{detail}</span>}
+        {detail.map((line) => (
+          <span
+            key={line}
+            className="block"
+          >
+            {line}
+          </span>
+        ))}
       </p>
       <Button
         asChild

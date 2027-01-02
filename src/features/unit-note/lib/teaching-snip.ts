@@ -27,7 +27,7 @@ export const teachingSnipFile = async (
   if (!context) throw new Error('판서 조각을 만들 수 없어요.');
   context.fillStyle = '#fffdf9';
   context.fillRect(0, 0, canvas.width, canvas.height);
-  context.strokeStyle = '#f26a2e';
+  context.strokeStyle = '#ff5500';
   context.lineWidth = 12;
   context.strokeRect(20, 20, canvas.width - 40, canvas.height - 40);
   context.fillStyle = '#1f2328';

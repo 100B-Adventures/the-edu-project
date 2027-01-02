@@ -1,8 +1,8 @@
-import { useHydrated } from '@/shared/hooks/use-hydrated';
 import { useMemo } from 'react';
 
 import type { StudentTrack } from '@/entities/shell';
 import { useTeacherDashboardStudyRoomListQuery } from '@/features/dashboard/hooks/use-teacher-dashboard-query';
+import { useHydrated } from '@/shared/hooks/use-hydrated';
 import { isMvpHSliceEnabled } from '@/shared/lib/mvp-h-slice';
 
 import { buildShellNav } from '../model/nav-config';
@@ -35,14 +35,21 @@ export const useShellNav = (role: ShellRole) => {
     : hydrated
       ? (teacherRooms.data?.[0]?.id ?? null)
       : null;
+  const roomPending = !isStudent && (!hydrated || teacherRooms.isPending);
   const track = trackQuery.data?.track;
   const sliceOneEnabled = isMvpHSliceEnabled();
 
   return useMemo(
     () => ({
-      ...buildShellNav({ role, track, roomId, sliceOneEnabled }),
+      ...buildShellNav({
+        role,
+        track,
+        roomId,
+        roomPending,
+        sliceOneEnabled,
+      }),
       subtitle: shellSubtitle(role, track),
     }),
-    [role, track, roomId, sliceOneEnabled]
+    [role, track, roomId, roomPending, sliceOneEnabled]
   );
 };

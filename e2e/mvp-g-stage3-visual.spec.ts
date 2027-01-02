@@ -174,7 +174,7 @@ test.describe('MVP-G 3단계 1024×768 첫 화면', () => {
     });
   });
 
-  test('선생님 내 수업 0개는 첫 스터디룸과 초대 코드 행동을 보인다', async ({
+  test('선생님 내 수업 0개는 첫 스터디룸 만들기를 보이고 초대 코드 링크는 없다', async ({
     page,
   }) => {
     await baseApi(page, TEACHER);

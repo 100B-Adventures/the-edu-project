@@ -401,6 +401,30 @@ describe('MVP-G 죽은 버튼 회귀', () => {
     );
   });
 
+  it('같은 수업이 카드 두 개여도 누른 카드의 더 보기 메뉴만 열린다', async () => {
+    const user = userEvent.setup();
+    const room = mocks.teacherRooms().data[0];
+    mocks.teacherRooms.mockReturnValue({
+      data: [
+        { ...room, studentId: 1 },
+        { ...room, studentId: 2 },
+      ],
+      isPending: false,
+    });
+    render(<DashboardTeacher initialMemberName="한지원" />);
+    const [first, second] = screen.getAllByRole('button', {
+      name: '김서준 스터디룸 더 보기',
+    });
+
+    await user.click(first!);
+
+    expect(
+      screen.getAllByRole('button', { name: '이 수업 종료하기' })
+    ).toHaveLength(1);
+    expect(first).toHaveAttribute('aria-expanded', 'true');
+    expect(second).toHaveAttribute('aria-expanded', 'false');
+  });
+
   it('N2 셸의 더 보기 메뉴에서 연 초대 창을 닫으면 포커스가 메뉴 단추로 돌아간다(키보드)', async () => {
     mocks.shell = true;
     const user = userEvent.setup();

@@ -257,7 +257,10 @@ describe('TeacherMyPage 시안 t.tmy', () => {
     expect(row.getByText('수업을 불러오지 못했어요')).toBeVisible();
     fireEvent.click(row.getByRole('button', { name: '다시 불러오기' }));
     expect(roomMocks.refetch).toHaveBeenCalled();
-    expect(screen.queryByText(/아직 수업이 없/)).toBeNull();
+    // 못 읽은 것을 불러오는 중이거나 0개인 것처럼 말하지 않는다.
+    expect(screen.getByTestId('teacher-room-count')).not.toHaveTextContent(
+      /\d+개|불러오는 중/
+    );
     roomMocks.failed = false;
   });
 

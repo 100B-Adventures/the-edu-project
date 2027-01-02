@@ -104,7 +104,7 @@ export const ExamHallCard = ({ className }: Props) => {
             <span className="bg-gray-2 text-orange-11 text-ui-choice rounded-full px-2.5 py-1 font-extrabold">
               {analysis.data.gradeBasis === 'MEASURED'
                 ? '기준표 반영'
-                : 'AI 예측'}
+                : '예상 등급'}
             </span>
             {analysis.data.gradeBasis === 'PREDICTED' && (
               <span className="border-gray-4 text-gray-10 text-ui-choice rounded-full border px-2.5 py-1 font-bold">
@@ -128,17 +128,13 @@ export const ExamHallCard = ({ className }: Props) => {
               className="border-gray-2 bg-gray-1 text-gray-10 text-ui-choice p-card-pad rounded-row mt-3 border leading-6"
               data-testid="expected-grade-basis"
             >
+              {analysis.data.gradeBasis === 'MEASURED' && (
+                <p className="mb-2">
+                  지금 이 등급은 <b>채점이 끝난 시험 결과</b>를 근거로
+                  나왔습니다.
+                </p>
+              )}
               <p>
-                {analysis.data.gradeBasis === 'MEASURED' ? (
-                  <>
-                    지금 이 등급은 <b>채점이 끝난 시험 결과</b>를 근거로
-                    나왔습니다.
-                  </>
-                ) : (
-                  <b>풀이 기록으로 예측한 등급이에요.</b>
-                )}
-              </p>
-              <p className="mt-2">
                 등급은 <b>범위</b>로만 씁니다. 문항 수가 단일 등급을 보증할 만큼
                 많지 않기 때문입니다. 근거가 없으면 숫자를 쓰지 않고 다음에 할
                 일을 대신 보여줍니다.
@@ -148,7 +144,6 @@ export const ExamHallCard = ({ className }: Props) => {
                   <li key={`basis-${item.source}`}>{item.label}</li>
                 ))}
               </ul>
-              <p className="mt-2">{analysis.data.dataNotice}</p>
             </div>
           )}
           <div className="mt-3 flex flex-wrap items-baseline gap-2">

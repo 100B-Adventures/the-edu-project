@@ -72,7 +72,7 @@ export const StudentTeacherInviteCard = ({
     return (
       <Card data-testid="student-teacher-invite-loading">
         <p className="text-gray-8 text-xs">
-          선생님 연결 상태를 확인하는 중입니다.
+          선생님 연결 상태를 확인하는 중이에요.
         </p>
       </Card>
     );
@@ -102,8 +102,8 @@ export const StudentTeacherInviteCard = ({
     <Card data-testid="student-teacher-invite-card">
       <h2 className="text-gray-12 text-base font-extrabold">선생님 연결</h2>
       <p className="text-gray-9 mt-2 text-xs leading-6">
-        선생님이 연결되면 틀린 문제에 코멘트가 붙고 오늘 할 일을 함께 관리할 수
-        있어요. 링크는 14일 동안 한 번만 사용할 수 있습니다.
+        배우고 있는 선생님에게 링크를 보내면 오독공에서 같이 공부할 수 있어요.
+        링크는 14일 동안 선생님 한 명만 쓸 수 있어요.
       </p>
       {invite ? (
         <div className="border-orange-4 bg-gray-2 mt-3 rounded-lg border p-3">
@@ -127,7 +127,7 @@ export const StudentTeacherInviteCard = ({
               disabled={revoke.isPending}
               onClick={() => revoke.mutate()}
             >
-              링크 폐기
+              링크 취소하기
             </Button>
           </div>
         </div>
@@ -147,7 +147,7 @@ export const StudentTeacherInviteCard = ({
           className="text-system-warning-text mt-2 text-xs"
           role="alert"
         >
-          초대 링크를 만들지 못했습니다. 잠시 뒤 다시 시도해주세요.
+          초대 링크를 만들지 못했어요. 잠시 뒤 다시 눌러 주세요.
         </p>
       )}
       {compact && !invite && (
