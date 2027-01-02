@@ -53,8 +53,9 @@ export const AppTabBar = ({
           return (
             <span
               key={item.key}
+              role="link"
               aria-disabled="true"
-              className={className}
+              className={cn(className, 'opacity-40')}
             >
               {content}
             </span>

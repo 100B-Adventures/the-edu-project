@@ -58,6 +58,7 @@ export const discardLevelDevice = () => {
   window.localStorage.removeItem(LEVEL_RESUME_KEY);
   clearLevelPhoto();
   forgetGuestResult();
+  clearFreshStart();
 };
 
 /** 주인 있는 것만 버린다(로그아웃). 아직 이어받지 않은 비회원 테스트는 남긴다. */

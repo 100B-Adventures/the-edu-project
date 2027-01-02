@@ -20,7 +20,7 @@ export const StudentPointBalance = () => {
 
   if (wallet.isError || !wallet.data) {
     return (
-      <div className="border-system-warning bg-system-warning-alt rounded-row p-card-pad border">
+      <div className="border-system-warning bg-system-warning-alt rounded-row p-card-pad my-2 border">
         <p className="text-system-warning-text text-sm font-bold">
           포인트 잔액을 불러오지 못했어요.
         </p>

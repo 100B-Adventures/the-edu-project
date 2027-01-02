@@ -108,7 +108,7 @@ export const PROGRAM_BOARD = {
   eyebrow: '58일 프로그램',
   title: '학원·인강에서 배운 걸\n58일 동안 내 손으로 다시 씁니다',
   cta: '58일 프로그램 보기',
-  levelCta: '58일 레벨 테스트 받기',
+  levelCta: '무료 레벨 테스트 받기',
 } as const;
 
 /** 선생님 영상 칸(시안 home.html `.vids`). FDD §5.2: 정적 콘텐츠이고 눌러 가는 곳은 커뮤니티다. */

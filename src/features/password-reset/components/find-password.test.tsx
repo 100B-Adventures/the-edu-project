@@ -369,6 +369,51 @@ describe('비밀번호 찾기 화면', () => {
   });
 });
 
+describe('뒤로 갔다 돌아온 화면', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it('보내는 중인 요청이 남아 있으면 번호 화면의 바꾸기 단추가 도는 것으로 보인다', async () => {
+    await openCodeStep();
+    goTo('email');
+    const release = held(SEND);
+    askCode('other@example.com');
+    goTo('code');
+
+    const change = screen.getByRole('button', { name: /비밀번호 바꾸기/ });
+    expect(change).toBeDisabled();
+    expect(change).toHaveAttribute('aria-busy', 'true');
+    release();
+    await waitFor(() => expect(change).toBeEnabled());
+  });
+
+  it('같은 이메일로 다시 보내면 다시 보냈다고 알린다', async () => {
+    await openCodeStep();
+    expect(toast).not.toHaveBeenCalled();
+    goTo('email');
+    press('번호 받기');
+    await screen.findByRole('heading', {
+      name: '메일로 받은 번호를 넣어 주세요',
+    });
+
+    expect(sent).toHaveLength(2);
+    expect(toast).toHaveBeenCalledWith('번호를 다시 보냈어요', {
+      plain: true,
+    });
+  });
+
+  it('실패 글은 그 화면으로 돌아오면 다시 보이고 다른 화면에는 안 보인다', async () => {
+    post(CONFIRM, () => fail(500, 'INTERNAL'));
+    await openCodeStep();
+    submit();
+    const text = (await screen.findByRole('alert')).textContent!;
+
+    goTo('email');
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    goTo('code');
+    expect(screen.getByRole('alert')).toHaveTextContent(text);
+  });
+});
+
 /** 응답을 잡아 두었다가 `release` 를 부를 때 내보낸다. */
 const held = (url: string, respond: () => Response = () => ok()) => {
   let release = () => {};
@@ -483,6 +528,27 @@ describe('늦은 응답과 단계 이동', () => {
       'data-clarity-mask',
       'true'
     );
+  });
+
+  it('늦게 온 꺼짐 답은 입력 화면을 연 뒤에도 준비 중으로 바꾼다', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => (release = resolve));
+    server.use(
+      http.get(AVAILABILITY, async () => {
+        await gate;
+        return ok({ enabled: false });
+      })
+    );
+    render(<FindPassword />);
+    await act(() => vi.advanceTimersByTimeAsync(AVAILABILITY_WAIT_MS));
+    expect(screen.getByLabelText('이메일')).toBeVisible();
+
+    release();
+    expect(
+      await screen.findByText(/비밀번호 찾기는 아직 준비 중이에요/)
+    ).toBeVisible();
+    expect(screen.queryByLabelText('이메일')).not.toBeInTheDocument();
   });
 
   it('남은 초는 잠금 시각이 바뀐 첫 그림에서도 크게 나오지 않는다', () => {

@@ -290,6 +290,11 @@ body {
   margin: 0;
 }
 
+/* 시안이 흰 바탕인 화면. 앱 기본 바탕(gray-1) 위에 화면이 스스로 표시한다. */
+body:has([data-white-page]) {
+  background-color: var(--color-system-background);
+}
+
 /* 화면 글은 낱말 중간에서 꺾지 않는다. 띄어쓰기 없는 긴 영문·주소만 끊는다. 명시도가 0 이라 부품 규칙이 이긴다. */
 :where(body) {
   word-break: keep-all;
