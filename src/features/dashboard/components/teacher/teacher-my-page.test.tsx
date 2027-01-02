@@ -155,8 +155,13 @@ describe('TeacherMyPage 시안 t.tmy', () => {
     expect(switches).toHaveLength(3);
     // 시안 t.tmy 순서: 선생님 핀 → 오늘 할 일 → 커뮤니티 댓글
     expect(switches[0]).not.toBeChecked();
-    expect(switches[1]).toBeChecked();
+    // 오늘 할 일은 보내는 일이 아직 없어 저장값과 관계없이 잠긴다(D-197).
+    expect(switches[1]).not.toBeChecked();
+    expect(switches[1]).toBeDisabled();
+    expect(switches[1]).toHaveAccessibleDescription('준비 중이에요');
     expect(switches[2]).toBeChecked();
+    fireEvent.click(switches[1]!);
+    expect(notifyMocks.mutate).not.toHaveBeenCalled();
     fireEvent.click(switches[0]!);
     expect(notifyMocks.mutate).toHaveBeenCalledWith({
       category: 'PIN_ADDED',
@@ -171,9 +176,9 @@ describe('TeacherMyPage 시안 t.tmy', () => {
       screen.getByTestId('teacher-notify-card')
     ).getAllByRole('switch');
     switches.forEach((item) => expect(item).not.toBeChecked());
-    fireEvent.click(switches[1]!);
+    fireEvent.click(switches[2]!);
     expect(notifyMocks.mutate).toHaveBeenCalledWith({
-      category: 'TODAY_TASK',
+      category: 'COMMUNITY_COMMENT',
       enabled: true,
     });
     notifyMocks.allOn = true;

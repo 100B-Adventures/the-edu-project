@@ -5,6 +5,7 @@ import {
   type Ref,
   useContext,
   useEffect,
+  useId,
   useMemo,
   useRef,
 } from 'react';
@@ -235,25 +236,35 @@ const NotifyToggleRow = ({
   category,
   settings,
   update,
+  preparing = false,
 }: {
   label: string;
   detail: string;
   category: 'TODAY_TASK' | 'PIN_ADDED' | 'COMMUNITY_COMMENT';
   settings: ReturnType<typeof useNotificationSettings>;
   update: ReturnType<typeof useUpdateNotificationSetting>;
+  /** 보내는 일이 아직 없는 알림(D-197). 저장된 값은 두고 꺼진 모습으로 잠근다. */
+  preparing?: boolean;
 }) => {
+  const detailId = useId();
   return (
     <li className={ROW}>
       <span className="grid min-w-0 flex-1 gap-0.5">
         <b className="text-sm">{label}</b>
-        <small className="font-caption-normal text-gray-8">{detail}</small>
+        <small
+          id={detailId}
+          className="font-caption-normal text-gray-8"
+        >
+          {detail}
+        </small>
       </span>
       <Toggle
         aria-label={label}
+        aria-describedby={detailId}
         look="ink"
-        checked={isNotificationOn(settings.data, category)}
+        checked={!preparing && isNotificationOn(settings.data, category)}
         // 전체가 꺼진 상태의 두 요청이 겹치면 뒤 요청이 앞에서 켠 것을 끄므로 저장 중엔 모두 잠근다.
-        disabled={settings.isLoading || update.isPending}
+        disabled={preparing || settings.isLoading || update.isPending}
         onCheckedChange={(checked) =>
           update.mutate({ category, enabled: checked })
         }
@@ -284,8 +295,9 @@ const NotifyCard = () => {
       <NotifyToggleRow
         {...shared}
         label="오늘 할 일"
-        detail="매일 저녁 8시"
+        detail="준비 중이에요"
         category="TODAY_TASK"
+        preparing
       />
       <NotifyToggleRow
         {...shared}

@@ -1,4 +1,5 @@
 import InvitePage from '@/app/(public)/invite/page';
+import { shellKeys } from '@/entities/shell';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -150,6 +151,17 @@ describe('초대장의 상태', () => {
     await press('참여하기');
     expect(mocks.accept).toHaveBeenCalledWith('t/1', { ownNotice: true });
     expect(mocks.replace).toHaveBeenCalledWith('/study-rooms/7/lesson');
+  });
+
+  it('INV-V-TRACK 참여하면 메뉴가 보는 학생 구분을 다시 읽는다', async () => {
+    const invalidate = vi.spyOn(QueryClient.prototype, 'invalidateQueries');
+    open();
+    await screen.findByRole('button', { name: '참여하기' });
+    await press('참여하기');
+
+    await vi.waitFor(() => expect(mocks.replace).toHaveBeenCalled());
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: shellKeys.track() });
+    invalidate.mockRestore();
   });
 
   it('INV-V-BUSY 참여하는 중에는 두 번 눌러도 요청은 한 번이다', async () => {

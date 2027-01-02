@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { useRouter } from 'next/navigation';
 
+import { shellKeys } from '@/entities/shell';
 import { studyRoomsQueryKey } from '@/entities/study-room/infrastructure/room.keys';
 import { lessonPathOf } from '@/features/invite/lib/lesson-path';
 import { savePendingInvite } from '@/features/invite/lib/pending-invite';
@@ -84,6 +85,8 @@ export const useJoinInvitation = (
         teacherName: toPublicTeacherName(data.studyRoomResponse.teacherName),
       });
       void queryClient.invalidateQueries({ queryKey: studyRoomsQueryKey.all });
+      // 수업이 생기면 학생 구분(혼자, 수업)이 바뀐다. 메뉴가 옛 값을 5분 들고 있지 않게 한다.
+      void queryClient.invalidateQueries({ queryKey: shellKeys.track() });
       router.replace(lessonPathOf(data.studyRoomResponse.id));
     } catch (error) {
       if (isSessionLost(error)) {
