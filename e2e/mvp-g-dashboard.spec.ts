@@ -490,7 +490,7 @@ test.describe('MVP-G 학생 대시보드 코어', () => {
     await expect(page.getByTestId('exam-analysis-card')).toContainText(
       '2~3등급'
     );
-    await expect(page.getByText('AI 예측', { exact: true })).toBeVisible();
+    await expect(page.getByText('예상 등급', { exact: true })).toBeVisible();
     await expect(
       page.getByText('확정 등급 아님', { exact: true })
     ).toBeVisible();

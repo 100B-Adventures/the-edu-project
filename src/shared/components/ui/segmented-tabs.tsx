@@ -39,7 +39,7 @@ const tabClass = (
         // 시안 today.html .focus-tabs button: 높이 38px, 칸마다 1px 테두리, 켜진 칸은 검정 바탕. 누르는 영역은 44px.
         "rounded-row border-gray-3 relative h-9.5 min-h-0 flex-1 border after:absolute after:inset-x-0 after:-inset-y-0.75 after:content-['']",
         active
-          ? 'border-odok-key bg-odok-key text-odok-ink'
+          ? 'border-odok-cta bg-odok-cta text-white'
           : 'text-text-main hover:bg-gray-1 bg-white'
       )
     : variant === 'segment'
@@ -47,7 +47,7 @@ const tabClass = (
           BASE,
           // 시안 today.html:159 보이는 높이 38px, 누르는 영역은 위아래 3px 씩 넓혀 44px.
           "relative h-9.5 min-h-0 rounded-row px-5 after:absolute after:inset-x-0 after:-inset-y-0.75 after:content-['']",
-          active ? 'bg-odok-key text-odok-ink' : 'text-gray-9 hover:bg-gray-2'
+          active ? 'bg-odok-cta text-white' : 'text-gray-9 hover:bg-gray-2'
         )
       : variant === 'pill'
         ? cn(

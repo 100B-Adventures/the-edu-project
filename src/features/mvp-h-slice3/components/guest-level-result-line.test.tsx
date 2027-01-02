@@ -54,11 +54,10 @@ describe('C17 가입 전 레벨 테스트 결과', () => {
     guestTest();
     rows(9);
     renderWithQuery(<GuestLevelResultLine />);
-    expect(
-      await screen.findByText(
-        '12문제 중 8문제 맞음 · 지수함수부터 다시 보면 좋아요'
-      )
-    ).toBeVisible();
+    // 390 폭에서 "·"만 줄 끝에 남지 않게 점수와 요약은 한 줄씩 둔다.
+    expect(await screen.findByText('12문제 중 8문제 맞음')).toBeVisible();
+    expect(screen.getByText('지수함수부터 다시 보면 좋아요')).toBeVisible();
+    expect(screen.getByTestId('guest-level-result')).not.toHaveTextContent('·');
     expect(mocks.post).toHaveBeenCalledWith(
       '/common/level-tests/guest-token-1/claim',
       undefined,

@@ -48,7 +48,7 @@ describe('MVP-G 2단계 시험 분석', () => {
 
     const grade = screen.getByTestId('exam-grade-result');
     expect(grade).toHaveTextContent('2~4등급');
-    expect(screen.getByText('AI 예측', { exact: true })).toBeVisible();
+    expect(screen.getByText('예상 등급', { exact: true })).toBeVisible();
     expect(screen.getByText('확정 등급 아님', { exact: true })).toBeVisible();
     expect(screen.getByText('신뢰 낮음', { exact: true })).toBeVisible();
 

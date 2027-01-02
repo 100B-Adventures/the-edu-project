@@ -1,8 +1,8 @@
 import type { ComponentPropsWithRef, ReactNode } from 'react';
 
+import { ErrorText } from '@/shared/components/ui/error-text';
 import { Input } from '@/shared/components/ui/input';
 import { cn } from '@/shared/lib';
-import { CircleAlert } from 'lucide-react';
 
 /* 이 화면의 두 단계가 같이 쓰는 조각(시안 find-pw.html 의 .col 머리, .fld, .er, .lk). */
 
@@ -24,30 +24,7 @@ export const Heading = ({
   </div>
 );
 
-export const ErrorText = ({
-  id,
-  className,
-  children,
-}: {
-  id?: string;
-  className?: string;
-  children: ReactNode;
-}) => (
-  <p
-    id={id}
-    role="alert"
-    className={cn(
-      'font-field-error text-gray-11 flex items-start gap-1.5 break-keep',
-      className
-    )}
-  >
-    <CircleAlert
-      aria-hidden
-      className="fill-system-warning-text mt-px size-4.5 shrink-0 text-white"
-    />
-    <span>{children}</span>
-  </p>
-);
+export { ErrorText };
 
 type FieldProps = ComponentPropsWithRef<'input'> & {
   id: string;

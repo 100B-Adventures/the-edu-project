@@ -658,7 +658,7 @@ body:has([data-sticky-action-bar]) {
 }
 
 /* 비밀번호 찾기 화면의 글(시안 find-pw.html 의 .col h1, .lk, .eg-line, .er).
-   font-field-error 는 학생 초대 창의 오류 글(--text-invite-error 15px/1.45, 700)과 같은 값이다. */
+   font-field-error 는 입력 오류 글(shared/components/ui/error-text, 15px/1.45, 700)의 값이다. */
 @utility font-auth-title {
   font-size: 25px;
   font-weight: 850;

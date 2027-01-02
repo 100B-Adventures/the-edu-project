@@ -27,6 +27,8 @@ import { LoginFormValues, loginSchema } from '../schemas/login';
 
 const LoginFormtwStyles = {
   wrapper: 'space-y-10 pb-10 pt-4',
+  /** 오독공 카드 안(시안 login.html `.stack` 16px). 390 첫 화면에 로그인 단추까지 들어온다. */
+  embeddedWrapper: 'space-y-4 pt-2',
   link: 'text-key-color-primary min-h-touch-min shell:min-h-0 inline-flex w-fit items-center px-2 underline tablet:px-0',
 };
 
@@ -103,7 +105,7 @@ export default function LoginForm({
     <>
       {embedded ? null : (
         <>
-          <p className="mt-10 w-fit text-xl font-medium">소셜 로그인</p>
+          <p className="mt-10 w-fit text-xl font-medium">카카오 로그인</p>
           <SocialLoginButton />
 
           <div className="text-text-sub2 mt-10 flex items-center justify-between gap-1">
@@ -117,7 +119,11 @@ export default function LoginForm({
       <Form
         method="post"
         onSubmit={handleSubmit(onSubmit)}
-        className={LoginFormtwStyles.wrapper}
+        className={
+          embedded
+            ? LoginFormtwStyles.embeddedWrapper
+            : LoginFormtwStyles.wrapper
+        }
       >
         <Form.Item error={!!errors.email}>
           <Form.Label>이메일</Form.Label>

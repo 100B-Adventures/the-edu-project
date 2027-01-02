@@ -237,6 +237,13 @@
   }
 }
 
+/* 전역 위 막대가 보이는 화면(보호자의 공개 화면)에서는 사이드바가 그 아래에서 시작한다. 앱 틀은 막대를 숨기므로 뺀다. */
+body:has([data-global-header]):not(:has([data-private-app-shell]))
+  [data-dashboard-sidebar] {
+  top: var(--spacing-header-height);
+  height: calc(100dvh - var(--spacing-header-height));
+}
+
 body:has([data-admin-shell]) [data-dashboard-sidebar] {
   display: none;
 }
@@ -281,6 +288,12 @@ body:has([data-private-role='ROLE_STUDENT']) [data-root-content] {
 html,
 body {
   margin: 0;
+}
+
+/* 화면 글은 낱말 중간에서 꺾지 않는다. 띄어쓰기 없는 긴 영문·주소만 끊는다. 명시도가 0 이라 부품 규칙이 이긴다. */
+:where(body) {
+  word-break: keep-all;
+  overflow-wrap: break-word;
 }
 
 .ai-coach-markdown {
@@ -721,8 +734,6 @@ body {
   --text-invite-heading: 17px;
   --text-invite-heading--line-height: 1.5;
   --font-weight-invite-heading: 850;
-  --text-invite-error: 15px;
-  --text-invite-error--line-height: 1.45;
   --breakpoint-shell: 1024px;
   --breakpoint-desktop: 1200px;
   /* 커뮤니티 피드 격자: 시안 legacy-v3.16.0 sz() 700 초과 3열, 앱 본문 폭 1000 초과(사이드바 260 포함 1261) 4열 */

@@ -72,7 +72,7 @@ export const AiFeedbackForm = ({ attemptId }: AiFeedbackFormProps) => {
     <div className="border-line-line1 flex flex-col gap-5 rounded-xl border bg-white p-6">
       <div>
         <span className="bg-orange-7 rounded-md px-2 py-0.5 text-xs font-semibold text-white">
-          MVP 피드백
+          의견 남기기
         </span>
         <h3 className="font-body1-heading text-text-main mt-3">
           오독공 AI는 도움이 되었나요?

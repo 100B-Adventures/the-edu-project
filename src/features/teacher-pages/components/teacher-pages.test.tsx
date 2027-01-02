@@ -25,6 +25,13 @@ describe('선생님 신규 화면 (3.1.9 t-requests·t-profile)', () => {
         HttpResponse.json({
           data: { imageUrl: '', expiresAt: '2099-01-01T00:00:00Z' },
         })
+      ),
+      // 아래 두 조회가 실제 주소로 새면 연결 실패를 기다리는 동안 시험이 흔들린다.
+      http.get('*/teacher/lesson-requests/week-summary', () =>
+        HttpResponse.json({ data: null }, { status: 404 })
+      ),
+      http.get('*/public/teachers/17/report', () =>
+        HttpResponse.json({ data: null }, { status: 404 })
       )
     );
   });

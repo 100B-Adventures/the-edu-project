@@ -31,16 +31,12 @@ export const AppTabBar = ({
     >
       {items.map((item) => {
         const active = !suppressed && item.match.test(pathname);
-        return (
-          <Link
-            key={item.key}
-            href={item.href}
-            aria-current={active ? 'page' : undefined}
-            className={cn(
-              'text-odok-tab flex min-h-0 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 font-bold transition-colors duration-100 active:opacity-90',
-              active ? 'text-odok-cta [&_svg]:text-odok-key' : 'text-gray-8'
-            )}
-          >
+        const className = cn(
+          'text-odok-tab flex min-h-0 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 font-bold transition-colors duration-100',
+          active ? 'text-odok-cta [&_svg]:text-odok-key' : 'text-gray-8'
+        );
+        const content = (
+          <>
             <NavIcon
               name={item.icon}
               className="size-5"
@@ -51,6 +47,27 @@ export const AppTabBar = ({
             >
               {item.tabLabel ?? item.label}
             </span>
+          </>
+        );
+        if (item.pending) {
+          return (
+            <span
+              key={item.key}
+              aria-disabled="true"
+              className={className}
+            >
+              {content}
+            </span>
+          );
+        }
+        return (
+          <Link
+            key={item.key}
+            href={item.href}
+            aria-current={active ? 'page' : undefined}
+            className={cn(className, 'active:opacity-90')}
+          >
+            {content}
           </Link>
         );
       })}

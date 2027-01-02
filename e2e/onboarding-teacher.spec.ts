@@ -61,7 +61,7 @@ test.describe('선생님 v22 대시보드 계약', () => {
     await setupTeacherDashboard(page);
   });
 
-  test('수업 0개는 첫 스터디룸과 학생 초대 코드 행동을 보인다', async ({
+  test('수업 0개는 첫 스터디룸 만들기를 보이고 학생 초대 코드 링크는 없다', async ({
     page,
   }) => {
     await page.goto(PRIVATE.DASHBOARD.TEACHER);
