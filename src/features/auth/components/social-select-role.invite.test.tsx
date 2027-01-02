@@ -25,7 +25,7 @@ vi.mock('next/navigation', () => ({
 }));
 vi.mock('react-toastify', () => ({ toast: { info: mocks.info } }));
 vi.mock('@/providers/session/session-context', () => ({
-  useSession: () => ({ refresh: vi.fn() }),
+  useSession: () => ({ refresh: vi.fn(async () => ({ id: 11 })) }),
 }));
 vi.mock('@/shared/api', () => ({
   api: {
@@ -135,7 +135,7 @@ describe('수업 링크를 타고 온 가입(C12)', () => {
     ).toBeVisible();
     finish();
     await waitFor(() =>
-      expect(mocks.acceptRoom).toHaveBeenCalledWith('room-1')
+      expect(mocks.acceptRoom).toHaveBeenCalledWith('room-1', 11)
     );
   });
 

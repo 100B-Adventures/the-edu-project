@@ -50,6 +50,16 @@ export const readPendingInvite = (): PendingInvite | null => {
   }
 };
 
+/**
+ * 초대장이 다시 열렸으면 앞의 "돌아오면 참여"는 끝까지 가지 않은 것이다(카카오를 그만뒀다).
+ * 같은 탭을 다른 사람이 이어 쓸 수 있어, 초대만 남기고 참여 뜻은 버린다.
+ */
+export const dropJoinIntent = () => {
+  const pending = readPendingInvite();
+  if (!pending?.join) return;
+  savePendingInvite({ kind: pending.kind, token: pending.token });
+};
+
 export const clearPendingInvite = () => {
   try {
     window.sessionStorage.removeItem(KEY);

@@ -3,7 +3,10 @@ import { useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { studyRoomRepository } from '@/entities/study-room';
+import { lessonPathOf } from '@/features/invite/lib/lesson-path';
+import { rememberJustConnected } from '@/features/study-room-join/model/just-connected';
 import { PUBLIC } from '@/shared/constants';
+import { toPublicTeacherName } from '@/shared/constants/teacher-brand';
 import { isAxiosError } from 'axios';
 
 /**
@@ -33,10 +36,18 @@ export const requestAcceptInvitation = (
 export const useAcceptInvitation = () => {
   const router = useRouter();
   const acceptInvitation = useCallback(
-    async (token: string) => {
+    async (token: string, memberId?: number) => {
       try {
         const data = await requestAcceptInvitation(token);
-        router.replace(PUBLIC.CORE.INVITE.SUCCESS(data.studyRoomResponse.id));
+        const { id, teacherName } = data.studyRoomResponse;
+        if (memberId !== undefined) {
+          rememberJustConnected({
+            memberId,
+            studyRoomId: id,
+            teacherName: toPublicTeacherName(teacherName),
+          });
+        }
+        router.replace(lessonPathOf(id));
       } catch (error) {
         const code = isAxiosError(error)
           ? error.response?.data?.code
@@ -49,6 +60,9 @@ export const useAcceptInvitation = () => {
             break;
           case 'DUPLICATED_INVITEE':
             router.replace(PUBLIC.CORE.INVITE.ERROR('ALREADY_PARTICIPATED'));
+            break;
+          case 'STUDY_ROOM_CLOSED':
+            router.replace(PUBLIC.CORE.INVITE.ERROR('CLOSED'));
             break;
           case 'STUDY_ROOM_CAPACITY_EXCEEDED':
             router.replace(

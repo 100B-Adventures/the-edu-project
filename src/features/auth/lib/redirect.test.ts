@@ -182,7 +182,7 @@ describe('resolveSessionLoginDestination', () => {
         redirect: '/points',
         from: null,
       })
-    ).toBe('/dashboard?token=invite-token');
+    ).toBe('/invite?token=invite-token');
   });
 });
 

@@ -4,7 +4,7 @@ import {
   readPendingInvite,
   savePendingInvite,
 } from '@/features/invite/lib/pending-invite';
-import { render, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { InviteReturn } from './invite-return';
@@ -44,7 +44,7 @@ describe('초대로 돌아오는 길', () => {
     expect(readPendingInvite()).toBeNull();
   });
 
-  it('적어 둔 초대가 없거나 30분이 지났으면 대시보드로 간다', async () => {
+  it('적어 둔 초대가 없거나 30분이 지났으면 안내를 보이고 옮기지 않는다', async () => {
     window.sessionStorage.setItem(
       'odok:pending-invite',
       JSON.stringify({
@@ -55,9 +55,10 @@ describe('초대로 돌아오는 길', () => {
     );
     show();
 
-    await waitFor(() =>
-      expect(router.replace).toHaveBeenCalledWith('/dashboard')
-    );
-    expect(router.replace).toHaveBeenCalledTimes(1);
+    expect(
+      await screen.findByText('받았던 초대 링크를 다시 열어 주세요')
+    ).toBeInTheDocument();
+    expect(openPage).not.toHaveBeenCalled();
+    expect(router.replace).not.toHaveBeenCalled();
   });
 });

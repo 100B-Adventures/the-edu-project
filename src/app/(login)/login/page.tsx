@@ -8,6 +8,7 @@ import {
   resolveLoginDestination,
   resolveRoleDestination,
 } from '@/features/auth/lib/redirect';
+import { CLASS_INVITE_RETURN_PATH } from '@/features/invite/lib/pending-invite';
 import { PageViewTracker } from '@/shared/components/analytics';
 import AuthBanner from '@/shared/components/auth/banner';
 import { getAuthedHomePath } from '@/shared/lib/authed-home';
@@ -23,6 +24,9 @@ export default async function LoginPage({
   // 그 안전한 경로로, 없으면 역할별 대시보드로 보낸다(카카오 콜백 뒤 /login 에 머무르던 결함의 원인: 쿼리가 있으면 건너뛰었다).
   // 이 페이지는 (auth) 레이아웃 밖에 둔다. 레이아웃이 먼저 대시보드로 보내 redirect 를 버리던 결함(C8, 기능 QA 12-17)의 원인이다.
   const query = await searchParams;
+  // 초대장에서 로그인이 풀려 옮겨 온 길. 토큰 없이, 적어 둔 초대로 초대장에 돌아간다.
+  const returnUrl =
+    query.returnUrl === '/invite' ? CLASS_INVITE_RETURN_PATH : query.returnUrl;
   const session = await fetchMemberRole();
   // 초대 token 을 든 채 이미 로그인한 사람은 token 을 지키고 수락 길로 보낸다.
   const inviteToken =
@@ -50,10 +54,13 @@ export default async function LoginPage({
       redirect(
         resolveAuthedLoginTarget({
           home,
-          candidates: [query.from, query.redirect, query.returnUrl],
+          candidates: [query.from, query.redirect, returnUrl],
         })
       );
     }
+  }
+  if (query.returnUrl === '/invite') {
+    redirect(`/login?redirect=${encodeURIComponent(CLASS_INVITE_RETURN_PATH)}`);
   }
   const shell = isMvpHShellEnabled();
   return (

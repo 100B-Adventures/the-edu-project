@@ -14,7 +14,6 @@ const mocks = vi.hoisted(() => ({
   push: vi.fn(),
   info: vi.fn(),
   accept: vi.fn(),
-  rooms: vi.fn(),
   logout: vi.fn(),
   clearMember: vi.fn(),
   toast: vi.fn(),
@@ -32,9 +31,6 @@ vi.mock('@/entities/study-room', () => ({
     getInvitationInfo: mocks.info,
     student: { acceptInvitation: mocks.accept },
   },
-}));
-vi.mock('@/features/study-rooms/api/room.api.student', () => ({
-  createStudentStudyRoomApi: () => ({ getStudyRooms: mocks.rooms }),
 }));
 vi.mock('@/entities/member', () => ({
   repository: { member: { logout: mocks.logout } },
@@ -203,28 +199,13 @@ describe('초대장의 상태', () => {
     }
   );
 
-  it.each([
-    [
-      '하나면 그 수업',
-      [{ id: 7, name: '고2 대수 화목반' }],
-      '/study-rooms/7/lesson',
-    ],
-    [
-      '같은 이름이 둘이면 내 수업',
-      [
-        { id: 7, name: '고2 대수 화목반' },
-        { id: 8, name: '고2 대수 화목반' },
-      ],
-      '/dashboard/student/room',
-    ],
-  ])('INV-V-IN 수업 열기: %s', async (_name, rooms, path) => {
+  it('INV-V-IN 수업 열기는 내 수업 목록으로 간다(같은 이름의 다른 수업을 열지 않는다)', async () => {
     mocks.accept.mockRejectedValue(failure('DUPLICATED_INVITEE', 400));
-    mocks.rooms.mockResolvedValue(rooms);
     open();
     await screen.findByRole('button', { name: '참여하기' });
     await press('참여하기');
     await press('수업 열기');
-    expect(mocks.replace).toHaveBeenCalledWith(path);
+    expect(mocks.replace).toHaveBeenCalledWith('/dashboard/student/room');
   });
 
   it('INV-V-OFF 꺼진 링크는 주소를 옮기지 않고 할 수 있는 일을 말한다', async () => {

@@ -106,36 +106,31 @@ describe('/dashboard?token= 이 token 을 버리지 않는다', () => {
     mocks.session = { status: 'authenticated', role: 'ROLE_STUDENT' };
   });
 
-  it('T-INV-1 학생은 token 을 지닌 채 학생 화면으로 간다', async () => {
+  it('T-INV-1 학생은 token 을 지닌 채 초대장으로 간다', async () => {
     expect(await dashboard({ token: TOKEN })).toBe(
-      `REDIRECT:/dashboard/student?token=${ENCODED}`
+      `REDIRECT:/invite?token=${ENCODED}`
     );
   });
 
   it('T-INV-2 카카오 콜백의 from 이 함께 와도 token 이 앞선다', async () => {
     expect(await dashboard({ token: TOKEN, from: '%2Fdashboard' })).toBe(
-      `REDIRECT:/dashboard/student?token=${ENCODED}`
+      `REDIRECT:/invite?token=${ENCODED}`
     );
   });
 
-  it.each(['ROLE_TEACHER', 'ROLE_PARENT'])(
-    'T-INV-3 거절: %s 는 참여할 수 없다는 화면을 본다',
+  it.each(['ROLE_TEACHER', 'ROLE_PARENT', 'ROLE_ADMIN'])(
+    'T-INV-3 거절: %s 도 대신 참여시키지 않고 초대장이 안내한다',
     async (role) => {
       mocks.session = { status: 'authenticated', role };
       expect(await dashboard({ token: TOKEN })).toBe(
-        'REDIRECT:/invite/error?reason=ROLE_NOT_MATCH'
+        `REDIRECT:/invite?token=${ENCODED}`
       );
     }
   );
 
-  it('T-INV-12 관리자는 token 을 들고 와도 빈 화면이 아니라 관리자 홈으로 간다', async () => {
-    mocks.session = { status: 'authenticated', role: 'ROLE_ADMIN' };
-    expect(await dashboard({ token: TOKEN })).toBe('REDIRECT:/admin');
-  });
-
   it('T-INV-4 거절: token 이 있어도 바깥 주소 from 으로는 가지 않는다', async () => {
     expect(await dashboard({ token: TOKEN, from: '//evil.com' })).toBe(
-      `REDIRECT:/dashboard/student?token=${ENCODED}`
+      `REDIRECT:/invite?token=${ENCODED}`
     );
     expect(await dashboard({ from: '//evil.com' })).toBe(
       'REDIRECT:/dashboard/student'
@@ -149,24 +144,24 @@ describe('로그인 길이 token 을 지킨다', () => {
     const { result } = renderHook(() => useLogin(null, TOKEN), { wrapper });
     result.current.mutate({ email: 'a@b.co', password: 'x' });
     await waitFor(() => expect(mocks.replace).toHaveBeenCalled());
-    expect(mocks.replace).toHaveBeenCalledWith(`/dashboard?token=${ENCODED}`);
+    expect(mocks.replace).toHaveBeenCalledWith(`/invite?token=${ENCODED}`);
   });
 
   it('T-INV-6 이미 로그인한 채 /login?token= 을 열면 수락 주소로 간다', async () => {
     mocks.session = { status: 'authenticated', role: 'ROLE_STUDENT' };
     expect(await loginPage({ token: TOKEN, from: '/dashboard' })).toBe(
-      `REDIRECT:/dashboard?token=${ENCODED}`
+      `REDIRECT:/invite?token=${ENCODED}`
     );
   });
 
   it('T-INV-7 프로필 미완성 회원도 token 을 지닌 채 select-role 로 넘어간다', async () => {
     mocks.session = { status: 'authenticated', role: 'ROLE_MEMBER' };
     expect(await loginPage({ token: TOKEN })).toBe(
-      `REDIRECT:/dashboard?token=${ENCODED}`
+      `REDIRECT:/invite?token=${ENCODED}`
     );
     expect(
       resolveSessionLoginDestination({ role: 'ROLE_MEMBER', token: TOKEN })
-    ).toBe(`/dashboard?token=${ENCODED}`);
+    ).toBe(`/invite?token=${ENCODED}`);
     // 그 주소의 비공개 레이아웃이 보내는 곳
     mocks.search = `token=${ENCODED}`;
     render(<RoleRedirect />);
@@ -186,8 +181,8 @@ describe('수락은 한 번만 보내고 결과 화면은 history 를 갈아 끼
     expect(mocks.accept).toHaveBeenCalledTimes(1);
     expect(mocks.push).not.toHaveBeenCalled();
     expect(mocks.replace.mock.calls.map(([to]) => to)).toEqual([
-      '/invite/success?studyRoomId=7',
-      '/invite/success?studyRoomId=7',
+      '/study-rooms/7/lesson',
+      '/study-rooms/7/lesson',
     ]);
   });
 

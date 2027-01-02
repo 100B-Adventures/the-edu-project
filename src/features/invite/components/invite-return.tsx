@@ -1,9 +1,15 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
-import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 
+import {
+  INVITE_BUTTON_CLASS,
+  InviteColumn,
+  InviteNotice,
+} from '@/features/invite/components/invite-layout';
+import { INVITE_COPY } from '@/features/invite/constants/invite-copy';
 import { openTokenPage } from '@/features/invite/lib/open-token-page';
 import {
   clearPendingInvite,
@@ -11,23 +17,22 @@ import {
   pendingInvitePath,
   readPendingInvite,
 } from '@/features/invite/lib/pending-invite';
+import { Button } from '@/shared/components/ui/button';
 import { PRIVATE } from '@/shared/constants';
 
 /** 카카오·이메일 로그인에서 돌아온 사람을 보던 초대 화면으로 보낸다. */
 export const InviteReturn = () => {
-  const router = useRouter();
+  const [lost, setLost] = useState(false);
+  const sent = useRef(false);
 
   useEffect(() => {
+    // 두 번 붙는 화면(StrictMode)에서 지운 초대를 잃은 것으로 보지 않게, 보낸 뒤에는 다시 읽지 않는다.
+    if (sent.current) return;
     const invite = readPendingInvite();
-    // 두 번 붙는 화면(StrictMode)에서 첫 이동을 대시보드 이동이 덮지 않게, 지우기는 초대가 있을 때만 한다.
-    if (!invite) {
-      const timer = window.setTimeout(
-        () => router.replace(PRIVATE.DASHBOARD.INDEX),
-        0
-      );
-      return () => window.clearTimeout(timer);
-    }
     const timer = window.setTimeout(() => {
+      // 30분이 지났거나 다른 브라우저면 적어 둔 초대가 없다.
+      if (!invite) return setLost(true);
+      sent.current = true;
       clearPendingInvite();
       if (invite.join && invite.kind === 'study-room') {
         markJoinOnReturn(invite.token);
@@ -35,7 +40,23 @@ export const InviteReturn = () => {
       openTokenPage(pendingInvitePath(invite));
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [router]);
+  }, []);
+
+  if (lost) {
+    return (
+      <InviteColumn>
+        <InviteNotice {...INVITE_COPY.lost} />
+        <Button
+          asChild
+          variant="primary"
+          size="none"
+          className={INVITE_BUTTON_CLASS}
+        >
+          <Link href={PRIVATE.DASHBOARD.INDEX}>오독공 홈으로</Link>
+        </Button>
+      </InviteColumn>
+    );
+  }
 
   return (
     <p className="text-gray-9 font-label-normal p-6 text-center">

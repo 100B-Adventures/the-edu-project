@@ -9,12 +9,11 @@ import { useRouter } from 'next/navigation';
 import { repository as memberRepository } from '@/entities/member';
 import { clearSessionLeftovers } from '@/features/auth/lib/clear-session-leftovers';
 import { useInvitation } from '@/features/invite/hooks/use-invitation';
+import { useJoinInvitation } from '@/features/invite/hooks/use-join-invitation';
 import {
-  lessonPathOf,
-  useJoinInvitation,
-} from '@/features/invite/hooks/use-join-invitation';
-import { takeJoinOnReturn } from '@/features/invite/lib/pending-invite';
-import { createStudentStudyRoomApi } from '@/features/study-rooms/api/room.api.student';
+  dropJoinIntent,
+  takeJoinOnReturn,
+} from '@/features/invite/lib/pending-invite';
 import { useSession } from '@/providers/session/session-context';
 import { Skeleton } from '@/shared/components/loading';
 import { showBottomToast } from '@/shared/components/ui/bottom-toast';
@@ -64,18 +63,29 @@ const HomeButton = () => (
 export const StudyRoomInvite = ({ token }: { token: string }) => {
   const router = useRouter();
   const queryClient = useQueryClient();
-  const { member, status } = useSession();
+  const { member, status, refresh } = useSession();
   const { data, error, isFetching, refetch } = useInvitation(token);
-  const { state, join } = useJoinInvitation(token, member?.id);
   const [loginOpen, setLoginOpen] = useState(false);
+  // 참여하는 사이 로그인이 풀렸으면 회원 정보를 다시 읽고 로그인 창을 연다.
+  const { state, join } = useJoinInvitation(token, member?.id, () => {
+    setLoginOpen(true);
+    void refresh();
+  });
   const [leaving, setLeaving] = useState(false);
 
   // 초대장에서 참여하기를 눌러 카카오를 다녀온 사람만, 돌아와서 한 번 참여한다.
   // 표시는 참여할 수 있게 된 때에 꺼낸다. 그 전에 화면이 새로 읽혀도(새 배포) 잃지 않는다.
   useEffect(() => {
-    if (!data || status === 'loading') return;
+    // 회원 조회에 실패한 동안에는 표시를 꺼내지 않는다. 다시 읽은 뒤에 참여한다.
+    if (!data || status === 'loading' || status === 'error') return;
     if (takeJoinOnReturn(token) && member?.role === 'ROLE_STUDENT') void join();
   }, [data, status, token, member, join]);
+
+  useEffect(() => {
+    dropJoinIntent();
+    window.addEventListener('pageshow', dropJoinIntent);
+    return () => window.removeEventListener('pageshow', dropJoinIntent);
+  }, []);
 
   /** 선생님 계정 등에서 나와 같은 초대장을 비회원으로 다시 연다. */
   const logoutHere = async () => {
@@ -93,22 +103,6 @@ export const StudyRoomInvite = ({ token }: { token: string }) => {
     clearSessionLeftovers();
     queryClient.clear();
     window.location.reload();
-  };
-
-  /** 참여 거절 응답에는 수업 번호가 없어, 내 수업 목록에서 이름이 하나뿐일 때 그 수업으로 간다. */
-  const openJoinedRoom = async () => {
-    setLeaving(true);
-    let roomId: number | undefined;
-    try {
-      const rooms = await createStudentStudyRoomApi().getStudyRooms();
-      const named = rooms.filter((room) => room.name === data?.studyRoomName);
-      if (named.length === 1) roomId = named[0]?.id;
-    } catch {
-      // 목록을 못 읽으면 내 수업 화면에서 고른다.
-    }
-    router.replace(
-      roomId ? lessonPathOf(roomId) : PRIVATE.DASHBOARD.STUDENT_ROOM
-    );
   };
 
   if (state === 'off' || (error && !data && isDeadLink(error))) {
@@ -146,6 +140,22 @@ export const StudyRoomInvite = ({ token }: { token: string }) => {
         >
           초대장을 불러오는 중이에요
         </p>
+      </InviteColumn>
+    );
+  }
+
+  if (status === 'error') {
+    return (
+      <InviteColumn>
+        <InviteNotice {...INVITE_COPY.session} />
+        <Button
+          variant="key"
+          size="none"
+          className={INVITE_BUTTON_CLASS}
+          onClick={() => void refresh()}
+        >
+          다시 불러오기
+        </Button>
       </InviteColumn>
     );
   }
@@ -198,9 +208,8 @@ export const StudyRoomInvite = ({ token }: { token: string }) => {
           variant="key"
           size="none"
           className={INVITE_BUTTON_CLASS}
-          isLoading={leaving}
-          loadingText="수업을 여는 중"
-          onClick={() => void openJoinedRoom()}
+          // 내 수업 목록은 승인된 수업만 준다. 이름으로 짐작하면 같은 이름의 다른 수업이 열린다.
+          onClick={() => router.replace(PRIVATE.DASHBOARD.STUDENT_ROOM)}
         >
           수업 열기
         </Button>

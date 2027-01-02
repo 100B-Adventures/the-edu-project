@@ -3,10 +3,11 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import { studyRoomsQueryKey } from '@/entities/study-room/infrastructure/room.keys';
+import { lessonPathOf } from '@/features/invite/lib/lesson-path';
+import { savePendingInvite } from '@/features/invite/lib/pending-invite';
 import { rememberJustConnected } from '@/features/study-room-join/model/just-connected';
-import { PRIVATE } from '@/shared/constants';
 import { toPublicTeacherName } from '@/shared/constants/teacher-brand';
-import { isMvpHSliceEnabled } from '@/shared/lib/mvp-h-slice';
+import { AuthError } from '@/shared/lib/error';
 import { useQueryClient } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 
@@ -30,10 +31,9 @@ const JOIN_FAILURE: Record<string, JoinState> = {
   STUDY_ROOM_CLOSED: 'closed',
 };
 
-export const lessonPathOf = (studyRoomId: number) =>
-  isMvpHSliceEnabled()
-    ? PRIVATE.ROOM.LESSON(studyRoomId)
-    : PRIVATE.ROOM.DETAIL(studyRoomId);
+const isSessionLost = (error: unknown) =>
+  error instanceof AuthError ||
+  (isAxiosError(error) && error.response?.status === 401);
 
 /**
  * 초대장 화면의 참여하기. 결과를 다른 주소로 옮기지 않고 그 자리에 남긴다.
@@ -41,7 +41,8 @@ export const lessonPathOf = (studyRoomId: number) =>
  */
 export const useJoinInvitation = (
   token: string,
-  memberId: number | undefined
+  memberId: number | undefined,
+  onSessionLost: () => void
 ) => {
   const router = useRouter();
   const queryClient = useQueryClient();
@@ -83,6 +84,15 @@ export const useJoinInvitation = (
       void queryClient.invalidateQueries({ queryKey: studyRoomsQueryKey.all });
       router.replace(lessonPathOf(data.studyRoomResponse.id));
     } catch (error) {
+      if (isSessionLost(error)) {
+        // 로그인 화면으로 옮겨 가도 잃지 않게 먼저 적는다. 토큰은 주소에 싣지 않는다.
+        savePendingInvite({ kind: 'study-room', token });
+        if (stale()) return;
+        pendingMember.current = null;
+        setResult(null);
+        onSessionLost();
+        return;
+      }
       if (stale()) return;
       pendingMember.current = null;
       const code = isAxiosError(error) ? error.response?.data?.code : undefined;
