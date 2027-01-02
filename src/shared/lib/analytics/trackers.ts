@@ -4,12 +4,12 @@ import { GA4_EVENTS, withUserType } from './events';
 import type {
   AuthSignupStepEnterParams,
   DashboardTab,
-  HomeViewParams,
   Dedu101ProfileEnterParams,
   Dedu101ScrollDepthParams,
   Dedu101StudyroomFeatureClickParams,
   Dedu101StudyroomInfoViewParams,
   Dedu101TeacherClickParams,
+  HomeViewParams,
   HomeworkCreateParams,
   HomeworkReplyParams,
   HomeworkSubmitParams,
@@ -411,7 +411,7 @@ export const trackTeacherInviteBannerImpression = () => {
 };
 
 export const trackTeacherInviteIssueSuccess = (
-  surface: 'student_home' | 'connections'
+  surface: 'student_home' | 'connections' | 'my_page'
 ) => {
   track(
     GA4_EVENTS.TEACHER_INVITE_ISSUE_SUCCESS,

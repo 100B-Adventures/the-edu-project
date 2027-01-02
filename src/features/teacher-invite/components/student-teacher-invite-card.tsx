@@ -2,18 +2,18 @@
 
 import { useEffect, useRef, useState } from 'react';
 
-import Link from 'next/link';
-
+import { teacherInviteRepository } from '@/entities/teacher-invite';
 import {
-  type TeacherInviteIssue,
-  teacherInviteRepository,
-} from '@/entities/teacher-invite';
-import { useStudentDashboardStudyRoomListQuery } from '@/features/dashboard/hooks/use-student-dashboard-query';
+  ConnectedRooms,
+  InviteLink,
+} from '@/features/teacher-invite/components/teacher-link-parts';
+import {
+  TEACHER_INVITE_STATE_KEY,
+  useTeacherInviteLink,
+} from '@/features/teacher-invite/hooks/use-teacher-invite-link';
 import { Button, Card } from '@/shared/components/ui';
-import { PRIVATE } from '@/shared/constants/route';
 import {
   trackTeacherInviteBannerImpression,
-  trackTeacherInviteIssueSuccess,
   trackTeacherInviteSnooze,
 } from '@/shared/lib/analytics';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -24,32 +24,20 @@ export const StudentTeacherInviteCard = ({
   compact?: boolean;
 }) => {
   const queryClient = useQueryClient();
-  const rooms = useStudentDashboardStudyRoomListQuery({ enabled: !compact });
-  const [invite, setInvite] = useState<TeacherInviteIssue | null>(null);
   const [hidden, setHidden] = useState(false);
   const impressionTracked = useRef(false);
   const state = useQuery({
-    queryKey: ['teacher-invite-state'],
+    queryKey: TEACHER_INVITE_STATE_KEY,
     queryFn: teacherInviteRepository.state,
   });
-  const issue = useMutation({
-    mutationFn: teacherInviteRepository.issue,
-    onSuccess: (issued) => {
-      setInvite(issued);
-      trackTeacherInviteIssueSuccess(compact ? 'student_home' : 'connections');
-    },
-  });
-  const revoke = useMutation({
-    mutationFn: teacherInviteRepository.revoke,
-    onSuccess: () => setInvite(null),
-  });
+  const { invite } = useTeacherInviteLink();
   const snooze = useMutation({
     mutationFn: teacherInviteRepository.snooze,
     onSuccess: async (_response, mode) => {
       setHidden(true);
       trackTeacherInviteSnooze(mode);
       await queryClient.invalidateQueries({
-        queryKey: ['teacher-invite-state'],
+        queryKey: TEACHER_INVITE_STATE_KEY,
       });
     },
   });
@@ -79,77 +67,23 @@ export const StudentTeacherInviteCard = ({
   }
 
   if (!compact && state.data?.mode === 'CONNECTED') {
-    const primaryRoom = rooms.data?.[0];
     return (
-      <Card data-testid="student-teacher-invite-connected">
+      <Card
+        className="gap-block-gap grid"
+        data-testid="student-teacher-invite-connected"
+      >
         <h2 className="text-gray-12 text-base font-extrabold">선생님 연결</h2>
-        <p className="text-gray-9 mt-2 text-xs leading-6">
-          이미 선생님과 연결되어 있어요. 연결된 수업으로 바로 이동할 수 있어요.
-        </p>
-        {primaryRoom && (
-          <Link
-            className="text-orange-11 mt-3 inline-block text-sm font-bold"
-            href={PRIVATE.ROOM.DETAIL(primaryRoom.id)}
-          >
-            {primaryRoom.name} 열기
-          </Link>
-        )}
+        <ConnectedRooms />
       </Card>
     );
   }
 
   return (
     <Card data-testid="student-teacher-invite-card">
-      <h2 className="text-gray-12 text-base font-extrabold">선생님 연결</h2>
-      <p className="text-gray-9 mt-2 text-xs leading-6">
-        배우고 있는 선생님에게 링크를 보내면 오독공에서 같이 공부할 수 있어요.
-        링크는 14일 동안 선생님 한 명만 쓸 수 있어요.
-      </p>
-      {invite ? (
-        <div className="border-orange-4 bg-gray-2 mt-3 rounded-lg border p-3">
-          <p
-            data-clarity-mask="true"
-            className="text-gray-12 text-xs font-bold break-all"
-            data-testid="teacher-invite-url"
-          >
-            {invite.inviteUrl}
-          </p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <Button
-              size="small"
-              onClick={() => navigator.clipboard.writeText(invite.inviteUrl)}
-            >
-              링크 복사
-            </Button>
-            <Button
-              size="small"
-              variant="outlined"
-              disabled={revoke.isPending}
-              onClick={() => revoke.mutate()}
-            >
-              링크 취소하기
-            </Button>
-          </div>
-        </div>
-      ) : (
-        <Button
-          size="small"
-          className="mt-3"
-          isLoading={issue.isPending}
-          loadingText="링크 만드는 중"
-          onClick={() => issue.mutate()}
-        >
-          초대 링크 만들기
-        </Button>
-      )}
-      {issue.isError && (
-        <p
-          className="text-system-warning-text mt-2 text-xs"
-          role="alert"
-        >
-          초대 링크를 만들지 못했어요. 잠시 뒤 다시 눌러 주세요.
-        </p>
-      )}
+      <h2 className="text-gray-12 mb-content-gap text-base font-extrabold">
+        선생님 연결
+      </h2>
+      <InviteLink surface={compact ? 'student_home' : 'connections'} />
       {compact && !invite && (
         <div className="mt-3 flex flex-wrap gap-2 text-xs">
           <Button

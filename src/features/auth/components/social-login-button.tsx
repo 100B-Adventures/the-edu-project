@@ -23,7 +23,7 @@ export const EMAIL_LOGIN_REQUIRED_MESSAGE =
 
 // 주소의 글을 그대로 찍지 않고 아는 값만 보여준다.
 const LOGIN_ERRORS = new Map([
-  ['kakao_failed', '카카오 로그인에 실패했습니다. 다시 시도해주세요.'],
+  ['kakao_failed', '카카오 로그인을 끝내지 못했어요. 다시 눌러 주세요'],
   [EMAIL_LOGIN_REQUIRED_MESSAGE, EMAIL_LOGIN_REQUIRED_MESSAGE],
 ]);
 

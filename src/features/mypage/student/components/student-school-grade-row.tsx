@@ -40,6 +40,15 @@ const getGradeOptions = (level: SchoolLevel | null): number[] => {
   return [];
 };
 
+/** 이름 아래 한 줄에 쓰는 학년(고2). 모르면 빈 글. */
+export const formatStudentGrade = ({
+  schoolLevel,
+  currentGrade,
+}: Pick<FrontendStudentBasicInfo, 'schoolLevel' | 'currentGrade'>) =>
+  schoolLevel && schoolLevel !== 'OTHER' && currentGrade != null
+    ? `${SCHOOL_LEVEL_SHORT_LABEL[schoolLevel]}${currentGrade}`
+    : '';
+
 const formatSchoolGrade = (profile: FrontendStudentBasicInfo): string => {
   const schoolName = profile.schoolName?.trim();
   const level = profile.schoolLevel;

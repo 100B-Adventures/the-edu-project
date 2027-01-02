@@ -1,0 +1,191 @@
+'use client';
+
+import Link from 'next/link';
+
+import { useOfficeSummaryQuery } from '@/features/app-shell/hooks/use-shell-queries';
+import { lessonPathOf } from '@/features/invite/lib/lesson-path';
+import { useStudentStudyRoomsQuery } from '@/features/study-rooms/hooks';
+import { useTeacherInviteLink } from '@/features/teacher-invite/hooks/use-teacher-invite-link';
+import { copyText } from '@/features/teacher-invite/lib/copy-text';
+import { Button } from '@/shared/components/ui';
+import { showBottomToast } from '@/shared/components/ui/bottom-toast';
+import { trackTeacherInviteIssueSuccess } from '@/shared/lib/analytics';
+import { withTeacherTitle } from '@/shared/lib/teacher-title';
+import { Link2, School } from 'lucide-react';
+
+export const Retry = ({ onRetry }: { onRetry: () => void }) => (
+  <div className="gap-content-gap grid justify-items-start">
+    <p
+      className="text-gray-11 text-sm"
+      role="alert"
+    >
+      선생님 연결 상태를 불러오지 못했어요.
+    </p>
+    <Button
+      variant="outlined"
+      size="small"
+      onClick={onRetry}
+    >
+      다시 불러오기
+    </Button>
+  </div>
+);
+
+export const Waiting = () => (
+  <p
+    className="text-gray-8 text-sm"
+    role="status"
+  >
+    선생님 연결 상태를 확인하는 중이에요.
+  </p>
+);
+
+const RoomRow = ({ id, name }: { id: number; name: string }) => {
+  const teacherName = useOfficeSummaryQuery(id).data?.teacherName;
+  return (
+    <div className="border-gray-3 min-h-row-min gap-card-pad-mobile flex items-center border-t py-3 first:border-t-0">
+      <School
+        size={24}
+        aria-hidden="true"
+        className="text-gray-9 shrink-0"
+      />
+      <span
+        className="min-w-0 flex-1 break-keep"
+        data-clarity-mask="true"
+      >
+        <b className="text-gray-12 block text-base">
+          {teacherName ? withTeacherTitle(teacherName) : '선생님'}
+        </b>
+        <small className="text-gray-8 block text-sm">{name}</small>
+      </span>
+      <Button
+        asChild
+        variant="outlined"
+        size="small"
+      >
+        <Link href={lessonPathOf(id)}>수업 열기</Link>
+      </Button>
+    </div>
+  );
+};
+
+export const ConnectedRooms = () => {
+  const rooms = useStudentStudyRoomsQuery();
+  if (rooms.isPending) return <Waiting />;
+  if (rooms.isError) return <Retry onRetry={() => void rooms.refetch()} />;
+  // 연결 기록은 있는데 지금 다니는 수업이 없는 경우(종료, 승인 대기).
+  if (!rooms.data?.length) {
+    return (
+      <p className="text-gray-11 text-sm">지금 참여 중인 수업이 없어요.</p>
+    );
+  }
+  return (
+    <div>
+      {rooms.data.map((room) => (
+        <RoomRow
+          key={room.id}
+          id={room.id}
+          name={room.name}
+        />
+      ))}
+    </div>
+  );
+};
+
+/** 링크 없음, 링크 만든 뒤. 어느 화면에서 만들었는지(surface)만 다르다. */
+export const InviteLink = ({
+  surface,
+}: {
+  surface: 'student_home' | 'connections' | 'my_page';
+}) => {
+  const { invite, expired, issue, revoke } = useTeacherInviteLink(() =>
+    trackTeacherInviteIssueSuccess(surface)
+  );
+
+  if (invite) {
+    return (
+      <div className="gap-card-pad-mobile grid">
+        <div className="gap-content-gap flex flex-wrap">
+          <p className="bg-gray-2 rounded-card px-card-pad flex h-13 min-w-0 basis-full items-center text-sm font-semibold sm:flex-1 sm:basis-0">
+            <span
+              className="truncate select-all"
+              data-clarity-mask="true"
+            >
+              {invite.inviteUrl}
+            </span>
+          </p>
+          <Button
+            size="cta"
+            className="flex-1 sm:flex-none"
+            onClick={() =>
+              void copyText(
+                invite.inviteUrl,
+                '링크를 복사했어요. 선생님에게 보내 주세요'
+              )
+            }
+          >
+            <Link2
+              size={18}
+              aria-hidden="true"
+            />
+            링크 복사
+          </Button>
+        </div>
+        <p className="text-gray-11 text-sm break-keep">
+          14일 동안 선생님 한 명만 쓸 수 있어요. 선생님이 수락하면 연결돼요.
+        </p>
+        <Button
+          variant="unstyled"
+          size="none"
+          className="min-h-touch-min text-gray-11 justify-self-start text-sm font-bold underline underline-offset-4"
+          disabled={revoke.isPending}
+          onClick={() =>
+            revoke.mutate(undefined, {
+              onSuccess: () =>
+                showBottomToast(
+                  '링크를 취소했어요. 보낸 링크는 이제 열리지 않아요',
+                  { plain: true }
+                ),
+            })
+          }
+        >
+          링크 취소하기
+        </Button>
+        {revoke.isError && (
+          <p
+            className="text-system-warning-text text-sm"
+            role="alert"
+          >
+            링크를 취소하지 못했어요. 다시 눌러 주세요.
+          </p>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="gap-card-pad-mobile grid justify-items-start">
+      <p className="text-gray-11 text-sm break-keep">
+        {expired
+          ? '만든 링크의 14일이 지났어요.'
+          : '배우고 있는 선생님에게 링크를 보내면 오독공에서 같이 공부할 수 있어요.'}
+      </p>
+      <Button
+        size="cta"
+        isLoading={issue.isPending}
+        loadingText="링크 만드는 중"
+        onClick={() => issue.mutate()}
+      >
+        초대 링크 만들기
+      </Button>
+      {issue.isError && (
+        <p
+          className="text-system-warning-text text-sm"
+          role="alert"
+        >
+          초대 링크를 만들지 못했어요. 다시 눌러 주세요.
+        </p>
+      )}
+    </div>
+  );
+};

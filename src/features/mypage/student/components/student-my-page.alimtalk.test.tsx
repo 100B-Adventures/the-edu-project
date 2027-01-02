@@ -31,6 +31,10 @@ vi.mock('./student-owned-products', () => ({
 vi.mock('./student-point-balance', () => ({ StudentPointBalance: () => null }));
 vi.mock('./student-school-grade-row', () => ({
   StudentSchoolGradeRow: () => null,
+  formatStudentGrade: () => '',
+}));
+vi.mock('./student-teacher-link-section', () => ({
+  StudentTeacherLinkSection: () => null,
 }));
 vi.mock('@/layout', () => ({
   PageLayout: ({ children }: { children: React.ReactNode }) => (

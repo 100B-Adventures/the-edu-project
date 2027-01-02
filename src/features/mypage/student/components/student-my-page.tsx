@@ -37,15 +37,19 @@ import {
   MessageSquare,
   Pencil,
   Route,
-  Smartphone,
 } from 'lucide-react';
 
 import { RowIcon } from './row-icon';
 import { StudentAccountExit } from './student-account-exit';
+import { StudentEmailRow } from './student-email-row';
 import { StudentGuardianConnection } from './student-guardian-connection';
 import { StudentOwnedProducts } from './student-owned-products';
 import { StudentPointBalance } from './student-point-balance';
-import { StudentSchoolGradeRow } from './student-school-grade-row';
+import {
+  StudentSchoolGradeRow,
+  formatStudentGrade,
+} from './student-school-grade-row';
+import { StudentTeacherLinkSection } from './student-teacher-link-section';
 
 const NOTIFICATION_ROWS: Array<{
   category: NotificationCategory;
@@ -55,7 +59,7 @@ const NOTIFICATION_ROWS: Array<{
   {
     category: 'PIN_ADDED',
     label: '선생님 핀',
-    description: '선생님이 내 노트에 핀을 남기면 알려드려요.',
+    description: '핀이 달리면 바로',
   },
   {
     category: 'TODAY_TASK',
@@ -65,7 +69,7 @@ const NOTIFICATION_ROWS: Array<{
   {
     category: 'COMMUNITY_COMMENT',
     label: '커뮤니티 댓글',
-    description: '내 공개 노트에 새 댓글이 달리면 알려드려요.',
+    description: '내 노트에 댓글이 달리면',
   },
 ];
 
@@ -151,11 +155,16 @@ const StudentProfileSummary = () => {
             className="size-14 shrink-0"
           />
           <div className="min-w-0">
-            <Card.Title className="font-body1-heading truncate">
+            <Card.Title
+              className="font-body1-heading truncate"
+              data-clarity-mask="true"
+            >
               {profile.name}
             </Card.Title>
             <p className="text-gray-9 font-caption-normal truncate">
-              {profile.email}
+              {['학생', formatStudentGrade(profile)]
+                .filter(Boolean)
+                .join(' · ')}
             </p>
             {profile.learningGoal?.trim() && (
               <p className="text-gray-8 text-ui-choice mt-inline-gap-xs line-clamp-1">
@@ -181,6 +190,7 @@ const StudentProfileSummary = () => {
           </Link>
         </Button>
       </Card.Header>
+      {profile.email && <StudentEmailRow email={profile.email} />}
     </Card>
   );
 };
@@ -240,26 +250,9 @@ const ExpandRow = ({
 };
 
 const AccountInformation = () => {
-  const basicInfo = useStudentBasicInfo();
-
   return (
     <Card data-testid="student-account-information">
       <Card.Content>
-        <div className="border-gray-3 min-h-row-min gap-content-gap flex items-center border-t py-3 first:border-t-0">
-          <span
-            aria-hidden
-            className="text-gray-9 flex size-6 shrink-0 items-center justify-center"
-          >
-            <Smartphone size={20} />
-          </span>
-          <span className="min-w-0 flex-1">
-            <b className="text-gray-12 block text-sm">로그인</b>
-            <small className="text-gray-8 text-ui-choice block truncate">
-              {basicInfo.data?.email ?? '로그인 정보를 불러오는 중이에요.'}
-            </small>
-          </span>
-        </div>
-
         <StudentSchoolGradeRow />
         <ExpandRow
           testId="student-receipt-row"
@@ -463,8 +456,9 @@ export const StudentMyPage = () => (
       data-testid="student-my-page"
     >
       <StudentProfileSummary />
-      <AccountInformation />
+      <StudentTeacherLinkSection />
       <NotificationSettings />
+      <AccountInformation />
       <PublicSettings />
       <ExtraRows />
       <StudentAccountExit />
