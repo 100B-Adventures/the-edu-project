@@ -251,7 +251,7 @@ describe('4·8 프로필을 만들며 참여하는 길', () => {
 
   it('FUP-08 옛 성공 화면 주소는 내 수업으로 돌린다', async () => {
     expect(await outcome(() => SuccessPage())).toBe(
-      'REDIRECT:/dashboard/student/room'
+      'REDIRECT:/mypage?tab=profile'
     );
   });
 });
@@ -314,7 +314,7 @@ describe('9·10 이미 참여 중과 조회 실패', () => {
       fireEvent.click(await screen.findByRole('button', { name: '수업 열기' }));
     });
 
-    expect(mocks.replace).toHaveBeenCalledWith('/dashboard/student/room');
+    expect(mocks.replace).toHaveBeenCalledWith('/mypage?tab=profile');
   });
 
   it('FUP-10 초대 조회가 500 이면 다시 불러오기를 보인다', async () => {

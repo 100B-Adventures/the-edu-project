@@ -11,6 +11,7 @@ import {
   useGetStudentNoteDetail,
   useGetStudentNotesList,
 } from '@/features/study-notes/hooks';
+import { useStudentStudyRoomDetailQuery } from '@/features/study-rooms/hooks';
 import { BoardImportSheet } from '@/features/unit-note/components/odokgong/board-import-sheet';
 import {
   leafNodes,
@@ -299,6 +300,7 @@ const ClosedThumb = ({ noteId }: { noteId: number }) => {
 export const StudentLesson = ({ studyRoomId }: StudentLessonProps) => {
   const studentName = useSession().member?.name ?? null;
   const teacherName = useOfficeSummaryQuery(studyRoomId).data?.teacherName;
+  const roomName = useStudentStudyRoomDetailQuery(studyRoomId).data?.name;
   const info = useLessonInfoQuery(studyRoomId);
   const notes = useGetStudentNotesList({
     studyRoomId,
@@ -355,7 +357,13 @@ export const StudentLesson = ({ studyRoomId }: StudentLessonProps) => {
           alt=""
           className="rounded-card size-14 shrink-0 object-cover"
         />
-        <h1 className="font-headline1-heading text-text-main">스터디룸</h1>
+        {/* 시안 3.1.12 t.lesson 의 제목은 수업 이름이다. 읽는 동안과 읽지 못하면 '스터디룸'. */}
+        <h1
+          className="font-headline1-heading text-text-main min-w-0 [overflow-wrap:anywhere] break-keep"
+          data-clarity-mask="True"
+        >
+          {roomName ?? '스터디룸'}
+        </h1>
         {teacherName && (
           <span
             data-testid="lesson-head-teacher"

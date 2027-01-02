@@ -209,7 +209,7 @@ export const StudyRoomInvite = ({ token }: { token: string }) => {
           size="none"
           className={INVITE_BUTTON_CLASS}
           // 내 수업 목록은 승인된 수업만 준다. 이름으로 짐작하면 같은 이름의 다른 수업이 열린다.
-          onClick={() => router.replace(PRIVATE.DASHBOARD.STUDENT_ROOM)}
+          onClick={() => router.replace(`${PRIVATE.MYPAGE}?tab=profile`)}
         >
           수업 열기
         </Button>

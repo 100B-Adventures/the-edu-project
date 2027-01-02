@@ -125,6 +125,19 @@ describe('시험 항목 S22 1:1 수업 화면', () => {
     });
   });
 
+  it('FUP-TITLE 학생 수업 화면의 제목은 수업 이름이다', async () => {
+    const before = mocks.get.getMockImplementation()!;
+    mocks.get.mockImplementation((url: string) =>
+      url.endsWith('/student/study-rooms/4')
+        ? Promise.resolve({ data: { id: 4, name: '고2 대수 화목반' } })
+        : before(url)
+    );
+    renderWithQuery(<LessonPage studyRoomId={4} />);
+    expect(
+      await screen.findByRole('heading', { level: 1, name: '고2 대수 화목반' })
+    ).toBeInTheDocument();
+  });
+
   it('S22-1 학생은 수업 정보와 수업노트에 붙은 문제를 같이 푼 문제로 본다', async () => {
     renderWithQuery(<LessonPage studyRoomId={4} />);
     expect(await screen.findByText(/수 19:00/)).toBeInTheDocument();

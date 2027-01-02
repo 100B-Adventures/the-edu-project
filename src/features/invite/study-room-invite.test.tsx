@@ -205,7 +205,7 @@ describe('초대장의 상태', () => {
     await screen.findByRole('button', { name: '참여하기' });
     await press('참여하기');
     await press('수업 열기');
-    expect(mocks.replace).toHaveBeenCalledWith('/dashboard/student/room');
+    expect(mocks.replace).toHaveBeenCalledWith('/mypage?tab=profile');
   });
 
   it('INV-V-OFF 꺼진 링크는 주소를 옮기지 않고 할 수 있는 일을 말한다', async () => {
