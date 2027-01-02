@@ -13,6 +13,7 @@ import {
   readPendingInvite,
   savePendingInvite,
 } from '@/features/invite/lib/pending-invite';
+import { ErrorText } from '@/shared/components/ui/error-text';
 import { env, serverEnv } from '@/shared/constants/api';
 import { trackAuthKakaoLoginClick } from '@/shared/lib/analytics';
 import { MessageCircle } from 'lucide-react';
@@ -84,9 +85,7 @@ export default function SocialLoginButton({
 
   return (
     <div className="my-4 block items-center">
-      {errorMessage && (
-        <div className="text-system-warning mb-4">{errorMessage}</div>
-      )}
+      {errorMessage && <ErrorText className="mb-4">{errorMessage}</ErrorText>}
 
       {variant === 'text' ? (
         <a

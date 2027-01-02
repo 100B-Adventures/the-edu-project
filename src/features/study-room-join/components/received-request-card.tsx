@@ -8,7 +8,7 @@ import Link from 'next/link';
 import type { ReceivedJoinRequest } from '@/entities/study-room';
 import { useSession } from '@/providers/session/session-context';
 import { Button } from '@/shared/components/ui/button';
-import { X } from 'lucide-react';
+import { Check, X } from 'lucide-react';
 
 import {
   type CardState,
@@ -187,6 +187,13 @@ const ReceivedRequests = ({ memberId }: { memberId: number }) => {
         if (state.phase === 'rejected' || state.phase === 'cancelled') {
           return (
             <NoticeRow key={request.id}>
+              {state.phase === 'rejected' && (
+                <Check
+                  aria-hidden
+                  className="size-5 shrink-0"
+                  data-testid="received-request-rejected-icon"
+                />
+              )}
               <p className="min-w-0 flex-1 break-keep">
                 {RECEIVED_MESSAGES[state.phase]}
               </p>

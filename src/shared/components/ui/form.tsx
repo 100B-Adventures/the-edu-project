@@ -2,6 +2,7 @@
 
 import React, { useId, useState } from 'react';
 
+import { ErrorText } from '@/shared/components/ui/error-text';
 import { cn } from '@/shared/lib';
 import { createContextFactory } from '@/shared/lib/context';
 import { Label, Slot } from 'radix-ui';
@@ -119,14 +120,14 @@ const FormErrorMessage = ({
   if (!error) return null;
 
   return (
-    <p
+    <ErrorText
       ref={refCallback}
       id={errorMessageId}
-      className={cn('text-system-warning mt-2', className)}
+      className={cn('mt-2', className)}
       {...props}
     >
       {children}
-    </p>
+    </ErrorText>
   );
 };
 

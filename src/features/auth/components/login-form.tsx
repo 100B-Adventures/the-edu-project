@@ -54,6 +54,8 @@ export default function LoginForm({
     register,
     handleSubmit,
     setError,
+    setValue,
+    setFocus,
     formState: { errors, isSubmitting },
   } = useForm<LoginFormValues>({
     resolver: zodResolver(loginSchema),
@@ -78,10 +80,16 @@ export default function LoginForm({
           message = serverMessage || message;
         }
 
+        // 비밀번호가 틀렸으면 그 칸만 비운다(시안 pub.login). 통신·서버 실패면 넣은 값으로 다시 누를 수 있게 둔다.
+        const status =
+          error instanceof AxiosError ? error.response?.status : undefined;
+        const rejected = status === 400 || status === 401 || status === 404;
+        if (rejected) setValue('password', '');
         setError('password', {
           type: 'server',
           message,
         });
+        if (rejected) setFocus('password');
       },
     });
   };

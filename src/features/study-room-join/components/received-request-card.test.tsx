@@ -256,6 +256,9 @@ describe('학생 홈의 받은 요청 카드', () => {
     expect(notice()).toHaveTextContent(
       '거절했어요. 선생님에게는 알리지 않아요'
     );
+    expect(
+      screen.getByTestId('received-request-rejected-icon')
+    ).toBeInTheDocument();
     // N5 초점은 안내 줄로, 미리 그려 둔 읽기 영역에 글이 들어간다.
     expect(notice()).toHaveFocus();
     expect(screen.getByRole('status')).toHaveTextContent(
