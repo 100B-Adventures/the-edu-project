@@ -575,6 +575,18 @@ describe('MVP-G 죽은 버튼 회귀', () => {
     ).toBeNull();
   });
 
+  it('머리 글의 수업 수는 학생 카드가 아니라 수업으로 센다', () => {
+    mocks.teacherRooms.mockReturnValue({
+      data: twoStudents(['김서준', '이하윤']),
+      isPending: false,
+    });
+    renderRooms();
+
+    expect(screen.getByTestId('teacher-rooms-summary')).toHaveTextContent(
+      '위 한 수업에'
+    );
+  });
+
   it('N2 셸의 더 보기 메뉴에서 연 초대 창을 닫으면 포커스가 메뉴 단추로 돌아간다(키보드)', async () => {
     mocks.shell = true;
     const user = userEvent.setup();

@@ -15,6 +15,7 @@ import Link from 'next/link';
 import { isNotificationOn } from '@/entities/notification';
 import { AlimtalkConsentRow } from '@/features/alimtalk-consent/components/alimtalk-consent-row';
 import { useTeacherDashboardStudyRoomListQuery } from '@/features/dashboard/hooks/use-teacher-dashboard-query';
+import { countRooms } from '@/features/dashboard/model/count-rooms';
 import { StudentAccountExit } from '@/features/mypage/student/components/student-account-exit';
 import { useProfileImage } from '@/features/profile-image/hooks/use-profile-image';
 import {
@@ -314,8 +315,8 @@ export const TeacherMyPage = ({ memberName }: { memberName: string }) => {
   const roomMeta = !rooms.data
     ? '불러오는 중이에요'
     : studentCount > 0
-      ? `${roomList.length}개 · 학생 ${studentCount}명`
-      : `${roomList.length}개`;
+      ? `${countRooms(roomList)}개 · 학생 ${studentCount}명`
+      : `${countRooms(roomList)}개`;
 
   return (
     <div className="bg-system-background min-h-screen w-full">

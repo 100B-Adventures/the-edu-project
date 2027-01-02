@@ -7,6 +7,7 @@ import { useStudentGrowthQuery } from '@/features/dashboard/hooks/use-growth-que
 import { useParentDashboardReportQuery } from '@/features/dashboard/hooks/use-parent-dashboard-query';
 import { useTeacherDashboardStudyRoomListQuery } from '@/features/dashboard/hooks/use-teacher-dashboard-query';
 import { useWrongAnswersQuery } from '@/features/dashboard/hooks/use-wrong-answer-query';
+import { countRooms } from '@/features/dashboard/model/count-rooms';
 import { isD034HiddenForRole } from '@/features/dashboard/model/d034-visibility';
 import { useMyPointWalletQuery } from '@/features/point/hooks/use-point';
 import { cn } from '@/shared/lib';
@@ -142,7 +143,7 @@ const TeacherHeaderContent = ({
   const todoCount = rooms.reduce((sum, room) => sum + room.todoCount, 0);
   const subtitle = /^\/study-rooms\/\d+(?:\/|$)/.test(pathname)
     ? '수업 상세 · 학생 화면 관리'
-    : `스터디룸 ${rooms.length}개 · 학생 ${studentCount}명`;
+    : `스터디룸 ${countRooms(rooms)}개 · 학생 ${studentCount}명`;
 
   return (
     <div className="flex w-full min-w-0 flex-wrap items-center gap-3">
